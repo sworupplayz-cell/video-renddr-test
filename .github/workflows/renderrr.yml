@@ -20,6 +20,56 @@ env:
   RENDER_SCALE: ${{ inputs.scale || '1' }}
 
 jobs:
+  preview:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[preview]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Chromium system deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libnspr4 libgbm1
+
+      - name: Install kit dependencies
+        working-directory: kit
+        run: npm ci
+
+      - name: Typecheck and validate the mouth track
+        working-directory: kit
+        run: |
+          npm run typecheck
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path('.')
+          track = json.loads((root / 'src/films/castle/mouth.json').read_text())
+          words = json.loads((root / 'src/films/castle/words.json').read_text())
+          assert len(track) == 1588, len(track)
+          assert set(track) <= {0, 2, 4}, sorted(set(track))
+          assert all(value == 0 for value in track[1575:]), 'mouth must close after the narration'
+          assert all(track[round(((a['e'] + b['s']) / 2) * 30)] == 0
+                     for a, b in zip(words, words[1:]) if b['s'] - a['e'] >= 0.28), 'major pauses must be closed'
+          print(f'Mouth track OK: {len(track)} frames, {sum(x != 0 for x in track)} open frames')
+          PY
+
+      - name: Render diagnostic frames
+        working-directory: kit
+        run: |
+          node scripts/stills.mjs 45 96 120 160 174 200 240 300 345 500 705 825 864 930 1000 1125 1250 1365 1450 1536 1575 \
+            --id CastleTraps --quality 0 --scale 0.5 --gl swangle --out preview
+
+      - name: Upload diagnostic frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: castle-lipsync-preview
+          path: kit/preview/*.png
+          retention-days: 3
+
   render_chunks:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[render]')
     runs-on: ubuntu-latest
