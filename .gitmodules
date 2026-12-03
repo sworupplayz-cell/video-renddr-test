@@ -1,0 +1,3 @@
+[submodule "style-short"]
+	path = style-short
+	url = https://github.com/kelano86/style-short.git
