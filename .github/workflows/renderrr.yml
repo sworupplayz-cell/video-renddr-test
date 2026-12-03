@@ -11,9 +11,17 @@ on:
         description: 'Render scale (1 = 1080x1920, 0.5 = 540x960)'
         required: true
         default: '1'
+  push:
+    branches:
+      - arena/d12edbf6-video-renddr-test
+
+env:
+  COMPOSITION: ${{ inputs.composition || 'CastleTraps' }}
+  RENDER_SCALE: ${{ inputs.scale || '1' }}
 
 jobs:
   render_chunks:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[render]')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -40,7 +48,7 @@ jobs:
         run: |
           TOTAL_CHUNKS=8
           # Get total frame count for the composition
-          TOTAL_FRAMES=$(npx remotion compositions --quiet | awk -v comp="${{ inputs.composition }}" '$1 == comp {print $NF; exit}')
+          TOTAL_FRAMES=$(npx remotion compositions --quiet | awk -v comp="${{ env.COMPOSITION }}" '$1 == comp {print $NF; exit}')
           if [ -z "$TOTAL_FRAMES" ]; then
             TOTAL_FRAMES=1588
           fi
@@ -50,11 +58,11 @@ jobs:
           if [ "$END" -ge "$TOTAL_FRAMES" ]; then
             END=$(( TOTAL_FRAMES - 1 ))
           fi
-          echo "Rendering frames ${START}-${END} of ${TOTAL_FRAMES} (scale=${{ inputs.scale }})"
-          npx remotion render "${{ inputs.composition }}" "chunk-${{ matrix.chunk }}.mp4" \
+          echo "Rendering frames ${START}-${END} of ${TOTAL_FRAMES} (scale=${{ env.RENDER_SCALE }})"
+          npx remotion render "${{ env.COMPOSITION }}" "chunk-${{ matrix.chunk }}.mp4" \
             --frames="${START}-${END}" \
-            --scale="${{ inputs.scale }}" \
-            --props="{\"scale\":${{ inputs.scale }},\"audio\":false}" \
+            --scale="${{ env.RENDER_SCALE }}" \
+            --props="{\"scale\":${{ env.RENDER_SCALE }},\"audio\":false}" \
             --gl=swangle \
             --concurrency=4 \
             --timeout=180000
@@ -68,6 +76,7 @@ jobs:
 
   stitch:
     needs: render_chunks
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[render]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -86,17 +95,17 @@ jobs:
           done
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
 
-          if [ "${{ inputs.composition }}" = "CastleTraps" ] && [ -f "kit/public/castle/voice.wav" ]; then
+          if [ "${{ env.COMPOSITION }}" = "CastleTraps" ] && [ -f "kit/public/castle/voice.wav" ]; then
             ffmpeg -y -i video_only.mp4 -i kit/public/castle/voice.wav \
-              -c:v copy -c:a aac -b:a 192k -shortest "${{ inputs.composition }}-1080p-30fps.mp4"
+              -c:v copy -c:a aac -b:a 192k -shortest "${{ env.COMPOSITION }}-1080p-30fps.mp4"
           else
-            mv video_only.mp4 "${{ inputs.composition }}-1080p-30fps.mp4"
+            mv video_only.mp4 "${{ env.COMPOSITION }}-1080p-30fps.mp4"
           fi
-          ls -lh "${{ inputs.composition }}-1080p-30fps.mp4"
+          ls -lh "${{ env.COMPOSITION }}-1080p-30fps.mp4"
 
       - name: Upload final MP4
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.composition }}-1080p-30fps
-          path: ${{ inputs.composition }}-1080p-30fps.mp4
+          name: ${{ env.COMPOSITION }}-1080p-30fps
+          path: ${{ env.COMPOSITION }}-1080p-30fps.mp4
           retention-days: 7
