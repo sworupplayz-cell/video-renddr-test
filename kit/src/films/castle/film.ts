@@ -245,7 +245,8 @@ function shots(L: Look): Shot[] {
       hand: 0.7,
       cam: (t) => {
         const k = easeInOutSine(remap(t, W.spiral, W.clockwise));
-        const ang = lerp(-0.55, 0.35, k);
+        // Stay on the host's side of the cutaway: negative opening angles looked straight through the central pillar.
+        const ang = lerp(0.25, 0.55, k);
         return {
           pos: STAIR_CENTER.clone().add(V(Math.sin(ang) * 7.2, lerp(2.8, 4.4, k), Math.cos(ang) * 7.2)),
           // Aim between the pillar and the host: the old centre-pillar aim cropped the host off the right edge.

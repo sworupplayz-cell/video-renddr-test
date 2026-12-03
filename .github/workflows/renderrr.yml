@@ -62,7 +62,7 @@ jobs:
       - name: Render diagnostic frames
         working-directory: kit
         run: |
-          node scripts/stills.mjs 45 96 120 160 174 200 240 300 345 500 705 825 864 930 1000 1125 1250 1365 1450 1536 1575 \
+          node scripts/stills.mjs 810 825 845 864 890 910 \
             --id CastleTraps --quality 0 --scale 0.5 --gl swangle --out preview
 
       - name: Upload diagnostic frames
@@ -180,6 +180,8 @@ jobs:
             -of csv=p=0 "$OUTPUT" | grep -qx '1080,1920,30/1'
           ffprobe -v error -select_streams a:0 -show_entries stream=codec_name \
             -of csv=p=0 "$OUTPUT" | grep -qx 'aac'
+          # Decode every video and audio packet; container metadata alone cannot catch a broken chunk join.
+          ffmpeg -v error -i "$OUTPUT" -f null -
           test "$(stat -c%s "$OUTPUT")" -lt 100000000
 
       - name: Upload final MP4
