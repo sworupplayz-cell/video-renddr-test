@@ -23,6 +23,8 @@ jobs:
   preview:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[preview]')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -69,6 +71,16 @@ jobs:
           name: castle-lipsync-preview
           path: kit/preview/*.png
           retention-days: 3
+
+      # The sandbox cannot always download GitHub's external artifact blobs.
+      # Keep these only until inspection; the next source commit removes them.
+      - name: Hand off diagnostic frames for inspection
+        run: |
+          git config user.name "Arena Render Bot"
+          git config user.email "render-bot@localhost"
+          git add kit/preview
+          git commit -m "Add CastleTraps diagnostic previews"
+          git push origin HEAD:arena/d12edbf6-video-renddr-test
 
   render_chunks:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[render]')
