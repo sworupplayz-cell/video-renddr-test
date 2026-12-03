@@ -1,30 +1,23 @@
-// The starter's set: one small cottage on a cobbled yard, a lamp post, three crates, grass to the hills.
-// A TEMPLATE: replace this with your sets. Keep the pattern: build everything once in buildWorld(), return the
-// handles the film changes per shot (lights, glass), and export the spots the shots aim at (MARK, LAMP).
-// Units are metres, y is up, the cottage's front wall faces +z (the camera mostly looks towards -z).
+// Medieval Castle Traps 3D World:
+// 1. Castle exterior with twin towers, battlements, red banners, and gatehouse arch (x=0, z=0)
+// 2. Gatehouse trap box with animated iron portcullis (x=0, z=-1.5..-6.5)
+// 3. Ceiling murder holes with animated falling stones/boiling water (x=0, z=-4.2, y=4.2)
+// 4. Cutaway clockwise spiral staircase tower with uneven steps (x=18, z=0)
 import * as THREE from 'three';
-import { boxUVs, canvasTexture, paint, planeUVs } from '../../engine/paint';
+import { boxUVs, paint, planeUVs } from '../../engine/paint';
 import { rng } from '../../engine/util';
 
-const R = rng(41); // every random choice comes from a seed: each Remotion worker builds the same set
+const R = rng(41);
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-// ---------------------------------------------------------------- the spots the shots use (change with your set)
-/** Where the actor stands: on the cobbles, between the door and the window. */
-export const MARK = V(0.2, 0, 1.45);
-/** The lamp post's foot (the night's warm light hangs from it). */
-export const LAMP = V(3.3, 0, 2.6);
-export const HOUSE = { w: 8, d: 5, h: 3.2, rise: 1.8 };
-/** Towards the sun (the day's key light): high, front right, so the front wall is lit and shadows fall back left. */
+export const MARK = V(0.2, 0, 3.2);
+export const LAMP = V(4.2, 0, 3.6);
+export const GATE_CENTER = V(0, 0, -4.0);
+export const STAIR_CENTER = V(18, 0, 0);
 export const SUN_DIR = V(0.5, 0.78, 0.42).normalize();
-/** Towards the moon (the night's key light): behind the house and to the right, so the front wall sits in blue shade
- *  and the lamp post and the window light it warm (a moon in front lit the pale plaster like a dull afternoon). */
 export const MOON_DIR = V(0.35, 0.55, -0.76).normalize();
-/** Where the moon's disc hangs in the sky: low over the roof, on the bearing the closing wide looks along, so the
- *  pull-back ends on it. It can differ from MOON_DIR: the disc goes where the frame wants it (mill does the same). */
 export const MOON_SKY = V(-0.285, 0.31, -0.905).normalize();
 
-/** A mesh that casts and takes shadows, added to a parent at (x, y, z). */
 function mesh(g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], parent: THREE.Object3D, x = 0, y = 0, z = 0, shadow = true) {
   const o = new THREE.Mesh(g, m);
   o.position.set(x, y, z);
@@ -33,137 +26,182 @@ function mesh(g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], par
   parent.add(o);
   return o;
 }
-/** A box with UVs in metres, so a painted surface keeps its real size on any box (paint.ts's boxUVs). */
+
 function box(w: number, h: number, d: number, m: THREE.Material | THREE.Material[], parent: THREE.Object3D, x: number, y: number, z: number) {
   const g = new THREE.BoxGeometry(w, h, d);
   boxUVs(g, w, h, d, R);
   return mesh(g, m, parent, x, y, z);
 }
 
-/** What the window shows: a warm room (a lamp's glow, a shelf, a curtain). Used as the glass's colour by day and as
- *  its emissive map by night, so the same room is dim in the day and glowing after dark. */
-function roomTex() {
-  return canvasTexture(256, 256, (c) => {
-    const g = c.createRadialGradient(90, 80, 8, 110, 120, 220);
-    g.addColorStop(0, '#fff1d0');
-    g.addColorStop(0.35, '#e8b878');
-    g.addColorStop(1, '#5a3a2a');
-    c.fillStyle = g;
-    c.fillRect(0, 0, 256, 256);
-    c.fillStyle = '#4a3226';
-    c.fillRect(0, 150, 256, 10); // a shelf
-    for (let i = 0; i < 5; i++) c.fillRect(30 + i * 42, 118 + (i % 2) * 8, 18, 32 - (i % 2) * 8); // jars on it
-    c.fillStyle = '#9a3a32';
-    c.fillRect(196, 0, 60, 256); // a red curtain at the right
-    c.fillStyle = 'rgba(0,0,0,0.25)';
-    for (let x = 204; x < 256; x += 14) c.fillRect(x, 0, 4, 256);
-  });
-}
-
 export interface World {
-  /** the lamp post's warm light (on at night, off by day: Look.lamp) */
   lampLight: THREE.PointLight;
-  /** the lamp's glass and the window's: their glow follows Look.lamp */
   lampGlass: THREE.MeshStandardMaterial;
   windowGlass: THREE.MeshStandardMaterial;
+  /** Iron portcullis group: y=0 is slammed shut, y=3.0 is raised */
+  portcullis: THREE.Group;
+  /** Falling stones/water from the murder holes */
+  drops: THREE.Group;
 }
 
 export function buildWorld(scene: THREE.Scene): World {
   const root = new THREE.Group();
   scene.add(root);
 
-  // ---------------- the ground: grass to the horizon, a cobbled yard and a lane. Two painted surfaces (paint.ts:
-  // brick, plaster, cobbles, tiles, wood, stone, burlap, grass, slabs). Note: grass and cobbles ignore `base`
-  // (their colours are painted in); change them with `tint`, which can only darken.
+  // Materials
+  const stone = paint('stone', { base: '#8e8a80', seed: 11, grime: 0.35, bump: 1.4 });
+  const darkStone = paint('stone', { base: '#615e57', seed: 19, grime: 0.45, bump: 1.5 });
+  const cobbles = paint('cobbles', { seed: 5, grime: 0.15, bump: 1.2 });
+  const wood = paint('wood', { base: '#5a3a26', seed: 10, grime: 0.2 });
+  const iron = new THREE.MeshStandardMaterial({ color: '#24272c', roughness: 0.55, metalness: 0.65 });
+  const slate = new THREE.MeshStandardMaterial({ color: '#394652', roughness: 0.7 });
+  const bannerRed = new THREE.MeshStandardMaterial({ color: '#9c2424', roughness: 0.85, side: THREE.DoubleSide });
+  const torchGlow = new THREE.MeshStandardMaterial({ color: '#ffae42', emissive: '#ff8c24', emissiveIntensity: 1.6, roughness: 0.4 });
+  const waterMat = new THREE.MeshStandardMaterial({ color: '#a8d8ea', roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.82 });
+
+  // Ground: grass + cobbled road leading into the castle gatehouse
   const grassG = new THREE.PlaneGeometry(300, 300);
-  planeUVs(grassG, 300, 300); // UVs in metres: the pattern keeps its size
+  planeUVs(grassG, 300, 300);
   grassG.rotateX(-Math.PI / 2);
   mesh(grassG, paint('grass', { seed: 3, grime: 0 }), root, 0, 0, 0, false);
-  // the yard: one flat shape (a front apron and a lane running out towards the camera), so no two planes overlap
-  // and flicker. A ShapeGeometry's UVs are its own coordinates, already in metres
-  const yard = new THREE.Shape();
-  yard.moveTo(-5.2, 0.1);
-  for (const [x, z] of [[5.2, 0.1], [5.2, -2.6], [-0.6, -2.6], [-0.9, -16], [-3.1, -16], [-2.9, -2.6], [-5.2, -2.6]] as [number, number][]) yard.lineTo(x, z);
-  const yardG = new THREE.ShapeGeometry(yard);
-  yardG.rotateX(-Math.PI / 2); // lie it flat, face up: shape y -> world -z (the shape's -16 is 16 m out in front)
-  mesh(yardG, paint('cobbles', { seed: 5, grime: 0, bump: 1.2 }), root, 0, 0.012, 0, false); // 12 mm up: no flicker
 
-  // ---------------- the cottage: plaster walls on a brick plinth, two gables, a tiled roof, a chimney
-  const house = new THREE.Group();
-  root.add(house);
-  const { w, d, h, rise } = HOUSE;
-  const plaster = paint('plaster', { base: '#ead8b6', seed: 7, grime: 0.35 });
-  const brick = paint('brick', { base: '#9a5040', seed: 8, grime: 0.2 });
-  const tiles = paint('tiles', { base: '#8a4a3a', seed: 9, grime: 0, rotate: true });
-  const wood = paint('wood', { base: '#5a3a26', seed: 10, grime: 0 });
-  const trim = new THREE.MeshStandardMaterial({ color: '#2f4f62', roughness: 0.6 }); // painted window frames
-  box(w, h, d, plaster, house, 0, h / 2, -d / 2);
-  box(w + 0.12, 0.55, d + 0.12, brick, house, 0, 0.275, -d / 2); // the plinth, a hand's width proud of the walls
-  // the gables: a triangle extruded through the wall's thickness, at each end (its caps take UVs in metres)
-  const tri = new THREE.Shape();
-  tri.moveTo(0, h);
-  tri.lineTo(d, h);
-  tri.lineTo(d / 2, h + rise);
-  tri.closePath();
+  const roadG = new THREE.PlaneGeometry(6.5, 28);
+  planeUVs(roadG, 6.5, 28);
+  roadG.rotateX(-Math.PI / 2);
+  mesh(roadG, cobbles, root, 0, 0.015, 3, false);
+
+  // =========================================================================
+  // 1. MEDIEVAL CASTLE EXTERIOR & GATEHOUSE (x = 0, z = 0..-7)
+  // =========================================================================
+  const castle = new THREE.Group();
+  root.add(castle);
+
+  // Left and right massive curtain walls
+  box(7.5, 6.5, 2.2, stone, castle, -6.2, 3.25, -1.2);
+  box(7.5, 6.5, 2.2, stone, castle, 6.2, 3.25, -1.2);
+
+  // Gatehouse upper wall above the 3.4m-high arch opening (opening is x: -1.7..1.7, y: 0..3.4)
+  box(3.8, 3.6, 2.4, stone, castle, 0, 5.2, -1.2);
+  // Side piers of the gatehouse
+  box(1.2, 3.5, 2.6, darkStone, castle, -2.1, 1.75, -1.2);
+  box(1.2, 3.5, 2.6, darkStone, castle, 2.1, 1.75, -1.2);
+
+  // Battlements (crenellations) along the top of the castle wall
+  for (let x = -9.4; x <= 9.4; x += 1.45) {
+    box(0.85, 1.0, 0.75, stone, castle, x, 7.0, -0.35);
+  }
+
+  // Twin cylindrical corner towers with conical slate roofs & red banners
   for (const sx of [-1, 1]) {
-    const g = new THREE.ExtrudeGeometry(tri, { depth: 0.3, bevelEnabled: false });
-    g.rotateY(Math.PI / 2); // shape x (depth) -> world -z, the extrusion -> world x
-    mesh(g, plaster, house, sx > 0 ? w / 2 - 0.3 : -w / 2, 0, 0);
-  }
-  // the roof: two tiled slabs meeting at the ridge, overhanging the walls
-  const over = 0.4;
-  const slope = Math.atan2(rise, d / 2);
-  const run = (d / 2 + over) / Math.cos(slope);
-  for (const s of [1, -1]) {
-    const slab = box(w + 0.8, 0.16, run, tiles, house, 0, h + rise / 2 - (over * Math.tan(slope)) / 2 + 0.1, -d / 2 + (s * (d / 2 + over)) / 2);
-    slab.rotation.x = s * slope;
-  }
-  box(w + 0.85, 0.2, 0.26, new THREE.MeshStandardMaterial({ color: '#4a2e26', roughness: 0.8 }), house, 0, h + rise + 0.1, -d / 2); // the ridge cap
-  box(0.7, 1.6, 0.7, brick, house, -2.4, h + rise - 0.2, -d / 2 - 1.0); // the chimney
-  // the door: planks in a stone frame, a step
-  const stone = paint('stone', { base: '#b9b2a6', seed: 11, grime: 0.3 });
-  box(1.4, 2.45, 0.14, stone, house, -1.7, 1.225, 0.05);
-  box(1.06, 2.15, 0.12, wood, house, -1.7, 1.075, 0.1);
-  box(1.6, 0.16, 0.6, stone, house, -1.7, 0.08, 0.32);
-  mesh(new THREE.SphereGeometry(0.05, 12, 8), new THREE.MeshStandardMaterial({ color: '#c8a050', metalness: 0.6, roughness: 0.35 }), house, -1.32, 1.05, 0.18);
-  // the window: a painted frame, a cross bar, glass showing the room, a sill
-  const room = roomTex();
-  const windowGlass = new THREE.MeshStandardMaterial({ map: room, emissiveMap: room, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.18, color: '#6a7480' });
-  mesh(new THREE.PlaneGeometry(1.2, 1.15), windowGlass, house, 1.6, 1.75, 0.02, false);
-  for (const [bw, bh, x, y] of [[1.42, 0.11, 1.6, 2.38], [1.42, 0.11, 1.6, 1.12], [0.11, 1.37, 0.94, 1.75], [0.11, 1.37, 2.26, 1.75], [0.06, 1.15, 1.6, 1.75], [1.2, 0.06, 1.6, 1.75]] as [number, number, number, number][])
-    box(bw, bh, 0.1, trim, house, x, y, 0.05);
-  box(1.6, 0.08, 0.26, stone, house, 1.6, 1.04, 0.12);
-
-  // ---------------- the prop the camera moves past: an iron lamp post with a lantern on an arm
-  const iron = new THREE.MeshStandardMaterial({ color: '#23222a', roughness: 0.45, metalness: 0.5 });
-  const post = new THREE.Group();
-  post.position.copy(LAMP);
-  root.add(post);
-  mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.35, 16), iron, post, 0, 0.17, 0);
-  mesh(new THREE.CylinderGeometry(0.055, 0.075, 3.4, 12), iron, post, 0, 1.85, 0);
-  mesh(new THREE.BoxGeometry(0.05, 0.05, 0.62), iron, post, 0, 3.35, -0.28); // the arm, reaching towards the house
-  const lampGlass = new THREE.MeshStandardMaterial({ color: '#f2e6cc', emissive: '#ffb860', emissiveIntensity: 0, roughness: 0.25 });
-  mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.34, 6), lampGlass, post, 0, 3.05, -0.55, false);
-  mesh(new THREE.ConeGeometry(0.21, 0.18, 6), iron, post, 0, 3.31, -0.55);
-  mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 6), iron, post, 0, 2.86, -0.55);
-  const lampLight = new THREE.PointLight('#ffb366', 0, 0, 2); // decay 2: a real fall-off, so it pools on the wall
-  lampLight.position.copy(LAMP).add(V(0, 2.95, -0.55));
-  scene.add(lampLight);
-
-  // ---------------- three crates by the door (two stacked), something for a low angle to look across
-  const crateWood = paint('wood', { base: '#8a6040', seed: 12, grime: 0 });
-  const dark = new THREE.MeshStandardMaterial({ color: '#3e2a1e', roughness: 0.8 });
-  for (const [s, x, y, z, ry] of [[0.7, -3.35, 0.35, 0.6, 0.12], [0.55, -3.3, 0.975, 0.62, -0.25], [0.6, -2.55, 0.3, 0.85, 0.4]] as number[][]) {
-    const c = box(s, s, s, crateWood, root, x, y, z);
-    c.rotation.y = ry;
-    for (const sy of [-1, 1]) c.add(new THREE.Mesh(new THREE.BoxGeometry(s + 0.02, 0.06, s + 0.02), dark).translateY((sy * (s - 0.06)) / 2)); // its frame
+    const tx = sx * 4.6;
+    const tz = -0.2;
+    const tower = mesh(new THREE.CylinderGeometry(1.85, 2.0, 9.2, 16), stone, castle, tx, 4.6, tz);
+    tower.rotation.y = sx * 0.4;
+    // Tower battlements ring
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      box(0.7, 0.9, 0.5, darkStone, castle, tx + Math.cos(a) * 1.75, 9.5, tz + Math.sin(a) * 1.75);
+    }
+    // Conical roof
+    mesh(new THREE.ConeGeometry(2.2, 3.4, 16), slate, castle, tx, 11.2, tz);
+    // Arrow slits on tower
+    box(0.18, 1.1, 0.3, iron, castle, tx, 5.4, tz + 1.85);
+    box(0.18, 1.1, 0.3, iron, castle, tx, 3.1, tz + 1.85);
+    // Red castle banner hanging from tower
+    mesh(new THREE.PlaneGeometry(0.95, 2.8), bannerRed, castle, tx, 6.2, tz + 1.98, false);
   }
 
-  // ---------------- far hills, low and soft, so the horizon isn't a bare line (the fog does the rest)
-  const hillM = paint('grass', { seed: 21, grime: 0, tint: '#b8c8a8' });
-  for (const [x, z, sx, sy] of [[-60, -110, 70, 14], [30, -130, 90, 20], [110, -80, 60, 12], [-130, -40, 60, 10]]) {
-    const hill = mesh(new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), hillM, root, x, -0.5, z, false);
-    hill.scale.set(sx, sy, sx * 0.6);
+  // =========================================================================
+  // 2. GATEHOUSE TRAP BOX & ANIMATED IRON PORTCULLIS (z = -1.2..-7.2)
+  // =========================================================================
+  // Narrow stone corridor walls (the "narrow stone box")
+  box(0.9, 4.5, 6.2, darkStone, castle, -2.15, 2.25, -4.3);
+  box(0.9, 4.5, 6.2, darkStone, castle, 2.15, 2.25, -4.3);
+  // Inner rear gate (closed heavy oak door with iron bands)
+  box(3.5, 3.8, 0.45, wood, castle, 0, 1.9, -7.2);
+  for (const hy of [0.8, 1.9, 3.0]) {
+    box(3.4, 0.14, 0.52, iron, castle, 0, hy, -7.2);
   }
-  return { lampLight, lampGlass, windowGlass };
+
+  // Ceiling slab with 3 MURDER HOLE openings (gaps between stone beams at y = 4.2)
+  box(4.8, 0.6, 1.6, darkStone, castle, 0, 4.3, -2.4);
+  box(4.8, 0.6, 1.2, darkStone, castle, 0, 4.3, -4.4);
+  box(4.8, 0.6, 1.8, darkStone, castle, 0, 4.3, -6.5);
+  // Murder hole dark rims
+  for (const mx of [-0.9, 0, 0.9]) {
+    box(0.65, 0.25, 0.65, iron, castle, mx, 4.05, -3.5);
+  }
+
+  // Animated Iron Portcullis (at z = -1.0)
+  const portcullis = new THREE.Group();
+  portcullis.position.set(0, 0, -0.9);
+  castle.add(portcullis);
+  for (let px = -1.5; px <= 1.5; px += 0.5) {
+    box(0.11, 3.5, 0.11, iron, portcullis, px, 1.75, 0);
+    // Spike at the bottom of each bar
+    const spike = mesh(new THREE.ConeGeometry(0.08, 0.35, 6), iron, portcullis, px, -0.05, 0);
+    spike.rotation.x = Math.PI;
+  }
+  for (const py of [0.5, 1.3, 2.1, 2.9, 3.4]) {
+    box(3.3, 0.12, 0.14, iron, portcullis, 0, py, 0);
+  }
+
+  // =========================================================================
+  // 3. ANIMATED MURDER HOLE DROPS (falling stones & boiling water at z = -3.5)
+  // =========================================================================
+  const drops = new THREE.Group();
+  drops.position.set(0, 0, -3.5);
+  castle.add(drops);
+  // Falling stones
+  for (let i = 0; i < 6; i++) {
+    const sx = ((i % 3) - 1) * 0.85;
+    const sy = 1.2 + (i * 0.55) % 2.8;
+    const sz = (i % 2 === 0 ? -0.15 : 0.18);
+    mesh(new THREE.DodecahedronGeometry(0.24, 0), darkStone, drops, sx, sy, sz);
+  }
+  // Pouring boiling water streams
+  for (const wx of [-0.9, 0, 0.9]) {
+    mesh(new THREE.CylinderGeometry(0.12, 0.18, 3.6, 8), waterMat, drops, wx, 2.1, 0, false);
+  }
+
+  // =========================================================================
+  // 4. CLOCKWISE SPIRAL STAIRCASE TOWER (x = 18, z = 0)
+  // =========================================================================
+  const stairGroup = new THREE.Group();
+  stairGroup.position.copy(STAIR_CENTER);
+  root.add(stairGroup);
+
+  // Stone floor under the staircase tower
+  mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.12, 24), cobbles, stairGroup, 0, 0.06, 0, false);
+
+  // Central stone pillar (the obstacle that pins a right-handed attacker's sword arm!)
+  mesh(new THREE.CylinderGeometry(0.58, 0.62, 8.5, 16), darkStone, stairGroup, 0, 4.25, 0);
+
+  // Curved back cutaway tower wall (180 degrees behind the stairs so camera can see inside clearly)
+  const wallGeo = new THREE.CylinderGeometry(2.9, 2.9, 8.5, 20, 1, true, Math.PI * 0.75, Math.PI * 1.15);
+  const wallMat = paint('stone', { base: '#7c776e', seed: 29, grime: 0.4, bump: 1.3 });
+  wallMat.side = THREE.DoubleSide;
+  mesh(wallGeo, wallMat, stairGroup, 0, 4.25, 0);
+
+  // 22 clockwise ascending steps (angle decreases as y increases -> clockwise going up!)
+  // Includes noticeably uneven step heights for the "uneven heights" narration beat
+  let curY = 0.2;
+  for (let i = 0; i < 22; i++) {
+    const stepH = i % 4 === 2 ? 0.36 : i % 3 === 0 ? 0.19 : 0.26; // deliberately uneven!
+    const angle = -i * 0.34 + 0.6; // clockwise going up
+    const step = new THREE.Group();
+    step.position.set(0, curY, 0);
+    step.rotation.y = angle;
+    box(2.15, stepH, 0.72, i % 2 === 0 ? stone : darkStone, step, 1.55, 0, 0);
+    stairGroup.add(step);
+    curY += stepH;
+  }
+
+  // Wall torches in the staircase tower & gatehouse
+  const lampGlass = torchGlow;
+  const windowGlass = torchGlow;
+  const lampLight = new THREE.PointLight('#ff9c38', 0, 12, 1.5);
+  lampLight.position.set(0, 3.2, -3.5);
+  root.add(lampLight);
+
+  return { lampLight, lampGlass, windowGlass, portcullis, drops };
 }

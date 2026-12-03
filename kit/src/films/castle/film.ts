@@ -10,7 +10,7 @@ import { Actor, Pose } from '../../engine/cast';
 import { Sky } from '../../engine/sky';
 import { easeInOutCubic, easeInOutSine, easeOutCubic, lerp, noise1, remap, smoothstep } from '../../engine/util';
 import { Word } from '../../types';
-import { buildWorld, LAMP, MARK, MOON_SKY, World } from './world';
+import { buildWorld, GATE_CENTER, LAMP, MARK, MOON_SKY, STAIR_CENTER, World } from './world';
 import { EnvKind, Look, LOOKS, Mode, skyLight, TRIM } from './looks';
 import words from './words.json';
 
@@ -162,82 +162,161 @@ function mouth(t: number) {
 const HEAD = MARK.clone().add(V(0, 1.24, 0)); // the host's face: a 1.5 m actor's head centre is at 0.82 of his height
 const WALK_TO = V(1.75, 0, 2.05); // where he walks to in shot 3, towards the lamp post
 
-/** The 8-shot list for CastleTraps (53 s). */
+/** The 8-shot visual storytelling list for CastleTraps (53 s). */
 function shots(L: Look): Shot[] {
+  const slamT = at('slammed');
   const S: Shot[] = [
     {
-      id: 'wide: castle walls hook',
+      // Shot 1: Sweeping wide crane shot of the towering medieval castle, twin towers, battlements & red banners
+      id: 'wide: medieval castle exterior',
       a: W.open, b: W.traps, look: L,
-      hand: 0.4,
+      hand: 0.35,
       cam: (t) => {
         const k = easeInOutSine(remap(t, W.open, W.traps + 0.3));
-        return { pos: drift(V(5.8, 3.2, 8.8).lerp(V(2.5, 1.55, 6.1), k), t), tgt: V(1.0, 2.7, 0).lerp(V(0.3, 1.25, 1.3), k), fov: lerp(54, 44, k) };
+        return {
+          pos: drift(V(6.5, 4.8, 16.5).lerp(V(2.8, 2.2, 9.2), k), t),
+          tgt: V(0, 4.8, -1.0).lerp(V(0.2, 1.8, 1.5), k),
+          fov: lerp(54, 46, k),
+        };
       },
-      act: (t, f) => f.put('host', MARK, { face: 'neutral', arms: 'hips', armsFrom: 'down', armsK: smoothstep(0.6, 1.1, t), turn: 0.3, look: 0.4, talk: mouth(t) }),
+      act: (t, f) => {
+        f.world.portcullis.position.y = 2.9; // raised open
+        f.world.drops.visible = false;
+        f.put('host', MARK, { face: 'neutral', arms: 'hips', armsFrom: 'down', armsK: smoothstep(0.6, 1.1, t), turn: 0.2, look: 0.3, talk: mouth(t) });
+      },
     },
     {
+      // Shot 2: Push-in to host with the looming dark castle gatehouse arch behind him
       id: 'close-up: engineered death traps',
       a: W.traps, b: W.gatehouse, look: L,
-      aperture: 4,
-      shutterMax: 0.25,
-      cam: (t) => ({ pos: move(t, W.traps, W.gatehouse, HEAD.clone().add(V(1.6, 0.06, 1.6)), HEAD.clone().add(V(1.28, 0.02, 1.28)), easeInOutSine), tgt: HEAD.clone().add(V(0, -0.12, 0)), fov: 40 }),
-      act: (t, f) =>
-        f.put('host', MARK, { face: t < at('weapon') ? 'smug' : 'determined', arms: 'shrug', armsFrom: 'hips', armsK: smoothstep(W.traps, W.traps + 0.4, t), turn: -0.2, talk: mouth(t) }),
-    },
-    {
-      id: 'low angle: the gatehouse trap',
-      a: W.gatehouse, b: W.murder, look: L, dissolve: true,
-      hand: 1.3,
-      cam: (t) => ({ pos: move(t, W.gatehouse, W.murder, V(-2.0, 0.45, 5.2), V(-1.3, 0.55, 4.5)), tgt: move(t, W.gatehouse, W.murder, MARK.clone().lerp(LAMP, 0.4).setY(1.6), LAMP.clone().lerp(WALK_TO, 0.35).setY(2.1)), fov: 54 }),
-      act: (t, f) => {
-        const k = easeInOutSine(remap(t, W.gatehouse + 0.2, W.gatehouse + 2.5));
-        const walking = k > 0 && k < 1;
-        f.put('host', MARK.clone().lerp(WALK_TO, k), { face: walking ? 'determined' : 'smirk', arms: 'point', armsFrom: 'down', armsK: smoothstep(W.gatehouse + 2.2, W.gatehouse + 2.8, t), walk: walking ? t * 1.7 : undefined, turn: 0.5, talk: mouth(t) });
-      },
-    },
-    {
-      id: 'high angle: murder holes above',
-      a: W.murder, b: W.spiral, look: L,
-      hand: 0.9,
-      cam: (t) => ({ pos: move(t, W.murder, W.spiral, V(3.4, 3.8, 5.6), V(2.8, 2.9, 4.6), easeInOutSine), tgt: move(t, W.murder, W.spiral, WALK_TO.clone().add(V(0, 1.3, 0)), WALK_TO.clone().add(V(0, 1.1, 0))), fov: 48 }),
-      act: (t, f) => f.put('host', WALK_TO, { face: 'determined', arms: 'up', armsFrom: 'point', armsK: smoothstep(W.murder, W.murder + 0.4, t), turn: 0.15, talk: mouth(t) }),
-    },
-    {
-      id: 'medium: spiral staircases rigged',
-      a: W.spiral, b: W.clockwise, look: L, dissolve: true,
-      hand: 1.0,
-      cam: (t) => ({ pos: move(t, W.spiral, W.clockwise, V(-2.4, 1.5, 4.4), V(-1.6, 1.4, 3.8), easeInOutSine), tgt: MARK.clone().add(V(0, 1.1, 0)), fov: 46 }),
-      act: (t, f) => f.put('host', MARK, { face: 'smug', arms: 'hips', armsFrom: 'up', armsK: smoothstep(W.spiral, W.spiral + 0.4, t), turn: -0.35, talk: mouth(t) }),
-    },
-    {
-      id: 'tight close-up: clockwise right-handed',
-      a: W.clockwise, b: W.tripped, look: L,
       aperture: 3.5,
       shutterMax: 0.25,
-      cam: (t) => ({ pos: move(t, W.clockwise, W.tripped, HEAD.clone().add(V(-1.45, 0.08, 1.45)), HEAD.clone().add(V(-1.18, 0.02, 1.18)), easeInOutSine), tgt: HEAD.clone().add(V(0, -0.1, 0)), fov: 38 }),
-      act: (t, f) => f.put('host', MARK, { face: 'determined', arms: 'point', armsFrom: 'hips', armsK: smoothstep(W.clockwise, W.clockwise + 0.4, t), turn: 0.25, talk: mouth(t) }),
-    },
-    {
-      id: 'low tracking: uneven steps in the dark',
-      a: W.tripped, b: W.shelter, look: L, dissolve: true,
-      hand: 1.4,
-      cam: (t) => ({ pos: move(t, W.tripped, W.shelter, V(2.4, 0.5, 4.8), V(1.6, 0.7, 4.0), easeInOutSine), tgt: MARK.clone().lerp(WALK_TO, 0.5).setY(1.2), fov: 52 }),
+      cam: (t) => ({
+        pos: move(t, W.traps, W.gatehouse, HEAD.clone().add(V(1.6, 0.08, 1.8)), HEAD.clone().add(V(1.25, 0.02, 1.45)), easeInOutSine),
+        tgt: HEAD.clone().add(V(-0.1, -0.1, 0)),
+        fov: 40,
+      }),
       act: (t, f) => {
-        const k = easeInOutSine(remap(t, W.tripped + 0.2, W.shelter - 0.3));
-        const walking = k > 0 && k < 1;
-        f.put('host', MARK.clone().lerp(WALK_TO, k), { face: 'smirk', arms: 'shrug', armsFrom: 'point', armsK: smoothstep(W.tripped + 0.3, W.tripped + 0.7, t), walk: walking ? t * 1.6 : undefined, turn: -0.2, talk: mouth(t) });
+        f.world.portcullis.position.y = 2.9;
+        f.world.drops.visible = false;
+        f.put('host', MARK, { face: t < at('weapon') ? 'smug' : 'determined', arms: 'shrug', armsFrom: 'hips', armsK: smoothstep(W.traps, W.traps + 0.4, t), turn: -0.2, talk: mouth(t) });
       },
     },
     {
+      // Shot 3: GATEHOUSE TRAP — host walks into the stone tunnel & the heavy iron portcullis SLAMS DOWN!
+      id: 'gatehouse: iron portcullis slams shut',
+      a: W.gatehouse, b: W.murder, look: L, dissolve: true,
+      hand: 1.2,
+      cam: (t) => ({
+        pos: move(t, W.gatehouse, W.murder, V(0.9, 1.6, 4.6), V(0.4, 1.35, 2.2), easeInOutSine),
+        tgt: move(t, W.gatehouse, W.murder, V(0, 2.0, -1.0), V(0, 1.4, -3.2)),
+        fov: 52,
+      }),
+      act: (t, f) => {
+        // Portcullis slams from y=2.9 down to y=0.0 right on "slammed"!
+        const slamK = easeOutCubic(remap(t, slamT - 0.05, slamT + 0.28));
+        f.world.portcullis.position.y = lerp(2.9, 0.0, slamK);
+        f.world.drops.visible = false;
+        const walkK = easeInOutSine(remap(t, W.gatehouse, slamT - 0.2));
+        const pos = V(0, 0, lerp(1.5, -3.2, walkK));
+        f.put('host', pos, { face: t > slamT ? 'determined' : 'neutral', arms: t > slamT ? 'up' : 'down', armsFrom: 'down', armsK: smoothstep(slamT, slamT + 0.25, t), walk: walkK < 1 ? t * 1.8 : undefined, turn: t > slamT ? 0.1 : Math.PI, talk: mouth(t) });
+      },
+    },
+    {
+      // Shot 4: MURDER HOLES — dramatic low-angle inside the stone trap box looking UP at the ceiling openings & falling stones/water
+      id: 'murder holes: boiling water and heavy stones',
+      a: W.murder, b: W.spiral, look: L,
+      hand: 1.4,
+      cam: (t) => ({
+        pos: move(t, W.murder, W.spiral, V(0.85, 0.65, -5.8), V(-0.65, 0.9, -5.4), easeInOutSine),
+        tgt: move(t, W.murder, W.spiral, V(0, 3.8, -3.5), V(0, 2.4, -3.5)),
+        fov: 58,
+      }),
+      act: (t, f) => {
+        f.world.portcullis.position.y = 0.0; // slammed shut behind
+        f.world.drops.visible = true;
+        // Animate falling boulders & pouring water downward in a loop
+        const cycle = ((t - W.murder) * 1.8) % 1;
+        f.world.drops.position.y = lerp(1.6, -1.8, cycle);
+        f.put('host', V(0.6, 0, -4.6), { face: 'determined', arms: 'up', armsFrom: 'up', armsK: 1, turn: -0.4, talk: mouth(t) });
+      },
+    },
+    {
+      // Shot 5: CLOCKWISE SPIRAL STAIRCASE — dissolve to the cutaway 3D stone spiral staircase tower!
+      id: 'spiral staircase: cutaway tower',
+      a: W.spiral, b: W.clockwise, look: L, dissolve: true,
+      hand: 0.7,
+      cam: (t) => {
+        const k = easeInOutSine(remap(t, W.spiral, W.clockwise));
+        const ang = lerp(-0.55, 0.35, k);
+        return {
+          pos: STAIR_CENTER.clone().add(V(Math.sin(ang) * 6.8, lerp(2.6, 4.2, k), Math.cos(ang) * 6.8)),
+          tgt: STAIR_CENTER.clone().add(V(0, lerp(2.2, 3.2, k), 0)),
+          fov: 50,
+        };
+      },
+      act: (t, f) => {
+        f.world.drops.visible = false;
+        f.put('host', STAIR_CENTER.clone().add(V(1.6, 0.35, 0.8)), { face: 'smug', arms: 'point', armsFrom: 'hips', armsK: smoothstep(W.spiral, W.spiral + 0.4, t), turn: -0.6, talk: mouth(t) });
+      },
+    },
+    {
+      // Shot 6: DEFENDER'S HIGH ANGLE looking DOWN the clockwise spiral staircase (central pillar blocks the right sword arm!)
+      id: 'clockwise: defender advantage from above',
+      a: W.clockwise, b: W.tripped, look: L,
+      hand: 1.0,
+      cam: (t) => {
+        const k = easeInOutSine(remap(t, W.clockwise, W.tripped));
+        return {
+          pos: STAIR_CENTER.clone().add(V(lerp(-1.2, 0.4, k), lerp(5.4, 4.6, k), lerp(3.4, 3.8, k))),
+          tgt: STAIR_CENTER.clone().add(V(0.5, lerp(1.4, 2.3, k), 0.4)),
+          fov: 52,
+        };
+      },
+      act: (t, f) => {
+        // Host climbs clockwise around the central pillar
+        const climbK = easeInOutSine(remap(t, W.clockwise, W.tripped));
+        const a = lerp(0.5, -1.1, climbK);
+        const y = lerp(0.35, 1.95, climbK);
+        const pos = STAIR_CENTER.clone().add(V(Math.cos(a) * 1.45, y, -Math.sin(a) * 1.45));
+        f.put('host', pos, { face: 'determined', arms: 'point', armsFrom: 'down', armsK: 1, walk: t * 1.6, turn: a - 1.2, talk: mouth(t) });
+      },
+    },
+    {
+      // Shot 7: UNEVEN STEPS — low close-up tracking along the irregular step heights of the staircase
+      id: 'uneven steps: close-up of rigged stairs',
+      a: W.tripped, b: W.shelter, look: L, dissolve: true,
+      hand: 1.3,
+      cam: (t) => {
+        const k = easeInOutSine(remap(t, W.tripped, W.shelter));
+        return {
+          pos: STAIR_CENTER.clone().add(V(lerp(3.2, 2.2, k), lerp(1.0, 2.4, k), lerp(3.0, 3.6, k))),
+          tgt: STAIR_CENTER.clone().add(V(0.8, lerp(1.2, 2.6, k), 0.2)),
+          fov: 46,
+        };
+      },
+      act: (t, f) => {
+        f.put('host', STAIR_CENTER.clone().add(V(1.4, 1.15, 0.5)), { face: 'smirk', arms: 'shrug', armsFrom: 'point', armsK: smoothstep(W.tripped, W.tripped + 0.4, t), turn: 0.4, talk: mouth(t) });
+      },
+    },
+    {
+      // Shot 8: EPIC CLOSING WIDE — pull back and rise over the entire medieval castle & twin towers
       id: 'end: puzzle designed to kill you',
-      a: W.shelter, b: W.end, look: L,
-      hand: 0.5,
-      cam: (t) => ({ pos: move(t, W.shelter, W.end + 0.3, V(4.2, 1.6, 7.0), V(5.4, 3.5, 12.2), easeOutCubic), tgt: move(t, W.shelter, W.end + 0.3, V(2.1, 1.7, 1.8), V(1.2, 2.9, -1.0), easeOutCubic), fov: 50 }),
-      act: (t, f) => f.put('host', WALK_TO, { face: 'laugh', arms: 'up', armsFrom: 'shrug', armsK: smoothstep(W.shelter, W.shelter + 0.35, t), turn: 0.2, talk: mouth(t) }),
+      a: W.shelter, b: W.end, look: L, dissolve: true,
+      hand: 0.4,
+      cam: (t) => ({
+        pos: move(t, W.shelter, W.end + 0.3, V(4.2, 2.2, 10.5), V(7.5, 6.2, 21.0), easeOutCubic),
+        tgt: move(t, W.shelter, W.end + 0.3, V(0, 2.5, 0), V(0, 4.8, -1.5), easeOutCubic),
+        fov: 50,
+      }),
+      act: (t, f) => {
+        f.world.portcullis.position.y = 0.0;
+        f.world.drops.visible = false;
+        f.put('host', MARK, { face: 'laugh', arms: 'up', armsFrom: 'shrug', armsK: smoothstep(W.shelter, W.shelter + 0.35, t), turn: 0.1, talk: mouth(t) });
+      },
     },
   ];
   joinAt(S, 'wide', W.traps, 0.9);
-  joinAt(S, 'medium', W.clockwise, 0.9);
   return S;
 }
 
