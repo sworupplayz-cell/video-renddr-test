@@ -47,11 +47,9 @@ jobs:
         working-directory: kit
         run: |
           TOTAL_CHUNKS=8
-          # Get total frame count for the composition
-          TOTAL_FRAMES=$(npx remotion compositions --quiet | awk -v comp="${{ env.COMPOSITION }}" '$1 == comp {print $NF; exit}')
-          if [ -z "$TOTAL_FRAMES" ]; then
-            TOTAL_FRAMES=1588
-          fi
+          # CastleTraps is 52.9333 seconds at 30 fps. `remotion compositions --quiet`
+          # lists IDs only, so it cannot be used to discover this frame count.
+          TOTAL_FRAMES=1588
           CHUNK_SIZE=$(( (TOTAL_FRAMES + TOTAL_CHUNKS - 1) / TOTAL_CHUNKS ))
           START=$(( ${{ matrix.chunk }} * CHUNK_SIZE ))
           END=$(( START + CHUNK_SIZE - 1 ))
