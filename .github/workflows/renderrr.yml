@@ -6,7 +6,7 @@ on:
       composition:
         description: 'Remotion composition ID'
         required: true
-        default: 'DancingPlaguePawn'
+        default: 'PhoneCallPawn'
       scale:
         description: 'Render scale (1 = 1080x1920, 0.5 = 540x960)'
         required: true
@@ -16,7 +16,7 @@ on:
       - arena/d12edbf6-video-renddr-test
 
 env:
-  COMPOSITION: ${{ inputs.composition || 'DancingPlaguePawn' }}
+  COMPOSITION: ${{ inputs.composition || 'PhoneCallPawn' }}
   RENDER_SCALE: ${{ inputs.scale || '1' }}
 
 jobs:
@@ -106,6 +106,7 @@ jobs:
           TOTAL_CHUNKS=16
           # `remotion compositions --quiet` lists IDs only, not frame counts.
           case "${{ env.COMPOSITION }}" in
+            PhoneCallPawn) TOTAL_FRAMES=1277 ;;
             DancingPlaguePawn) TOTAL_FRAMES=1677 ;;
             InThisTown) TOTAL_FRAMES=1091 ;;
             CastleTraps) TOTAL_FRAMES=1588 ;;
@@ -168,6 +169,7 @@ jobs:
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
 
           case "${{ env.COMPOSITION }}" in
+            PhoneCallPawn) VOICE="kit/public/phonecall/voice.wav" ;;
             DancingPlaguePawn) VOICE="kit/public/pawn/voice.wav" ;;
             InThisTown) VOICE="kit/public/town/voice.wav" ;;
             CastleTraps) VOICE="kit/public/castle/voice.wav" ;;
@@ -175,8 +177,13 @@ jobs:
             *) echo "No narration mapping for ${{ env.COMPOSITION }}"; exit 1 ;;
           esac
           test -f "$VOICE"
+          SHORTEST_FLAG="-shortest"
+          if [ "${{ env.COMPOSITION }}" = "PhoneCallPawn" ]; then
+            # Keep every composition frame; the narration ends naturally just before the picture.
+            SHORTEST_FLAG=""
+          fi
           ffmpeg -y -i video_only.mp4 -i "$VOICE" \
-            -c:v copy -c:a aac -b:a 192k -shortest "${{ env.COMPOSITION }}-1080p-30fps.mp4"
+            -c:v copy -c:a aac -b:a 192k $SHORTEST_FLAG "${{ env.COMPOSITION }}-1080p-30fps.mp4"
           ls -lh "${{ env.COMPOSITION }}-1080p-30fps.mp4"
 
       - name: Validate the finished MP4
@@ -189,6 +196,7 @@ jobs:
           ffprobe -v error -select_streams a:0 -show_entries stream=codec_name \
             -of csv=p=0 "$OUTPUT" | grep -qx 'aac'
           case "${{ env.COMPOSITION }}" in
+            PhoneCallPawn) EXPECTED_FRAMES=1277 ;;
             DancingPlaguePawn) EXPECTED_FRAMES=1674 ;;
             InThisTown) EXPECTED_FRAMES=1091 ;;
             CastleTraps) EXPECTED_FRAMES=1583 ;;

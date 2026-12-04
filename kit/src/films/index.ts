@@ -4,9 +4,10 @@ import { FilmDef } from '../types';
 import { castle } from './castle';
 import { mill } from './mill';
 import { pawn } from './pawn';
+import { phonecall } from './phonecall';
 import { plague } from './plague';
 import { roman } from './roman';
 import { starterDay, starterNight } from './starter';
 import { town } from './town';
 
-export const FILMS: FilmDef[] = [pawn, town, plague, castle, mill, roman, starterDay, starterNight];
+export const FILMS: FilmDef[] = [phonecall, pawn, town, plague, castle, mill, roman, starterDay, starterNight];
