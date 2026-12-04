@@ -6,7 +6,7 @@ on:
       composition:
         description: 'Remotion composition ID'
         required: true
-        default: 'PhoneCallPawn'
+        default: 'TinyPawn'
       scale:
         description: 'Render scale (1 = 1080x1920, 0.5 = 540x960)'
         required: true
@@ -16,7 +16,7 @@ on:
       - arena/d12edbf6-video-renddr-test
 
 env:
-  COMPOSITION: ${{ inputs.composition || 'PhoneCallPawn' }}
+  COMPOSITION: ${{ inputs.composition || 'TinyPawn' }}
   RENDER_SCALE: ${{ inputs.scale || '1' }}
 
 jobs:
@@ -106,6 +106,7 @@ jobs:
           TOTAL_CHUNKS=16
           # `remotion compositions --quiet` lists IDs only, not frame counts.
           case "${{ env.COMPOSITION }}" in
+            TinyPawn) TOTAL_FRAMES=1174 ;;
             PhoneCallPawn) TOTAL_FRAMES=1277 ;;
             DancingPlaguePawn) TOTAL_FRAMES=1677 ;;
             InThisTown) TOTAL_FRAMES=1091 ;;
@@ -169,6 +170,7 @@ jobs:
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
 
           case "${{ env.COMPOSITION }}" in
+            TinyPawn) VOICE="kit/public/tinypawn/voice.wav" ;;
             PhoneCallPawn) VOICE="kit/public/phonecall/voice.wav" ;;
             DancingPlaguePawn) VOICE="kit/public/pawn/voice.wav" ;;
             InThisTown) VOICE="kit/public/town/voice.wav" ;;
@@ -178,7 +180,7 @@ jobs:
           esac
           test -f "$VOICE"
           SHORTEST_FLAG="-shortest"
-          if [ "${{ env.COMPOSITION }}" = "PhoneCallPawn" ]; then
+          if [ "${{ env.COMPOSITION }}" = "PhoneCallPawn" ] || [ "${{ env.COMPOSITION }}" = "TinyPawn" ]; then
             # Keep every composition frame; the narration ends naturally just before the picture.
             SHORTEST_FLAG=""
           fi
@@ -196,6 +198,7 @@ jobs:
           ffprobe -v error -select_streams a:0 -show_entries stream=codec_name \
             -of csv=p=0 "$OUTPUT" | grep -qx 'aac'
           case "${{ env.COMPOSITION }}" in
+            TinyPawn) EXPECTED_FRAMES=1174 ;;
             PhoneCallPawn) EXPECTED_FRAMES=1277 ;;
             DancingPlaguePawn) EXPECTED_FRAMES=1674 ;;
             InThisTown) EXPECTED_FRAMES=1091 ;;
