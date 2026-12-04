@@ -218,8 +218,8 @@ function shots(L: Look): Shot[] {
         return {
           pos: move(t, W.notCel, W.stranger, V(1.6, 1.5, 4.0), V(1.2, lerp(1.4, 0.85, dropK), lerp(3.3, 3.9, dropK)), easeInOutSine),
           // Follow the collapse and widen before the leaning head can leave the right edge of the frame.
-          tgt: V(lerp(0, 0.28, dropK), lerp(1.1, 0.45, dropK), 1.5),
-          fov: lerp(42, 50, dropK),
+          tgt: V(lerp(0, 0.85, dropK), lerp(1.1, 0.45, dropK), 1.5),
+          fov: lerp(42, 52, dropK),
         };
       },
       act: (t, f) => {

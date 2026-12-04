@@ -48,7 +48,7 @@ jobs:
       - name: Render diagnostic frames
         working-directory: kit
         run: |
-          node scripts/stills.mjs 450 480 510 \
+          node scripts/stills.mjs 450 455 460 \
             --id DancingPlague --quality 0 --scale 0.5 --gl swangle --out preview
 
       - name: Build a compact review sheet
