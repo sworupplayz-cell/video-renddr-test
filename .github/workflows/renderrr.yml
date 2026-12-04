@@ -6,7 +6,7 @@ on:
       composition:
         description: 'Remotion composition ID'
         required: true
-        default: 'InThisTown'
+        default: 'DancingPlaguePawn'
       scale:
         description: 'Render scale (1 = 1080x1920, 0.5 = 540x960)'
         required: true
@@ -16,7 +16,7 @@ on:
       - arena/d12edbf6-video-renddr-test
 
 env:
-  COMPOSITION: ${{ inputs.composition || 'InThisTown' }}
+  COMPOSITION: ${{ inputs.composition || 'DancingPlaguePawn' }}
   RENDER_SCALE: ${{ inputs.scale || '1' }}
 
 jobs:
@@ -106,6 +106,7 @@ jobs:
           TOTAL_CHUNKS=16
           # `remotion compositions --quiet` lists IDs only, not frame counts.
           case "${{ env.COMPOSITION }}" in
+            DancingPlaguePawn) TOTAL_FRAMES=1677 ;;
             InThisTown) TOTAL_FRAMES=1091 ;;
             CastleTraps) TOTAL_FRAMES=1588 ;;
             DancingPlague) TOTAL_FRAMES=1677 ;;
@@ -167,6 +168,7 @@ jobs:
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
 
           case "${{ env.COMPOSITION }}" in
+            DancingPlaguePawn) VOICE="kit/public/pawn/voice.wav" ;;
             InThisTown) VOICE="kit/public/town/voice.wav" ;;
             CastleTraps) VOICE="kit/public/castle/voice.wav" ;;
             DancingPlague) VOICE="kit/public/plague/voice.wav" ;;
@@ -187,6 +189,7 @@ jobs:
           ffprobe -v error -select_streams a:0 -show_entries stream=codec_name \
             -of csv=p=0 "$OUTPUT" | grep -qx 'aac'
           case "${{ env.COMPOSITION }}" in
+            DancingPlaguePawn) EXPECTED_FRAMES=1672 ;;
             InThisTown) EXPECTED_FRAMES=1091 ;;
             CastleTraps) EXPECTED_FRAMES=1583 ;;
             DancingPlague) EXPECTED_FRAMES=1672 ;;

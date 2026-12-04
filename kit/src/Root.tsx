@@ -8,7 +8,7 @@ export const RemotionRoot: React.FC = () => (
   <>
     {FILMS.map((f) => {
       const fps = f.id === 'RomanConcrete' ? 15 : 30;
-      const hasAudio = f.id === 'CastleTraps' || f.id === 'DancingPlague' || f.id === 'InThisTown';
+      const hasAudio = f.id === 'CastleTraps' || f.id === 'DancingPlague' || f.id === 'DancingPlaguePawn' || f.id === 'InThisTown';
       return (
         <Composition
           key={f.id}
