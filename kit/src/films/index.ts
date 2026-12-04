@@ -3,7 +3,8 @@
 import { FilmDef } from '../types';
 import { castle } from './castle';
 import { mill } from './mill';
+import { plague } from './plague';
 import { roman } from './roman';
 import { starterDay, starterNight } from './starter';
 
-export const FILMS: FilmDef[] = [castle, mill, roman, starterDay, starterNight];
+export const FILMS: FilmDef[] = [plague, castle, mill, roman, starterDay, starterNight];
