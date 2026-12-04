@@ -6,6 +6,7 @@ import { mill } from './mill';
 import { pawn } from './pawn';
 import { phonecall } from './phonecall';
 import { plague } from './plague';
+import { prison } from './prison';
 import { roman } from './roman';
 import { starterDay, starterNight } from './starter';
 import { tinypawn } from './tinypawn';

@@ -6,7 +6,7 @@ on:
       composition:
         description: 'Remotion composition ID'
         required: true
-        default: 'TinyPawn'
+        default: 'PrisonEscape'
       scale:
         description: 'Render scale (1 = 1080x1920, 0.5 = 540x960)'
         required: true
@@ -16,7 +16,7 @@ on:
       - arena/d12edbf6-video-renddr-test
 
 env:
-  COMPOSITION: ${{ inputs.composition || 'TinyPawn' }}
+  COMPOSITION: ${{ inputs.composition || 'PrisonEscape' }}
   RENDER_SCALE: ${{ inputs.scale || '1' }}
 
 jobs:
@@ -112,6 +112,7 @@ jobs:
             InThisTown) TOTAL_FRAMES=1091 ;;
             CastleTraps) TOTAL_FRAMES=1588 ;;
             DancingPlague) TOTAL_FRAMES=1677 ;;
+            PrisonEscape) TOTAL_FRAMES=1325 ;;
             *) echo "Unsupported composition: ${{ env.COMPOSITION }}"; exit 1 ;;
           esac
           CHUNK_SIZE=$(( (TOTAL_FRAMES + TOTAL_CHUNKS - 1) / TOTAL_CHUNKS ))
@@ -176,11 +177,12 @@ jobs:
             InThisTown) VOICE="kit/public/town/voice.wav" ;;
             CastleTraps) VOICE="kit/public/castle/voice.wav" ;;
             DancingPlague) VOICE="kit/public/plague/voice.wav" ;;
+            PrisonEscape) VOICE="kit/public/prison/voice.wav" ;;
             *) echo "No narration mapping for ${{ env.COMPOSITION }}"; exit 1 ;;
           esac
           test -f "$VOICE"
           SHORTEST_FLAG="-shortest"
-          if [ "${{ env.COMPOSITION }}" = "PhoneCallPawn" ] || [ "${{ env.COMPOSITION }}" = "TinyPawn" ]; then
+          if [ "${{ env.COMPOSITION }}" = "PhoneCallPawn" ] || [ "${{ env.COMPOSITION }}" = "TinyPawn" ] || [ "${{ env.COMPOSITION }}" = "PrisonEscape" ]; then
             # Keep every composition frame; the narration ends naturally just before the picture.
             SHORTEST_FLAG=""
           fi
@@ -204,6 +206,7 @@ jobs:
             InThisTown) EXPECTED_FRAMES=1091 ;;
             CastleTraps) EXPECTED_FRAMES=1583 ;;
             DancingPlague) EXPECTED_FRAMES=1672 ;;
+            PrisonEscape) EXPECTED_FRAMES=1325 ;;
           esac
           ACTUAL_FRAMES="$(ffprobe -v error -count_frames -select_streams v:0 \
             -show_entries stream=nb_read_frames -of csv=p=0 "$OUTPUT")"
