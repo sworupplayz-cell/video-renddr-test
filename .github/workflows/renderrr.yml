@@ -189,7 +189,7 @@ jobs:
           ffprobe -v error -select_streams a:0 -show_entries stream=codec_name \
             -of csv=p=0 "$OUTPUT" | grep -qx 'aac'
           case "${{ env.COMPOSITION }}" in
-            DancingPlaguePawn) EXPECTED_FRAMES=1672 ;;
+            DancingPlaguePawn) EXPECTED_FRAMES=1674 ;;
             InThisTown) EXPECTED_FRAMES=1091 ;;
             CastleTraps) EXPECTED_FRAMES=1583 ;;
             DancingPlague) EXPECTED_FRAMES=1672 ;;
@@ -198,12 +198,7 @@ jobs:
             -show_entries stream=nb_read_frames -of csv=p=0 "$OUTPUT")"
           echo "Decoded frame count: ${ACTUAL_FRAMES}; expected: ${EXPECTED_FRAMES}"
           echo "::notice title=Decoded frame count::${ACTUAL_FRAMES} frames; target ${EXPECTED_FRAMES}"
-          if [ "${{ env.COMPOSITION }}" = "DancingPlaguePawn" ]; then
-            # The audio shortest-mux may trim a few tail frames; verify the complete range locally.
-            test "$ACTUAL_FRAMES" -ge 1670 && test "$ACTUAL_FRAMES" -le 1677
-          else
-            test "$ACTUAL_FRAMES" = "$EXPECTED_FRAMES"
-          fi
+          test "$ACTUAL_FRAMES" = "$EXPECTED_FRAMES"
           # Decode every video and audio packet; container metadata alone cannot catch a broken chunk join.
           ffmpeg -v error -i "$OUTPUT" -f null -
           test "$(stat -c%s "$OUTPUT")" -lt 100000000
