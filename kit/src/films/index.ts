@@ -12,4 +12,4 @@ import { starterDay, starterNight } from './starter';
 import { tinypawn } from './tinypawn';
 import { town } from './town';
 
-export const FILMS: FilmDef[] = [tinypawn, phonecall, pawn, town, plague, castle, mill, roman, starterDay, starterNight];
+export const FILMS: FilmDef[] = [tinypawn, phonecall, pawn, town, plague, castle, mill, roman, prison, starterDay, starterNight];
