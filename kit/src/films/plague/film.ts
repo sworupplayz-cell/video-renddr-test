@@ -180,7 +180,9 @@ function dancePose(t: number, phase: number, speed = 1): Pose {
 
 /** Helper: collapsed/exhausted pose on the cobblestones. */
 function collapsedPose(): Pose {
-  return { face: 'sleepy', arms: 'down', tilt: 0.55, lean: 0.35, bob: -18 };
+  // A large whole-body lean rotates the head beyond the actor's 512 px canvas and slices it vertically.
+  // A low, shortened slump with a lolling head reads as collapsed without clipping any part of the sprite.
+  return { face: 'sleepy', arms: 'down', tilt: 0.45, lean: 0.08, squash: 0.82, bob: -18 };
 }
 
 /** The 8-shot cinematic 3rd-person storytelling list for DancingPlague (56 s). */
@@ -216,10 +218,9 @@ function shots(L: Look): Shot[] {
       cam: (t) => {
         const dropK = smoothstep(W.gaveOut - 0.1, W.gaveOut + 0.5, t);
         return {
-          pos: move(t, W.notCel, W.stranger, V(1.6, 1.5, 4.0), V(1.2, lerp(1.4, 0.85, dropK), lerp(3.3, 3.9, dropK)), easeInOutSine),
-          // Follow the collapse and widen before the leaning head can leave the right edge of the frame.
-          tgt: V(lerp(0, 0.85, dropK), lerp(1.1, 0.45, dropK), 1.5),
-          fov: lerp(42, 52, dropK),
+          pos: move(t, W.notCel, W.stranger, V(1.6, 1.5, 4.0), V(1.2, lerp(1.4, 0.85, dropK), 3.3), easeInOutSine),
+          tgt: V(0, lerp(1.1, 0.45, dropK), 1.5),
+          fov: 42,
         };
       },
       act: (t, f) => {
