@@ -135,7 +135,7 @@ jobs:
 
   stitch:
     needs: render_chunks
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[render]')
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[render]') || contains(github.event.head_commit.message, '[restitch]')) }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -154,10 +154,14 @@ jobs:
           pattern: chunk-*
           merge-multiple: true
           path: chunks
+          run-id: ${{ contains(github.event.head_commit.message, '[restitch]') && '47280363694' || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
 
       - name: Stitch video & mux audio
         run: |
-          for i in 0 1 2 3 4 5 6 7; do
+          for i in $(seq 0 15); do
+            test -s "chunks/chunk-${i}.mp4"
             echo "file '$(pwd)/chunks/chunk-${i}.mp4'" >> list.txt
           done
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
@@ -182,6 +186,15 @@ jobs:
             -of csv=p=0 "$OUTPUT" | grep -qx '1080,1920,30/1'
           ffprobe -v error -select_streams a:0 -show_entries stream=codec_name \
             -of csv=p=0 "$OUTPUT" | grep -qx 'aac'
+          case "${{ env.COMPOSITION }}" in
+            InThisTown) EXPECTED_FRAMES=1091 ;;
+            CastleTraps) EXPECTED_FRAMES=1583 ;;
+            DancingPlague) EXPECTED_FRAMES=1672 ;;
+          esac
+          ACTUAL_FRAMES="$(ffprobe -v error -count_frames -select_streams v:0 \
+            -show_entries stream=nb_read_frames -of csv=p=0 "$OUTPUT")"
+          echo "Decoded frame count: ${ACTUAL_FRAMES}; expected: ${EXPECTED_FRAMES}"
+          test "$ACTUAL_FRAMES" = "$EXPECTED_FRAMES"
           # Decode every video and audio packet; container metadata alone cannot catch a broken chunk join.
           ffmpeg -v error -i "$OUTPUT" -f null -
           test "$(stat -c%s "$OUTPUT")" -lt 100000000
