@@ -122,13 +122,23 @@ jobs:
             END=$(( TOTAL_FRAMES - 1 ))
           fi
           echo "Rendering frames ${START}-${END} of ${TOTAL_FRAMES} (scale=${{ env.RENDER_SCALE }})"
+          set -o pipefail
           npx remotion render "${{ env.COMPOSITION }}" "chunk-${{ matrix.chunk }}.mp4" \
             --frames="${START}-${END}" \
             --scale="${{ env.RENDER_SCALE }}" \
             --props="{\"scale\":${{ env.RENDER_SCALE }},\"audio\":false}" \
             --gl=swangle \
             --concurrency=4 \
-            --timeout=180000
+            --timeout=180000 2>&1 | tee render.log
+
+      - name: Surface render error details
+        if: failure()
+        working-directory: kit
+        run: |
+          if [ -f render.log ]; then
+            DETAILS="$(tail -n 12 render.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g')"
+            echo "::error title=Render failure::${DETAILS}"
+          fi
 
       - name: Upload chunk artifact
         uses: actions/upload-artifact@v4
