@@ -6,5 +6,6 @@ import { mill } from './mill';
 import { plague } from './plague';
 import { roman } from './roman';
 import { starterDay, starterNight } from './starter';
+import { town } from './town';
 
-export const FILMS: FilmDef[] = [plague, castle, mill, roman, starterDay, starterNight];
+export const FILMS: FilmDef[] = [town, plague, castle, mill, roman, starterDay, starterNight];

@@ -6,7 +6,7 @@ on:
       composition:
         description: 'Remotion composition ID'
         required: true
-        default: 'DancingPlague'
+        default: 'InThisTown'
       scale:
         description: 'Render scale (1 = 1080x1920, 0.5 = 540x960)'
         required: true
@@ -16,7 +16,7 @@ on:
       - arena/d12edbf6-video-renddr-test
 
 env:
-  COMPOSITION: ${{ inputs.composition || 'DancingPlague' }}
+  COMPOSITION: ${{ inputs.composition || 'InThisTown' }}
   RENDER_SCALE: ${{ inputs.scale || '1' }}
 
 jobs:
@@ -83,7 +83,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chunk: [0, 1, 2, 3, 4, 5, 6, 7]
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v4
 
@@ -103,9 +103,10 @@ jobs:
       - name: Render chunk ${{ matrix.chunk }}
         working-directory: kit
         run: |
-          TOTAL_CHUNKS=8
+          TOTAL_CHUNKS=16
           # `remotion compositions --quiet` lists IDs only, not frame counts.
           case "${{ env.COMPOSITION }}" in
+            InThisTown) TOTAL_FRAMES=1091 ;;
             CastleTraps) TOTAL_FRAMES=1588 ;;
             DancingPlague) TOTAL_FRAMES=1677 ;;
             *) echo "Unsupported composition: ${{ env.COMPOSITION }}"; exit 1 ;;
@@ -162,6 +163,7 @@ jobs:
           ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
 
           case "${{ env.COMPOSITION }}" in
+            InThisTown) VOICE="kit/public/town/voice.wav" ;;
             CastleTraps) VOICE="kit/public/castle/voice.wav" ;;
             DancingPlague) VOICE="kit/public/plague/voice.wav" ;;
             *) echo "No narration mapping for ${{ env.COMPOSITION }}"; exit 1 ;;
