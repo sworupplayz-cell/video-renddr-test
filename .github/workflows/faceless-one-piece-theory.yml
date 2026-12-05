@@ -15,6 +15,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install FFmpeg when missing
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -version | head -n 1
       - name: Prepare narration and original ambient bed
         shell: bash
         run: |
@@ -26,7 +35,15 @@ jobs:
           ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i voice-list.txt \
             -vn -af "aresample=48000,loudnorm=I=-16:TP=-1.5:LRA=9" \
             -c:a libmp3lame -b:a 128k video/public/narration.mp3
+      - name: Generate original ambient bed
+        shell: bash
+        run: |
+          set -euo pipefail
           python3 video/scripts/prepare-audio.py
+      - name: Encode ambient bed and inspect audio
+        shell: bash
+        run: |
+          set -euo pipefail
           ffmpeg -hide_banner -loglevel error -y -i video/public/music.wav \
             -af "volume=0.70" -c:a libmp3lame -b:a 96k video/public/music.mp3
           ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 video/public/narration.mp3
