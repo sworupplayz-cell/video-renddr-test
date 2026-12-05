@@ -1,0 +1,36 @@
+name: Stage revised video for Drive transfer
+
+on:
+  push:
+    branches:
+      - '**'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  stage:
+    if: startsWith(github.event.head_commit.message, '[drive-video]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download the revised final render
+        uses: actions/download-artifact@v4
+        with:
+          run-id: 47556624122
+          github-token: ${{ github.token }}
+          name: CaptureToGOAT-1080p-30fps
+          path: delivery-staging
+
+      - name: Commit temporary Drive-transfer copy
+        run: |
+          test -f delivery-staging/CaptureToGOAT-1080p-30fps.mp4
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f delivery-staging/CaptureToGOAT-1080p-30fps.mp4
+          git commit -m 'Stage revised video for Drive transfer'
+          git push origin "HEAD:${{ github.ref_name }}"
