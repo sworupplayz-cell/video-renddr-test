@@ -1,6 +1,8 @@
 name: Render Eren Theory (1080p landscape)
 
 on:
+  push:
+    branches: ['arena/9a33c238-video-renddr-test']
   workflow_dispatch:
 
 permissions:
