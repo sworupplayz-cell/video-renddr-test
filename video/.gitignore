@@ -1,6 +1,6 @@
 node_modules/
+.venv/
 out/
-*.mp4
 *.wav
 *.m4a
 public/narration.mp3

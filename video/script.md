@@ -4,7 +4,7 @@
 
 **Target run time:** 4:36 including the end card; narration take is about 4:30
 **Spoilers:** Jaya, Marineford, Egghead, and later manga material about Cerberus
-**Visual rule:** original graphic illustrations and motion design only; no talking head, anime footage, manga panels, logos, or copied creator edits.
+**Visual rule:** use downloaded, sourced visuals and brief clip excerpts as the edit’s foundation; build editorial crops, cutouts, camera moves, and keyframes around them. Keep the narrator faceless and avoid AI-generated character imagery or another vector/UI-only treatment.
 
 ## Narration
 
@@ -39,8 +39,9 @@ The real question is not, “What is Blackbeard’s third fruit?” It is, “Wh
 ## Editorial notes (not spoken)
 
 - Keep the theory clearly labeled as speculation; the story has not confirmed the mechanism.
-- Keep character faces off screen. Use faceless silhouettes, symbols, original maps, and evidence cards.
-- Do not use the three-skull flag as a literal traced logo; make an original three-light motif instead.
+- Keep the narrator faceless; sourced character images may appear as commentary evidence.
+- Let the sourced stills, panels, and short clips lead: crop, mask, move, and composite them rather than returning to vector-only UI animation.
+- Source pages do not establish reuse rights for One Piece material; review `assets/CREDITS.md` before public or monetized distribution.
 - Chapter 1200 is the latest released chapter as of 2026-12-05; it does not explain Teach’s body or how he holds two powers.
 
 ## Source checkpoints

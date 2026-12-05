@@ -1,128 +1,421 @@
 import React from 'react';
-import { AbsoluteFill, Audio, Easing, interpolate, staticFile, useCurrentFrame } from 'remotion';
-import { Artwork } from './Artwork';
+import {
+  AbsoluteFill,
+  Audio,
+  Easing,
+  Img,
+  interpolate,
+  OffthreadVideo,
+  Sequence,
+  staticFile,
+  useCurrentFrame,
+} from 'remotion';
 import { BEATS, Beat, DURATION_FRAMES, FPS } from './timeline';
 
-interface Props { withAudio?: boolean; }
+interface Props {
+  withAudio?: boolean;
+}
+
+type Side = 'left' | 'right';
+type ImageKind = 'photo' | 'page';
+type CopyPlacement = 'left' | 'right' | 'center' | 'top-center';
+type ClipPlacement = 'full' | 'left' | 'right' | 'center';
+
+interface ImageLayer {
+  file: string;
+  kind: ImageKind;
+  side: Side;
+  focus?: string;
+}
+
+interface ScenePlan {
+  background: string;
+  focus?: string;
+  clip?: string;
+  clipFrames?: number;
+  clipPlacement?: ClipPlacement;
+  photo?: ImageLayer;
+  secondPhoto?: ImageLayer;
+  cutout?: Side;
+  copyPlacement?: CopyPlacement;
+  copyWidth?: number;
+}
+
+const ASSET = {
+  ocean: 'assets/clips/ocean-broll.mp4',
+  clothClip: 'assets/clips/under-the-cloth.mp4',
+  marcoClip: 'assets/clips/marco-reveal.mp4',
+  teachClip: 'assets/clips/teach-marineford.mp4',
+  cutout: 'assets/images/blackbeard-cutout.png',
+  quake: 'assets/images/marineford-quake.jpg',
+  twoPowers: 'assets/images/two-powers.jpg',
+  darkness: 'assets/images/darkness-fruit.jpg',
+  flag: 'assets/images/three-skulls-flag.webp',
+  jaya: 'assets/images/jaya-page.png',
+  cerberus: 'assets/images/cerberus-sword.jpg',
+  marco: 'assets/images/marco-page.png',
+  davy: 'assets/images/davy-lineage.png',
+  saturn: 'assets/images/saturn-lineage.png',
+  buccaneers: 'assets/images/davy-buccaneers.jpg',
+  teach: 'assets/images/teach-closeup.jpg',
+  clothStill: 'assets/images/under-cloth-still.jpg',
+} as const;
+
+const PLANS: Record<string, ScenePlan> = {
+  'two-powers': {
+    background: ASSET.teach,
+    clip: ASSET.ocean,
+    clipFrames: 345,
+    clipPlacement: 'full',
+    cutout: 'right',
+    copyPlacement: 'left',
+    copyWidth: 850,
+  },
+  'the-rule': {
+    background: ASSET.quake,
+    focus: '58% 50%',
+    photo: { file: ASSET.twoPowers, kind: 'photo', side: 'right', focus: '50% 50%' },
+    cutout: 'left',
+    copyPlacement: 'left',
+    copyWidth: 760,
+  },
+  'the-cloth': {
+    background: ASSET.clothStill,
+    focus: 'center',
+    clip: ASSET.clothClip,
+    clipFrames: 184,
+    clipPlacement: 'right',
+    copyPlacement: 'left',
+    copyWidth: 790,
+  },
+  'two-fruits': {
+    background: ASSET.darkness,
+    focus: '46% 45%',
+    photo: { file: ASSET.quake, kind: 'photo', side: 'right', focus: '52% 48%' },
+    copyPlacement: 'left',
+    copyWidth: 750,
+  },
+  'three-skulls': {
+    background: ASSET.teach,
+    focus: 'center',
+    photo: { file: ASSET.flag, kind: 'photo', side: 'right', focus: 'center' },
+    copyPlacement: 'left',
+    copyWidth: 780,
+  },
+  jaya: {
+    background: ASSET.teach,
+    photo: { file: ASSET.jaya, kind: 'page', side: 'right' },
+    copyPlacement: 'left',
+    copyWidth: 780,
+  },
+  'cerberus-counter': {
+    background: ASSET.cerberus,
+    focus: '46% 44%',
+    photo: { file: ASSET.flag, kind: 'photo', side: 'right', focus: 'center' },
+    copyPlacement: 'left',
+    copyWidth: 785,
+  },
+  turn: {
+    background: ASSET.teach,
+    clip: ASSET.teachClip,
+    clipFrames: 78,
+    clipPlacement: 'right',
+    copyPlacement: 'left',
+    copyWidth: 780,
+  },
+  marco: {
+    background: ASSET.teach,
+    focus: '48% 47%',
+    clip: ASSET.marcoClip,
+    clipFrames: 153,
+    clipPlacement: 'right',
+    photo: { file: ASSET.marco, kind: 'page', side: 'left' },
+    copyPlacement: 'left',
+    copyWidth: 760,
+  },
+  'davy-lineage': {
+    background: ASSET.teach,
+    photo: { file: ASSET.saturn, kind: 'page', side: 'left' },
+    secondPhoto: { file: ASSET.davy, kind: 'page', side: 'right' },
+    copyPlacement: 'top-center',
+    copyWidth: 1120,
+  },
+  'buccaneer-caveat': {
+    background: ASSET.teach,
+    focus: 'center',
+    photo: { file: ASSET.buccaneers, kind: 'page', side: 'right' },
+    copyPlacement: 'left',
+    copyWidth: 760,
+  },
+  theory: {
+    background: ASSET.quake,
+    focus: '58% 50%',
+    photo: { file: ASSET.davy, kind: 'page', side: 'left' },
+    cutout: 'right',
+    copyPlacement: 'center',
+    copyWidth: 1150,
+  },
+  lock: {
+    background: ASSET.darkness,
+    focus: '51% 48%',
+    photo: { file: ASSET.marco, kind: 'page', side: 'left' },
+    cutout: 'right',
+    copyPlacement: 'left',
+    copyWidth: 790,
+  },
+  absorb: {
+    background: ASSET.darkness,
+    focus: '44% 48%',
+    photo: { file: ASSET.quake, kind: 'photo', side: 'right', focus: '55% 50%' },
+    copyPlacement: 'left',
+    copyWidth: 760,
+  },
+  limits: {
+    background: ASSET.clothStill,
+    clip: ASSET.clothClip,
+    clipFrames: 120,
+    clipPlacement: 'left',
+    copyPlacement: 'right',
+    copyWidth: 720,
+  },
+  'not-three': {
+    background: ASSET.flag,
+    focus: '51% 50%',
+    cutout: 'right',
+    copyPlacement: 'left',
+    copyWidth: 800,
+  },
+  flag: {
+    background: ASSET.flag,
+    focus: 'center',
+    clip: ASSET.teachClip,
+    clipFrames: 78,
+    clipPlacement: 'right',
+    copyPlacement: 'left',
+    copyWidth: 810,
+  },
+  'best-fit': {
+    background: ASSET.teach,
+    photo: { file: ASSET.saturn, kind: 'page', side: 'left' },
+    secondPhoto: { file: ASSET.davy, kind: 'page', side: 'right' },
+    copyPlacement: 'center',
+    copyWidth: 1130,
+  },
+  question: {
+    background: ASSET.teach,
+    clip: ASSET.ocean,
+    clipFrames: 345,
+    clipPlacement: 'full',
+    cutout: 'right',
+    copyPlacement: 'left',
+    copyWidth: 900,
+  },
+  'end-card': {
+    background: ASSET.teach,
+    clip: ASSET.ocean,
+    clipFrames: 169,
+    clipPlacement: 'full',
+    copyPlacement: 'center',
+    copyWidth: 1120,
+  },
+};
 
 const clamp = { extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const };
+const CROSSFADE_FRAMES = 12;
 
-const BeatLayer: React.FC<{ beat: Beat; frame: number; index: number }> = ({ beat, frame, index }) => {
-  const startFrame = Math.round(beat.start * FPS);
-  const endFrame = Math.round(beat.end * FPS);
-  const fadeFrames = 12;
-  if (frame < startFrame - fadeFrames || frame > endFrame + fadeFrames) return null;
+const getBeatFrames = (beat: Beat) => ({
+  start: Math.round(beat.start * FPS),
+  end: Math.round(beat.end * FPS),
+});
 
-  const duration = Math.max(1, endFrame - startFrame);
-  const local = Math.max(0, Math.min(1, (frame - startFrame) / duration));
-  const fadeIn = interpolate(frame, [startFrame - fadeFrames, startFrame + fadeFrames], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const fadeOut = interpolate(frame, [endFrame - fadeFrames, endFrame + fadeFrames], [1, 0], { ...clamp, easing: Easing.in(Easing.cubic) });
-  const opacity = Math.min(fadeIn, fadeOut);
-  const artScale = interpolate(local, [0, 1], [1.035, 1], clamp);
-  const artDrift = Math.sin(local * Math.PI * 2) * 18;
-  const textIn = interpolate(frame, [startFrame, startFrame + 14], [26, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const isHero = beat.layout === 'hero';
-  const isCenter = beat.layout === 'center';
+const getCopyPosition = (placement: CopyPlacement): React.CSSProperties => {
+  if (placement === 'right') {
+    return { right: 136, top: 260, textAlign: 'left' };
+  }
+  if (placement === 'center') {
+    return { left: 320, right: 320, top: 322, textAlign: 'center', alignItems: 'center' };
+  }
+  if (placement === 'top-center') {
+    return { left: 320, right: 320, top: 78, textAlign: 'center', alignItems: 'center' };
+  }
+  return { left: 136, top: 260, textAlign: 'left' };
+};
 
-  const visualStyle: React.CSSProperties = isCenter
-    ? { left: 530, top: 132, width: 860, height: 600 }
-    : isHero
-      ? { left: 90, top: 116, width: 1080, height: 692 }
-      : { left: 78, top: 155, width: 1018, height: 682 };
-
-  const textStyle: React.CSSProperties = isCenter
-    ? { left: 320, top: 180, width: 1280, textAlign: 'center' }
-    : isHero
-      ? { left: 1198, top: 262, width: 610 }
-      : { left: 1164, top: 242, width: 656 };
+const BackgroundStill: React.FC<{ file: string; focus?: string; frame: number; duration: number }> = ({ file, focus, frame, duration }) => {
+  const progress = Math.min(1, frame / Math.max(1, duration));
+  const zoom = interpolate(progress, [0, 1], [1.045, 1.16], clamp);
+  const panX = interpolate(progress, [0, 1], [-1.2, 1.4], clamp);
+  const panY = interpolate(progress, [0, 1], [0.8, -0.6], clamp);
 
   return (
-    <AbsoluteFill style={{ opacity, pointerEvents: 'none' }}>
-      <div className="art-panel" style={{ ...visualStyle, transform: `translate3d(${artDrift}px, 0, 0) scale(${artScale})`, borderColor: `${beat.accent}66` }}>
-        <div className="art-corner art-corner-a" style={{ borderColor: beat.accent }} />
-        <div className="art-corner art-corner-b" style={{ borderColor: beat.accent }} />
-        <Artwork kind={beat.visual} progress={local} accent={beat.accent} seed={beat.id} />
-        <div className="art-index" style={{ color: beat.accent }}>PLATE {String(index + 1).padStart(2, '0')}</div>
-        {beat.evidence ? <div className="evidence-chip" style={{ borderColor: `${beat.accent}99`, color: beat.accent }}>{beat.evidence}</div> : null}
-      </div>
+    <Img
+      src={staticFile(file)}
+      className="scene-background-image"
+      style={{
+        objectPosition: focus ?? 'center',
+        transform: `translate3d(${panX}%, ${panY}%, 0) scale(${zoom})`,
+      }}
+    />
+  );
+};
 
-      <div className={`copy-panel ${isCenter ? 'copy-center' : ''}`} style={{ ...textStyle, transform: `translate3d(0, ${textIn}px, 0)` }}>
-        <div className="eyebrow" style={{ color: beat.accent }}><span className="eyebrow-dot" style={{ background: beat.accent }} />{beat.eyebrow}</div>
-        <div className="headline">
-          {beat.headline.map((line, i) => <div className={i === beat.headline.length - 1 ? 'headline-last' : ''} key={line}>{line}</div>)}
-        </div>
-        <div className="copy-rule" style={{ background: beat.accent }} />
-        <div className="copy-text">{beat.copy}</div>
-        <div className="side-note"><span>READ THE EVIDENCE</span><span className="note-line" style={{ background: beat.accent }} /></div>
-      </div>
+const EditorialImage: React.FC<{
+  layer: ImageLayer;
+  frame: number;
+  duration: number;
+  index: number;
+}> = ({ layer, frame, duration, index }) => {
+  const progress = Math.min(1, frame / Math.max(1, duration));
+  const startX = layer.side === 'left' ? -110 : 110;
+  const x = interpolate(frame, [0, 18], [startX, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const y = interpolate(frame, [0, duration], [10, -8], clamp) + Math.sin(frame / 42 + index) * 3;
+  const rotation = (layer.side === 'left' ? -1.8 : 1.4) + Math.sin(progress * Math.PI * 2) * 0.25;
+  const width = layer.kind === 'page' ? 'min(43vw, 680px)' : 'min(48vw, 880px)';
+  const top = layer.kind === 'page' ? '5.5%' : '16%';
+  const height = layer.kind === 'page' ? '89%' : '68%';
+  const sideStyle = layer.side === 'left' ? { left: '5.5%' } : { right: '5.5%' };
 
-      <div className="caption-card" style={{ borderLeftColor: beat.accent, transform: `translate3d(0, ${textIn * 0.45}px, 0)` }}>
-        <span className="caption-marker" style={{ color: beat.accent }}>↳</span>
-        <span>{beat.caption}</span>
+  return (
+    <div
+      className={`editorial-image ${layer.kind === 'page' ? 'editorial-page' : 'editorial-photo'}`}
+      style={{
+        ...sideStyle,
+        top,
+        width,
+        height,
+        transform: `translate3d(${x}px, ${y}px, 0) rotate(${rotation}deg)`,
+        zIndex: 8 + index,
+      }}
+    >
+      <Img src={staticFile(layer.file)} style={{ objectPosition: layer.focus ?? 'center' }} />
+    </div>
+  );
+};
+
+const Cutout: React.FC<{ side: Side; frame: number; duration: number }> = ({ side, frame, duration }) => {
+  const progress = Math.min(1, frame / Math.max(1, duration));
+  const x = interpolate(frame, [0, 24], [side === 'right' ? 118 : -118, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const bob = Math.sin(progress * Math.PI * 2) * 10;
+  const scale = interpolate(progress, [0, 1], [0.98, 1.055], clamp);
+
+  return (
+    <Img
+      src={staticFile(ASSET.cutout)}
+      className={`teach-cutout teach-cutout-${side}`}
+      style={{ transform: `translate3d(${x}px, ${bob}px, 0) scale(${scale})` }}
+    />
+  );
+};
+
+const ClipLayer: React.FC<{
+  file: string;
+  frames: number;
+  placement: ClipPlacement;
+  duration: number;
+}> = ({ file, frames, placement, duration }) => {
+  const renderedFrames = Math.min(frames, duration);
+  const crop = placement === 'full' ? 'clip-screen' : `clip-window clip-window-${placement}`;
+  const enter = interpolate(useCurrentFrame(), [0, 16], [64, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const tilt = interpolate(useCurrentFrame(), [0, 24], [placement === 'left' ? -1.8 : 1.8, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
+
+  return (
+    <Sequence from={0} durationInFrames={renderedFrames} name="Sourced clip">
+      <div className={crop} style={placement === 'full' ? undefined : { transform: `translate3d(0, ${enter}px, 0) rotate(${tilt}deg)` }}>
+        <OffthreadVideo
+          src={staticFile(file)}
+          muted
+          pauseWhenBuffering
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+        />
       </div>
+    </Sequence>
+  );
+};
+
+const SceneCopy: React.FC<{ beat: Beat; placement: CopyPlacement; width: number; frame: number }> = ({ beat, placement, width, frame }) => {
+  const y = interpolate(frame, [0, 18], [34, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const alpha = interpolate(frame, [0, 10, 22], [0, 0.82, 1], clamp);
+  const center = placement === 'center' || placement === 'top-center';
+  const longestLine = Math.max(...beat.headline.map((line) => line.length));
+  const headlineSize = longestLine >= 22 ? 48 : longestLine >= 20 ? 54 : longestLine >= 16 ? 60 : 76;
+
+  return (
+    <div
+      className={`scene-copy ${center ? 'scene-copy-centered' : ''} scene-copy-${placement}`}
+      style={{
+        ...getCopyPosition(placement),
+        width: center ? undefined : width,
+        transform: `translate3d(0, ${y}px, 0)`,
+        opacity: alpha,
+        '--accent': beat.accent,
+        '--headline-size': `${headlineSize}px`,
+      } as React.CSSProperties}
+    >
+      <div className="scene-eyebrow"><i />{beat.eyebrow}</div>
+      <div className="scene-headline">
+        {beat.headline.map((line, index) => (
+          <div className={index === beat.headline.length - 1 ? 'scene-headline-last' : ''} key={`${beat.id}-${line}`}>
+            {line}
+          </div>
+        ))}
+      </div>
+      <div className="scene-copy-rule" />
+      <div className="scene-description">{beat.copy}</div>
+      {beat.evidence ? <div className="scene-evidence">{beat.evidence}</div> : null}
+    </div>
+  );
+};
+
+const Scene: React.FC<{ beat: Beat; index: number; isLast: boolean }> = ({ beat, index, isLast }) => {
+  const frame = useCurrentFrame();
+  const plan = PLANS[beat.id];
+  const { start, end } = getBeatFrames(beat);
+  const sceneDuration = Math.max(1, end - start);
+  const renderDuration = sceneDuration + (isLast ? 0 : CROSSFADE_FRAMES);
+  const progress = Math.min(1, frame / sceneDuration);
+  const fadeIn = interpolate(frame, [0, CROSSFADE_FRAMES], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const fadeOut = isLast
+    ? interpolate(frame, [sceneDuration - CROSSFADE_FRAMES, sceneDuration], [1, 0], clamp)
+    : interpolate(frame, [sceneDuration, sceneDuration + CROSSFADE_FRAMES], [1, 0], { ...clamp, easing: Easing.in(Easing.cubic) });
+  const sceneOpacity = Math.min(fadeIn, fadeOut);
+  const copyPlacement = plan.copyPlacement ?? 'left';
+  const copyWidth = plan.copyWidth ?? 800;
+  const photoLayers = [plan.photo, plan.secondPhoto].filter((layer): layer is ImageLayer => Boolean(layer));
+  const clipFrames = plan.clipFrames ?? sceneDuration;
+
+  return (
+    <AbsoluteFill className="sourced-scene" style={{ opacity: sceneOpacity, '--accent': beat.accent } as React.CSSProperties}>
+      <BackgroundStill file={plan.background} focus={plan.focus} frame={frame} duration={sceneDuration} />
+      {plan.clip ? <ClipLayer file={plan.clip} frames={clipFrames} placement={plan.clipPlacement ?? 'right'} duration={sceneDuration} /> : null}
+
+      {photoLayers.map((layer, photoIndex) => (
+        <EditorialImage key={`${beat.id}-${layer.file}`} layer={layer} frame={frame} duration={sceneDuration} index={photoIndex} />
+      ))}
+      {plan.cutout ? <Cutout side={plan.cutout} frame={frame} duration={sceneDuration} /> : null}
+
+      <div className="image-grade" />
+      <div className="scene-vignette" />
+      <div className="light-leak" style={{ opacity: 0.045 + Math.sin(frame / 30 + index) * 0.018 }} />
+      <SceneCopy beat={beat} placement={copyPlacement} width={copyWidth} frame={frame} />
+      <div className="film-grain" />
     </AbsoluteFill>
   );
 };
 
-const TransitionWipes: React.FC<{ frame: number }> = ({ frame }) => {
-  const active = BEATS.slice(1).find((beat) => {
-    const local = frame - Math.round(beat.start * FPS);
-    return local >= 0 && local < 12;
-  });
-  if (!active) return null;
-  const local = frame - Math.round(active.start * FPS);
-  const x = interpolate(local, [0, 11], [110, -110], clamp);
-  const alpha = interpolate(local, [0, 3, 8, 11], [0, 0.24, 0.12, 0], clamp);
-  return <div className="wipe" style={{ background: active.accent, transform: `translateX(${x}%) skewX(-13deg)`, opacity: alpha }} />;
-};
-
-const Dust: React.FC<{ frame: number }> = ({ frame }) => (
-  <svg className="dust" viewBox="0 0 1920 1080" aria-hidden="true">
-    {Array.from({ length: 42 }, (_, i) => {
-      const x = (i * 439 + 71) % 1920;
-      const y = (i * 283 + 43) % 1080;
-      const r = i % 5 === 0 ? 2 : 1.1;
-      const drift = (frame * (0.12 + (i % 4) * 0.035)) % 42;
-      const opacity = 0.1 + ((Math.sin(frame * 0.025 + i * 4) + 1) * 0.08);
-      return <circle key={i} cx={x} cy={(y + drift) % 1080} r={r} fill={i % 7 === 0 ? '#e3b65f' : '#c9d4e0'} opacity={opacity} />;
+export const TheoryVideo: React.FC<Props> = ({ withAudio = false }) => (
+  <AbsoluteFill className="film-root">
+    {BEATS.map((beat, index) => {
+      const { start, end } = getBeatFrames(beat);
+      const isLast = index === BEATS.length - 1;
+      const duration = end - start + (isLast ? 0 : CROSSFADE_FRAMES);
+      return (
+        <Sequence key={beat.id} from={start} durationInFrames={duration} name={beat.chapter}>
+          <Scene beat={beat} index={index} isLast={isLast} />
+        </Sequence>
+      );
     })}
-  </svg>
+    {withAudio ? <Audio src={staticFile('narration.mp3')} /> : null}
+  </AbsoluteFill>
 );
 
-export const TheoryVideo: React.FC<Props> = ({ withAudio = false }) => {
-  const frame = useCurrentFrame();
-  const seconds = frame / FPS;
-  const active = BEATS.find((beat) => seconds >= beat.start && seconds < beat.end) ?? BEATS[BEATS.length - 1];
-  const section = active.chapter;
-  const progress = Math.min(1, frame / DURATION_FRAMES);
-  const bar = interpolate(frame, [0, DURATION_FRAMES - 1], [0, 1], clamp);
-  const sectionNumber = String(BEATS.findIndex((b) => b.chapter === section) + 1).padStart(2, '0');
-  const clock = `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`;
-
-  return (
-    <AbsoluteFill className="film-root">
-      <AbsoluteFill className="background-glow" />
-      <div className="grid-overlay" />
-      <div className="vignette" />
-      <Dust frame={frame} />
-
-      {BEATS.map((beat, i) => <BeatLayer key={beat.id} beat={beat} frame={frame} index={i} />)}
-      <TransitionWipes frame={frame} />
-
-      <div className="top-bar">
-        <div className="brand"><span className="brand-mark">TF</span><span>THEORY FILES <b>· 001</b></span></div>
-        <div className="top-center">ONE PIECE <span>—</span> CHARACTER STUDY</div>
-        <div className="chapter-mark"><span>{sectionNumber}</span><i />{section}</div>
-      </div>
-
-      <div className="bottom-bar">
-        <div className="bottom-left"><span className="bottom-dot" style={{ background: active.accent }} />FACELESS · ORIGINAL MOTION ESSAY</div>
-        <div className="bottom-mid">THE DAVY BLOODLINE / BODY MYSTERY</div>
-        <div className="timecode">{clock} <span>/ 04:36</span></div>
-      </div>
-      <div className="progress-rail"><div style={{ width: `${bar * 100}%`, background: active.accent }} /></div>
-      <div className="film-grain" />
-      {withAudio ? <Audio src={staticFile('narration.mp3')} /> : null}
-    </AbsoluteFill>
-  );
-};
+void DURATION_FRAMES;

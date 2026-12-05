@@ -204,7 +204,7 @@ jobs:
             -pix_fmt yuv420p -profile:v high -level 4.1 -r 30 \
             -c:a aac -b:a 160k -movflags +faststart \
             -metadata title="Blackbeard's Bloodline Might Explain His Two Devil Fruits" \
-            -metadata comment="Original faceless anime theory essay; no anime footage or manga panels used." \
+            -metadata comment="Commentary theory edit with sourced One Piece excerpts, CC0 ocean B-roll and editorial motion; see video/assets/CREDITS.md." \
             video/out/BlackbeardTheory-1080p30.mp4
           SIZE=$(stat -c%s video/out/BlackbeardTheory-1080p30.mp4)
           if [ "$SIZE" -gt 99000000 ]; then
