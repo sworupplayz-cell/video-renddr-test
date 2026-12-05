@@ -1,102 +1,124 @@
-name: Render Short (Parallel 1080p 30fps)
+name: Render One Piece Scale Walk
 
 on:
   workflow_dispatch:
     inputs:
-      composition:
-        description: 'Remotion composition ID'
-        required: true
-        default: 'CastleTraps'
       scale:
-        description: 'Render scale (1 = 1080x1920, 0.5 = 540x960)'
+        description: 'Render scale (1 = 1920x1080; 0.5 = quick review render)'
         required: true
         default: '1'
+        type: choice
+        options: ['1', '0.5']
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: one-piece-scale-walk-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   render_chunks:
+    name: Render segment ${{ matrix.chunk }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 16
       matrix:
-        chunk: [0, 1, 2, 3, 4, 5, 6, 7]
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
+          cache-dependency-path: kit/package-lock.json
 
-      - name: Install Chromium system deps
+      - name: Install headless browser dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libnss3 libnspr4 libgbm1
+          sudo apt-get install -y -qq libnss3 libnspr4 libgbm1 libasound2t64
 
-      - name: Install kit dependencies
+      - name: Install video kit
         working-directory: kit
         run: npm ci
 
+      - name: Ensure Remotion browser
+        working-directory: kit
+        run: npx remotion browser ensure
+
       - name: Render chunk ${{ matrix.chunk }}
         working-directory: kit
+        env:
+          CHUNK_INDEX: ${{ matrix.chunk }}
+          TOTAL_CHUNKS: 16
+          TOTAL_FRAMES: 28020
+          SCALE: ${{ inputs.scale }}
         run: |
-          TOTAL_CHUNKS=8
-          # Get total frame count for the composition
-          TOTAL_FRAMES=$(npx remotion compositions --quiet | awk -v comp="${{ inputs.composition }}" '$1 == comp {print $NF; exit}')
-          if [ -z "$TOTAL_FRAMES" ]; then
-            TOTAL_FRAMES=1588
-          fi
           CHUNK_SIZE=$(( (TOTAL_FRAMES + TOTAL_CHUNKS - 1) / TOTAL_CHUNKS ))
-          START=$(( ${{ matrix.chunk }} * CHUNK_SIZE ))
+          START=$(( CHUNK_INDEX * CHUNK_SIZE ))
           END=$(( START + CHUNK_SIZE - 1 ))
-          if [ "$END" -ge "$TOTAL_FRAMES" ]; then
-            END=$(( TOTAL_FRAMES - 1 ))
-          fi
-          echo "Rendering frames ${START}-${END} of ${TOTAL_FRAMES} (scale=${{ inputs.scale }})"
-          npx remotion render "${{ inputs.composition }}" "chunk-${{ matrix.chunk }}.mp4" \
+          if [ "$END" -ge "$TOTAL_FRAMES" ]; then END=$(( TOTAL_FRAMES - 1 )); fi
+          echo "Rendering frames ${START}-${END} of ${TOTAL_FRAMES} at ${SCALE} scale"
+          npx remotion render src/index.ts OnePieceScaleWalk "chunk-${CHUNK_INDEX}.mp4" \
             --frames="${START}-${END}" \
-            --scale="${{ inputs.scale }}" \
-            --props="{\"scale\":${{ inputs.scale }},\"audio\":false}" \
-            --gl=swangle \
-            --concurrency=4 \
-            --timeout=180000
+            --scale="${SCALE}" \
+            --codec=h264 \
+            --crf=20 \
+            --concurrency=2 \
+            --timeout=300000 \
+            --gl=swangle
 
-      - name: Upload chunk artifact
+      - name: Upload chunk
         uses: actions/upload-artifact@v4
         with:
           name: chunk-${{ matrix.chunk }}
           path: kit/chunk-${{ matrix.chunk }}.mp4
+          if-no-files-found: error
           retention-days: 1
 
   stitch:
+    name: Stitch and publish final MP4
     needs: render_chunks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download all chunks
+      - name: Download all rendered chunks
         uses: actions/download-artifact@v4
         with:
           pattern: chunk-*
           merge-multiple: true
           path: chunks
 
-      - name: Stitch video & mux audio
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Create an original ambient bed
         run: |
-          for i in 0 1 2 3 4 5 6 7; do
-            echo "file '$(pwd)/chunks/chunk-${i}.mp4'" >> list.txt
+          python -m pip install --disable-pip-version-check numpy
+          python kit/scripts/generate_ambience.py ambience.wav --duration 934
+
+      - name: Stitch video and mux new audio
+        run: |
+          for i in $(seq 0 15); do
+            test -f "chunks/chunk-${i}.mp4"
+            printf "file '%s/chunks/chunk-%s.mp4'\n" "$PWD" "$i" >> concat.txt
           done
-          ffmpeg -y -f concat -safe 0 -i list.txt -c copy video_only.mp4
+          ffmpeg -hide_banner -y -f concat -safe 0 -i concat.txt -c copy video_only.mp4
+          ffmpeg -hide_banner -y -i video_only.mp4 -i ambience.wav \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 96k -shortest \
+            -movflags +faststart OnePiece-Scale-Walk-1080p.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 \
+            OnePiece-Scale-Walk-1080p.mp4
 
-          if [ "${{ inputs.composition }}" = "CastleTraps" ] && [ -f "kit/public/castle/voice.wav" ]; then
-            ffmpeg -y -i video_only.mp4 -i kit/public/castle/voice.wav \
-              -c:v copy -c:a aac -b:a 192k -shortest "${{ inputs.composition }}-1080p-30fps.mp4"
-          else
-            mv video_only.mp4 "${{ inputs.composition }}-1080p-30fps.mp4"
-          fi
-          ls -lh "${{ inputs.composition }}-1080p-30fps.mp4"
-
-      - name: Upload final MP4
+      - name: Upload final video
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.composition }}-1080p-30fps
-          path: ${{ inputs.composition }}-1080p-30fps.mp4
-          retention-days: 7
+          name: OnePiece-Scale-Walk-1080p
+          path: OnePiece-Scale-Walk-1080p.mp4
+          if-no-files-found: error
+          retention-days: 14
