@@ -157,7 +157,7 @@ export const BEATS: Beat[] = [
   },
   {
     id: 'end-card', start: 270.36, end: 276, chapter: 'ONE PIECE · THEORY FILE 001',
-    eyebrow: 'THE DAVY LINEAGE IS A CLUE', headline: ['CASE', 'STILL OPEN.'],
+    eyebrow: 'THE DAVY LINEAGE IS A CLUE', headline: ['THE MYSTERY', 'REMAINS.'],
     copy: 'A theory, not a verdict.', caption: 'More careful anime theories. No face. No shortcuts.',
     visual: 'end', layout: 'center', accent: '#e2b65f', evidence: 'NEXT FILE SOON',
   },

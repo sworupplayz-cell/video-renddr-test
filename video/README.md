@@ -1,6 +1,6 @@
 # Blackbeard theory video
 
-A faceless 16:9 One Piece theory essay, rendered at 1920×1080 and 30 fps. The narration and theory remain the original starting point; the visual cut is now led by downloaded anime/manga reference images, short sourced clips, a character cutout, motion keyframes, animated crops, and ocean B-roll. It is not the earlier vector/UI-animation treatment.
+A faceless 16:9 One Piece theory essay, rendered at 1920×1080 and 30 fps. The narration and 4:36 timeline are retained; the visual direction is a cinematic mystery cut built from sourced anime/manga images, full-frame clip reveals, slow camera pushes, parallax, warm serif title reveals, and letterboxed framing. Text fades away to let the imagery breathe instead of keeping the story inside evidence-card layouts.
 
 ## Deliverables
 

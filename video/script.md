@@ -4,7 +4,7 @@
 
 **Target run time:** 4:36 including the end card; narration take is about 4:30
 **Spoilers:** Jaya, Marineford, Egghead, and later manga material about Cerberus
-**Visual rule:** use downloaded, sourced visuals and brief clip excerpts as the edit’s foundation; build editorial crops, cutouts, camera moves, and keyframes around them. Keep the narrator faceless and avoid AI-generated character imagery or another vector/UI-only treatment.
+**Visual rule:** keep the 4:36 narration-led structure, but treat it like a cinematic mystery: full-frame sourced clips, slow push-ins, moody letterboxing, and sparse dramatic title reveals that fade away. Keep the narrator faceless and avoid evidence-card layouts, AI-generated character imagery, or vector/UI-only treatment.
 
 ## Narration
 

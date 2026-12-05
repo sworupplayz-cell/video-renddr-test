@@ -61,6 +61,8 @@ const ASSET = {
   clothStill: 'assets/images/under-cloth-still.jpg',
 } as const;
 
+const CINEMATIC_ACCENT = '#d8b576';
+
 const PLANS: Record<string, ScenePlan> = {
   'two-powers': {
     background: ASSET.teach,
@@ -84,7 +86,7 @@ const PLANS: Record<string, ScenePlan> = {
     focus: 'center',
     clip: ASSET.clothClip,
     clipFrames: 184,
-    clipPlacement: 'right',
+    clipPlacement: 'full',
     copyPlacement: 'left',
     copyWidth: 790,
   },
@@ -119,7 +121,7 @@ const PLANS: Record<string, ScenePlan> = {
     background: ASSET.teach,
     clip: ASSET.teachClip,
     clipFrames: 78,
-    clipPlacement: 'right',
+    clipPlacement: 'full',
     copyPlacement: 'left',
     copyWidth: 780,
   },
@@ -128,8 +130,8 @@ const PLANS: Record<string, ScenePlan> = {
     focus: '48% 47%',
     clip: ASSET.marcoClip,
     clipFrames: 153,
-    clipPlacement: 'right',
-    photo: { file: ASSET.marco, kind: 'page', side: 'left' },
+    clipPlacement: 'full',
+    photo: { file: ASSET.marco, kind: 'page', side: 'right' },
     copyPlacement: 'left',
     copyWidth: 760,
   },
@@ -160,8 +162,8 @@ const PLANS: Record<string, ScenePlan> = {
     focus: '51% 48%',
     photo: { file: ASSET.marco, kind: 'page', side: 'left' },
     cutout: 'right',
-    copyPlacement: 'left',
-    copyWidth: 790,
+    copyPlacement: 'center',
+    copyWidth: 1120,
   },
   absorb: {
     background: ASSET.darkness,
@@ -174,7 +176,7 @@ const PLANS: Record<string, ScenePlan> = {
     background: ASSET.clothStill,
     clip: ASSET.clothClip,
     clipFrames: 120,
-    clipPlacement: 'left',
+    clipPlacement: 'full',
     copyPlacement: 'right',
     copyWidth: 720,
   },
@@ -190,7 +192,7 @@ const PLANS: Record<string, ScenePlan> = {
     focus: 'center',
     clip: ASSET.teachClip,
     clipFrames: 78,
-    clipPlacement: 'right',
+    clipPlacement: 'full',
     copyPlacement: 'left',
     copyWidth: 810,
   },
@@ -221,7 +223,7 @@ const PLANS: Record<string, ScenePlan> = {
 };
 
 const clamp = { extrapolateLeft: 'clamp' as const, extrapolateRight: 'clamp' as const };
-const CROSSFADE_FRAMES = 12;
+const CROSSFADE_FRAMES = 8;
 
 const getBeatFrames = (beat: Beat) => ({
   start: Math.round(beat.start * FPS),
@@ -230,22 +232,23 @@ const getBeatFrames = (beat: Beat) => ({
 
 const getCopyPosition = (placement: CopyPlacement): React.CSSProperties => {
   if (placement === 'right') {
-    return { right: 136, top: 260, textAlign: 'left' };
+    return { right: 138, top: 292, textAlign: 'left' };
   }
   if (placement === 'center') {
-    return { left: 320, right: 320, top: 322, textAlign: 'center', alignItems: 'center' };
+    return { left: 300, right: 300, top: 324, textAlign: 'center', alignItems: 'center' };
   }
   if (placement === 'top-center') {
-    return { left: 320, right: 320, top: 78, textAlign: 'center', alignItems: 'center' };
+    return { left: 300, right: 300, top: 120, textAlign: 'center', alignItems: 'center' };
   }
-  return { left: 136, top: 260, textAlign: 'left' };
+  return { left: 138, top: 292, textAlign: 'left' };
 };
 
-const BackgroundStill: React.FC<{ file: string; focus?: string; frame: number; duration: number }> = ({ file, focus, frame, duration }) => {
+const BackgroundStill: React.FC<{ file: string; focus?: string; frame: number; duration: number; index: number }> = ({ file, focus, frame, duration, index }) => {
   const progress = Math.min(1, frame / Math.max(1, duration));
-  const zoom = interpolate(progress, [0, 1], [1.045, 1.16], clamp);
-  const panX = interpolate(progress, [0, 1], [-1.2, 1.4], clamp);
-  const panY = interpolate(progress, [0, 1], [0.8, -0.6], clamp);
+  const direction = index % 2 === 0 ? 1 : -1;
+  const zoom = interpolate(progress, [0, 1], [1.05 + (index % 3) * 0.012, 1.18 + (index % 3) * 0.018], clamp);
+  const panX = interpolate(progress, [0, 1], [direction * 1.8, direction * -1.8], clamp);
+  const panY = interpolate(progress, [0, 1], [direction * 0.7, direction * -0.8], clamp);
 
   return (
     <Img
@@ -266,13 +269,13 @@ const EditorialImage: React.FC<{
   index: number;
 }> = ({ layer, frame, duration, index }) => {
   const progress = Math.min(1, frame / Math.max(1, duration));
-  const startX = layer.side === 'left' ? -110 : 110;
-  const x = interpolate(frame, [0, 18], [startX, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const y = interpolate(frame, [0, duration], [10, -8], clamp) + Math.sin(frame / 42 + index) * 3;
-  const rotation = (layer.side === 'left' ? -1.8 : 1.4) + Math.sin(progress * Math.PI * 2) * 0.25;
-  const width = layer.kind === 'page' ? 'min(43vw, 680px)' : 'min(48vw, 880px)';
-  const top = layer.kind === 'page' ? '5.5%' : '16%';
-  const height = layer.kind === 'page' ? '89%' : '68%';
+  const direction = layer.side === 'left' ? -1 : 1;
+  const x = interpolate(frame, [0, 24], [direction * 28, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
+  const y = interpolate(progress, [0, 1], [6, -8], clamp);
+  const scale = interpolate(progress, [0, 1], [1.075, 1.015], clamp);
+  const width = layer.kind === 'page' ? 'min(38vw, 700px)' : 'min(47vw, 880px)';
+  const top = layer.kind === 'page' ? '6.5%' : '9%';
+  const height = layer.kind === 'page' ? '87%' : '82%';
   const sideStyle = layer.side === 'left' ? { left: '5.5%' } : { right: '5.5%' };
 
   return (
@@ -283,7 +286,7 @@ const EditorialImage: React.FC<{
         top,
         width,
         height,
-        transform: `translate3d(${x}px, ${y}px, 0) rotate(${rotation}deg)`,
+        transform: `translate3d(${x}px, ${y}px, 0) scale(${scale})`,
         zIndex: 8 + index,
       }}
     >
@@ -332,12 +335,25 @@ const ClipLayer: React.FC<{
   );
 };
 
-const SceneCopy: React.FC<{ beat: Beat; placement: CopyPlacement; width: number; frame: number }> = ({ beat, placement, width, frame }) => {
-  const y = interpolate(frame, [0, 18], [34, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
-  const alpha = interpolate(frame, [0, 10, 22], [0, 0.82, 1], clamp);
+const SceneCopy: React.FC<{
+  beat: Beat;
+  placement: CopyPlacement;
+  width: number;
+  frame: number;
+  duration: number;
+  isLast: boolean;
+}> = ({ beat, placement, width, frame, duration, isLast }) => {
   const center = placement === 'center' || placement === 'top-center';
   const longestLine = Math.max(...beat.headline.map((line) => line.length));
-  const headlineSize = longestLine >= 22 ? 48 : longestLine >= 20 ? 54 : longestLine >= 16 ? 60 : 76;
+  const headlineSize = longestLine >= 22 ? 50 : longestLine >= 19 ? 58 : longestLine >= 15 ? 70 : 86;
+  const releaseText = !isLast && duration > FPS * 8;
+  const fadeStart = releaseText ? Math.min(FPS * 5.2, duration - FPS * 1.2) : duration;
+  const titleFade = releaseText
+    ? interpolate(frame, [fadeStart, fadeStart + 32], [1, 0], clamp)
+    : 1;
+  const captionHold = releaseText ? Math.min(FPS * 3.5, duration - 30) : duration - 26;
+  const captionEnd = Math.min(duration, captionHold + 26);
+  const captionOpacity = interpolate(frame, [10, 28, captionHold, captionEnd], [0, 0.88, 0.88, 0], clamp);
 
   return (
     <div
@@ -345,23 +361,32 @@ const SceneCopy: React.FC<{ beat: Beat; placement: CopyPlacement; width: number;
       style={{
         ...getCopyPosition(placement),
         width: center ? undefined : width,
-        transform: `translate3d(0, ${y}px, 0)`,
-        opacity: alpha,
-        '--accent': beat.accent,
+        '--accent': CINEMATIC_ACCENT,
         '--headline-size': `${headlineSize}px`,
       } as React.CSSProperties}
     >
-      <div className="scene-eyebrow"><i />{beat.eyebrow}</div>
       <div className="scene-headline">
-        {beat.headline.map((line, index) => (
-          <div className={index === beat.headline.length - 1 ? 'scene-headline-last' : ''} key={`${beat.id}-${line}`}>
-            {line}
-          </div>
-        ))}
+        {beat.headline.map((line, index) => {
+          const lineFrame = frame - index * 9;
+          const lineOpacity = interpolate(lineFrame, [0, 20], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
+          const lineY = interpolate(lineFrame, [0, 24], [30, 0], { ...clamp, easing: Easing.out(Easing.cubic) });
+          const blur = interpolate(lineFrame, [0, 18], [8, 0], clamp);
+          return (
+            <div
+              className={index === beat.headline.length - 1 ? 'scene-headline-last' : ''}
+              key={`${beat.id}-${line}`}
+              style={{
+                opacity: lineOpacity * titleFade,
+                transform: `translate3d(0, ${lineY}px, 0) scale(${interpolate(lineFrame, [0, 24], [1.025, 1], clamp)})`,
+                filter: `blur(${blur}px)`,
+              }}
+            >
+              {line}
+            </div>
+          );
+        })}
       </div>
-      <div className="scene-copy-rule" />
-      <div className="scene-description">{beat.copy}</div>
-      {beat.evidence ? <div className="scene-evidence">{beat.evidence}</div> : null}
+      <div className="scene-caption" style={{ opacity: captionOpacity }}>{beat.caption}</div>
     </div>
   );
 };
@@ -372,7 +397,6 @@ const Scene: React.FC<{ beat: Beat; index: number; isLast: boolean }> = ({ beat,
   const { start, end } = getBeatFrames(beat);
   const sceneDuration = Math.max(1, end - start);
   const renderDuration = sceneDuration + (isLast ? 0 : CROSSFADE_FRAMES);
-  const progress = Math.min(1, frame / sceneDuration);
   const fadeIn = interpolate(frame, [0, CROSSFADE_FRAMES], [0, 1], { ...clamp, easing: Easing.out(Easing.cubic) });
   const fadeOut = isLast
     ? interpolate(frame, [sceneDuration - CROSSFADE_FRAMES, sceneDuration], [1, 0], clamp)
@@ -382,10 +406,11 @@ const Scene: React.FC<{ beat: Beat; index: number; isLast: boolean }> = ({ beat,
   const copyWidth = plan.copyWidth ?? 800;
   const photoLayers = [plan.photo, plan.secondPhoto].filter((layer): layer is ImageLayer => Boolean(layer));
   const clipFrames = plan.clipFrames ?? sceneDuration;
+  const flareX = 50 + Math.sin(frame / 82 + index) * 14;
 
   return (
-    <AbsoluteFill className="sourced-scene" style={{ opacity: sceneOpacity, '--accent': beat.accent } as React.CSSProperties}>
-      <BackgroundStill file={plan.background} focus={plan.focus} frame={frame} duration={sceneDuration} />
+    <AbsoluteFill className="sourced-scene" style={{ opacity: sceneOpacity, '--accent': CINEMATIC_ACCENT } as React.CSSProperties}>
+      <BackgroundStill file={plan.background} focus={plan.focus} frame={frame} duration={sceneDuration} index={index} />
       {plan.clip ? <ClipLayer file={plan.clip} frames={clipFrames} placement={plan.clipPlacement ?? 'right'} duration={sceneDuration} /> : null}
 
       {photoLayers.map((layer, photoIndex) => (
@@ -395,9 +420,11 @@ const Scene: React.FC<{ beat: Beat; index: number; isLast: boolean }> = ({ beat,
 
       <div className="image-grade" />
       <div className="scene-vignette" />
-      <div className="light-leak" style={{ opacity: 0.045 + Math.sin(frame / 30 + index) * 0.018 }} />
-      <SceneCopy beat={beat} placement={copyPlacement} width={copyWidth} frame={frame} />
+      <div className="cinema-bloom" style={{ opacity: 0.64 + Math.sin(frame / 48 + index) * 0.08, '--flare-x': `${flareX}%` } as React.CSSProperties} />
+      <SceneCopy beat={beat} placement={copyPlacement} width={copyWidth} frame={frame} duration={sceneDuration} isLast={isLast} />
       <div className="film-grain" />
+      <div className="cinema-letterbox cinema-letterbox-top" />
+      <div className="cinema-letterbox cinema-letterbox-bottom" />
     </AbsoluteFill>
   );
 };
