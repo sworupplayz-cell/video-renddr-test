@@ -57,6 +57,7 @@ jobs:
           END=$(( START + CHUNK_SIZE - 1 ))
           if [ "$END" -ge "$TOTAL_FRAMES" ]; then END=$(( TOTAL_FRAMES - 1 )); fi
           echo "Rendering frames ${START}-${END} / $((TOTAL_FRAMES - 1)) at scale=${{ inputs.scale }}"
+          set +e
           npx remotion render src/index.ts CaptureToGOAT "chunk-${{ matrix.chunk }}.mp4" \
             --frames="${START}-${END}" \
             --scale="${{ inputs.scale }}" \
@@ -65,7 +66,14 @@ jobs:
             --crf=18 \
             --concurrency=4 \
             --gl=swangle \
-            --timeout=180000
+            --timeout=180000 2>&1 | tee "render-${{ matrix.chunk }}.log"
+          RENDER_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [ "$RENDER_STATUS" -ne 0 ]; then
+            MESSAGE="$(tail -n 40 "render-${{ matrix.chunk }}.log" | tr '\n' ' ' | cut -c1-1800)"
+            echo "::error title=Render chunk ${{ matrix.chunk }} failed::$MESSAGE"
+            exit "$RENDER_STATUS"
+          fi
 
       - name: Upload chunk
         uses: actions/upload-artifact@v4
