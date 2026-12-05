@@ -1,6 +1,11 @@
 name: Render One Piece Scale Walk
 
 on:
+  push:
+    branches: ['arena/73d19b6a-video-renddr-test']
+    paths:
+      - '.github/workflows/renderrr.yml'
+      - 'kit/**'
   workflow_dispatch:
     inputs:
       scale:
