@@ -10,8 +10,10 @@ permissions:
   contents: read
   actions: write
 
+# Recovery: a push commit containing [stitch-only] reuses the most recent complete render artifacts.
 jobs:
   prepare_audio:
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[stitch-only]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +26,7 @@ jobs:
             sudo apt-get install -y -qq ffmpeg
           fi
           ffmpeg -version | head -n 1
-      - name: Prepare narration and original ambient bed
+      - name: Assemble and normalize narration
         shell: bash
         run: |
           set -euo pipefail
@@ -57,6 +59,7 @@ jobs:
           retention-days: 1
 
   render_chunks:
+    if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[stitch-only]') }}
     needs: prepare_audio
     runs-on: ubuntu-latest
     strategy:
@@ -110,18 +113,78 @@ jobs:
 
   stitch_and_mux:
     needs: render_chunks
+    if: ${{ always() && (needs.render_chunks.result == 'success' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[stitch-only]'))) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Locate previous complete render for stitch-only recovery
+        id: previous
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[stitch-only]') }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const branch = context.ref.replace(/^refs\/heads\//, '');
+            const {data} = await github.rest.actions.listWorkflowRuns({
+              owner,
+              repo,
+              workflow_id: 'faceless-one-piece-theory.yml',
+              branch,
+              per_page: 20,
+            });
+            const required = ['theory-audio', ...Array.from({length: 6}, (_, i) => `video-chunk-${i}`)];
+            for (const run of data.workflow_runs) {
+              if (String(run.id) === String(context.runId) || run.status !== 'completed') continue;
+              const {data: result} = await github.rest.actions.listWorkflowRunArtifacts({
+                owner,
+                repo,
+                run_id: run.id,
+                per_page: 100,
+              });
+              const available = new Set(result.artifacts.filter((a) => !a.expired).map((a) => a.name));
+              if (required.every((name) => available.has(name))) {
+                core.setOutput('run_id', String(run.id));
+                core.info(`Reusing rendered chunks and audio from run ${run.id}`);
+                return;
+              }
+            }
+            core.setFailed('No completed run with all six chunks and the theory-audio artifact was found.');
       - uses: actions/download-artifact@v4
+        if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[stitch-only]') }}
         with:
           pattern: video-chunk-*
           merge-multiple: true
           path: chunks
       - uses: actions/download-artifact@v4
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[stitch-only]') }}
+        with:
+          pattern: video-chunk-*
+          merge-multiple: true
+          path: chunks
+          run-id: ${{ steps.previous.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        if: ${{ github.event_name != 'push' || !contains(github.event.head_commit.message, '[stitch-only]') }}
         with:
           name: theory-audio
           path: video/public
+      - uses: actions/download-artifact@v4
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[stitch-only]') }}
+        with:
+          name: theory-audio
+          path: video/public
+          run-id: ${{ steps.previous.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Install FFmpeg when missing
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -version | head -n 1
       - name: Stitch picture, mix sound, and encode upload-ready MP4
         shell: bash
         run: |
