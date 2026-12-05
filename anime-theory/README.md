@@ -10,7 +10,16 @@ npm run typecheck
 npm run render
 ```
 
-The composition is 1920×1080, 30 fps, 3:56.64. Rendering uses Remotion 4.0.530 and H.264 (`crf=17`, slow preset), with an original low-level ambient bed and the four narration recordings in `public/audio/`.
+The composition is 1920×1080, 30 fps, about 3:57. Remotion uses H.264 (`crf=17`, slow preset), with an original low-level ambient bed and the four narration recordings in `public/audio/`.
+
+A standalone CPU fallback renderer is also included. It reproduces the same shot plan and delivers the MP4 without needing Remotion's separately downloaded Chrome binary:
+
+```bash
+python -m pip install Pillow imageio-ffmpeg
+python render_fallback.py
+```
+
+It writes `out/Eren-Theory-1080p-30fps.mp4` (H.264, CRF 17). Rendering takes a few minutes on a typical CPU.
 
 ## GitHub Actions render
 
