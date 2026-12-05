@@ -7,9 +7,14 @@ on:
         description: 'Render scale (1 = final 1920x1080, 0.5 = review render)'
         required: true
         default: '1'
+  push:
+    branches:
+      - '**'
 
 jobs:
   render_chunks:
+    # Pushes only render when their commit message starts with [render].
+    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[render]') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
