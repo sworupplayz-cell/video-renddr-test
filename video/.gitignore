@@ -1,0 +1,11 @@
+node_modules/
+out/
+*.mp4
+*.wav
+*.m4a
+public/narration.mp3
+public/music.wav
+public/music.mp3
+public/sfx/
+__pycache__/
+*.py[cod]

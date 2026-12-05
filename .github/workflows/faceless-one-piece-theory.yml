@@ -1,0 +1,153 @@
+name: Render faceless One Piece theory
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/f90f67bf-video-renddr-test
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  prepare_audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare narration and original ambient bed
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v ffmpeg
+          printf "file '%s'\n" "$(pwd)/video/public/voice/part-01.mp3" > voice-list.txt
+          printf "file '%s'\n" "$(pwd)/video/public/voice/part-02.mp3" >> voice-list.txt
+          printf "file '%s'\n" "$(pwd)/video/public/voice/part-03.mp3" >> voice-list.txt
+          ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i voice-list.txt \
+            -vn -af "aresample=48000,loudnorm=I=-16:TP=-1.5:LRA=9" \
+            -c:a libmp3lame -b:a 128k video/public/narration.mp3
+          python3 video/scripts/prepare-audio.py
+          ffmpeg -hide_banner -loglevel error -y -i video/public/music.wav \
+            -af "volume=0.70" -c:a libmp3lame -b:a 96k video/public/music.mp3
+          ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 video/public/narration.mp3
+          ls -lh video/public/narration.mp3 video/public/music.mp3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: theory-audio
+          path: |
+            video/public/narration.mp3
+            video/public/music.mp3
+          retention-days: 1
+
+  render_chunks:
+    needs: prepare_audio
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - name: Install Chromium system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libnspr4 libgbm1
+      - name: Install Remotion project
+        working-directory: video
+        run: npm ci --no-audit --fund=false
+      - uses: actions/download-artifact@v4
+        with:
+          name: theory-audio
+          path: video/public
+      - name: Render frame range ${{ matrix.chunk }}
+        working-directory: video
+        shell: bash
+        run: |
+          set -euo pipefail
+          TOTAL_FRAMES=8280
+          TOTAL_CHUNKS=6
+          CHUNK_SIZE=$(( (TOTAL_FRAMES + TOTAL_CHUNKS - 1) / TOTAL_CHUNKS ))
+          START=$(( ${{ matrix.chunk }} * CHUNK_SIZE ))
+          END=$(( START + CHUNK_SIZE - 1 ))
+          if [ "$END" -ge "$TOTAL_FRAMES" ]; then END=$(( TOTAL_FRAMES - 1 )); fi
+          echo "Rendering frames ${START}-${END} of ${TOTAL_FRAMES} at 1920x1080, 30 fps"
+          npx remotion render src/index.ts BlackbeardTheory "chunk-${{ matrix.chunk }}.mp4" \
+            --frames="${START}-${END}" \
+            --props='{"withAudio":false}' \
+            --codec=h264 \
+            --crf=18 \
+            --scale=1 \
+            --gl=swangle \
+            --concurrency=4 \
+            --timeout=180000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-chunk-${{ matrix.chunk }}
+          path: video/chunk-${{ matrix.chunk }}.mp4
+          retention-days: 1
+
+  stitch_and_mux:
+    needs: render_chunks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: video-chunk-*
+          merge-multiple: true
+          path: chunks
+      - uses: actions/download-artifact@v4
+        with:
+          name: theory-audio
+          path: video/public
+      - name: Stitch picture, mix sound, and encode upload-ready MP4
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p video/out
+          : > chunk-list.txt
+          for i in 0 1 2 3 4 5; do
+            test -s "chunks/chunk-${i}.mp4"
+            printf "file '%s'\n" "$(pwd)/chunks/chunk-${i}.mp4" >> chunk-list.txt
+          done
+          ffmpeg -hide_banner -loglevel error -y -f concat -safe 0 -i chunk-list.txt -c copy video-only.mp4
+          ffmpeg -hide_banner -loglevel warning -y \
+            -i video-only.mp4 -i video/public/narration.mp3 -i video/public/music.mp3 \
+            -filter_complex "[1:a]aresample=48000,apad=pad_dur=5.5[voice];[2:a]aresample=48000,volume=0.15,afade=t=out:st=270:d=6[bed];[voice][bed]amix=inputs=2:duration=longest:dropout_transition=0,alimiter=limit=0.96[a]" \
+            -map 0:v:0 -map "[a]" -t 276 \
+            -c:v libx264 -preset medium -b:v 2250k -maxrate 2700k -bufsize 5400k \
+            -pix_fmt yuv420p -profile:v high -level 4.1 -r 30 \
+            -c:a aac -b:a 160k -movflags +faststart \
+            -metadata title="Blackbeard's Bloodline Might Explain His Two Devil Fruits" \
+            -metadata comment="Original faceless anime theory essay; no anime footage or manga panels used." \
+            video/out/BlackbeardTheory-1080p30.mp4
+          SIZE=$(stat -c%s video/out/BlackbeardTheory-1080p30.mp4)
+          if [ "$SIZE" -gt 99000000 ]; then
+            echo "File is larger than the Drive upload target; applying a lower average video bitrate."
+            ffmpeg -hide_banner -loglevel warning -y -i video/out/BlackbeardTheory-1080p30.mp4 \
+              -c:v libx264 -preset slow -b:v 1900k -maxrate 2200k -bufsize 4400k \
+              -pix_fmt yuv420p -profile:v high -level 4.1 -r 30 \
+              -c:a aac -b:a 128k -movflags +faststart \
+              video/out/BlackbeardTheory-1080p30-small.mp4
+            mv video/out/BlackbeardTheory-1080p30-small.mp4 video/out/BlackbeardTheory-1080p30.mp4
+          fi
+          ffmpeg -hide_banner -loglevel error -y -ss 00:00:10 -i video/out/BlackbeardTheory-1080p30.mp4 -frames:v 1 -q:v 2 video/out/preview-10s.jpg
+          ffmpeg -hide_banner -loglevel error -y -ss 00:02:00 -i video/out/BlackbeardTheory-1080p30.mp4 -frames:v 1 -q:v 2 video/out/preview-mid.jpg
+          echo "Final media metadata:"
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,avg_frame_rate,bit_rate -show_entries format=duration,size -of default=noprint_wrappers=1 video/out/BlackbeardTheory-1080p30.mp4
+          echo "Final size: $(du -h video/out/BlackbeardTheory-1080p30.mp4 | cut -f1)"
+          test "$SIZE" -lt 100000000 || test "$(stat -c%s video/out/BlackbeardTheory-1080p30.mp4)" -lt 100000000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlackbeardTheory-1080p30-final
+          path: |
+            video/out/BlackbeardTheory-1080p30.mp4
+            video/out/preview-10s.jpg
+            video/out/preview-mid.jpg
+            video/public/narration.mp3
+          retention-days: 7

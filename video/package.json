@@ -1,0 +1,23 @@
+{
+  "name": "blackbeard-theory-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Original faceless One Piece theory video, built with Remotion.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "render": "remotion render src/index.ts BlackbeardTheory",
+    "still": "remotion still src/index.ts BlackbeardTheory"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.530",
+    "@remotion/renderer": "4.0.530",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "remotion": "4.0.530"
+  },
+  "devDependencies": {
+    "@types/react": "19.0.0",
+    "@types/react-dom": "19.0.0",
+    "typescript": "5.8.2"
+  }
+}
