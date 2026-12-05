@@ -2,3 +2,4 @@ node_modules/
 out/
 chunk-*.mp4
 *.log
+__pycache__/
