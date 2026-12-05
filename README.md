@@ -15,7 +15,7 @@ The board begins with only random black and white stick figures. Each White capt
 
 ## Magnus photo upload in preview
 
-At level 13, the default wrap is deliberately **gold**. In Remotion Studio preview, the `UPLOAD MAGNUS PHOTO` button appears beside the board at the final level. Choosing a local image applies it as a texture inside every remaining real-life piece while preserving the soldier, horse, rook, bishop, queen, and king details on top.
+At level 13, the default wrap is deliberately **gold**. In Remotion Studio preview, the `UPLOAD MAGNUS PHOTO` button is always available beside the board, so the photo can be selected before playback reaches the final level. Choosing a local image applies it as a texture inside every remaining real-life piece while preserving the soldier, horse, rook, bishop, queen, and king details on top.
 
 The control is intentionally preview-only; a final render uses the supplied image once it has been made available as a render asset. This avoids silently using an unapproved portrait in an exported video.
 

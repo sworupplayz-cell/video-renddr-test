@@ -249,7 +249,7 @@ export const CaptureToGoat: React.FC = () => {
         <div className="level-note"><small>GRAPHICS LEVEL</small><strong>{level + 1}<i>/13</i></strong><b>{levelNames[level]}</b><div className="simple-meter">{levelNames.map((name, i) => <i key={name} className={i <= level ? 'on' : ''} />)}</div></div>
         <div className="moves-note"><small>LAST MOVES</small>{recentMoves.map((move) => <p key={`${move.moveNumber}-${move.color}`} className={move === currentMove && !ending ? 'now' : ''}><span>{move.moveNumber}{move.color === 'white' ? '.' : '...'}</span>{move.san}</p>)}</div>
         <div className="tiny-rule">Black is playing safe.<br />I have to force every capture.</div>
-        {level === 12 && !isRendering ? <label className="magnus-upload"><input type="file" accept="image/*" onChange={onUpload} /><span>{magnusImage ? 'PHOTO WRAP ON' : 'UPLOAD MAGNUS PHOTO'}</span></label> : null}
+        {!isRendering ? <label className="magnus-upload"><input type="file" accept="image/*" onChange={onUpload} /><span>{magnusImage ? 'PHOTO WRAP READY' : 'UPLOAD MAGNUS PHOTO'}</span></label> : null}
       </aside>
     </div>
     {captureNow ? <div className="capture-pop" style={{opacity: upgradeFlash}}>CAPTURE = LEVEL UP!</div> : null}
