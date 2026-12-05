@@ -60,7 +60,7 @@ jobs:
           CHUNK_INDEX: ${{ matrix.chunk }}
           TOTAL_CHUNKS: 16
           TOTAL_FRAMES: 28020
-          SCALE: ${{ inputs.scale }}
+          SCALE: ${{ inputs.scale || '1' }}
         run: |
           CHUNK_SIZE=$(( (TOTAL_FRAMES + TOTAL_CHUNKS - 1) / TOTAL_CHUNKS ))
           START=$(( CHUNK_INDEX * CHUNK_SIZE ))
