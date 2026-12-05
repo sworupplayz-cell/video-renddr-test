@@ -1,0 +1,16 @@
+# Dependencies and generated render files
+node_modules/
+kit/node_modules/
+kit/out/
+kit/.remotion/
+*.mp4
+*.webm
+*.mov
+
+# Temporary render chunks
+chunk-*.mp4
+video_only.mp4
+chunks/
+
+# Editor / OS
+.DS_Store

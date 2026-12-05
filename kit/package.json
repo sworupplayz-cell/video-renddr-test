@@ -1,0 +1,24 @@
+{
+  "name": "capture-to-goat-chess-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A 1080p Remotion chess video where every capture upgrades the pieces.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts --host=0.0.0.0",
+    "render": "remotion render src/index.ts CaptureToGOAT out/capture-to-goat-1080p.mp4 --codec=h264 --crf=18",
+    "render:preview": "remotion render src/index.ts CaptureToGOAT out/capture-to-goat-preview.mp4 --frames=0-899 --scale=0.5 --codec=h264 --crf=25",
+    "compositions": "remotion compositions src/index.ts"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.410",
+    "@remotion/media-utils": "4.0.410",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.410"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "typescript": "5.7.2"
+  }
+}
