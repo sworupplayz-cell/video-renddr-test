@@ -1,0 +1,84 @@
+name: Render Eren Theory (1080p landscape)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  COMPOSITION: ErenTheory
+  TOTAL_FRAMES: '7099'
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: anime-theory/package-lock.json
+      - name: Install Chromium libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libnspr4 libgbm1 libasound2t64
+      - name: Install dependencies
+        working-directory: anime-theory
+        run: npm ci
+      - name: Render chunk ${{ matrix.chunk }}
+        working-directory: anime-theory
+        env:
+          CHUNK: ${{ matrix.chunk }}
+        run: |
+          total_chunks=8
+          chunk_size=$(( (TOTAL_FRAMES + total_chunks - 1) / total_chunks ))
+          start=$(( CHUNK * chunk_size ))
+          end=$(( start + chunk_size - 1 ))
+          if [ "$end" -ge "$TOTAL_FRAMES" ]; then end=$(( TOTAL_FRAMES - 1 )); fi
+          echo "Rendering frames $start-$end of $TOTAL_FRAMES at 1920x1080 / 30 fps"
+          npx remotion render "$COMPOSITION" "chunk-${CHUNK}.mp4" \
+            --frames="$start-$end" --codec=h264 --crf=17 --x264-preset=slow \
+            --pixel-format=yuv420p --concurrency=4 --gl=swangle --timeout=180000
+      - name: Upload chunk
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-chunk-${{ matrix.chunk }}
+          path: anime-theory/chunk-${{ matrix.chunk }}.mp4
+          retention-days: 1
+
+  stitch:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: render-chunk-*
+          merge-multiple: true
+          path: chunks
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Stitch frame chunks
+        run: |
+          for i in 0 1 2 3 4 5 6 7; do
+            test -f "chunks/chunk-${i}.mp4"
+            printf "file '%s/chunks/chunk-%s.mp4'\\n" "$PWD" "$i" >> concat.txt
+          done
+          ffmpeg -hide_banner -y -f concat -safe 0 -i concat.txt \
+            -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart \
+            Eren-Theory-1080p-30fps.mp4
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate -show_entries format=duration \
+            -of default=noprint_wrappers=1 Eren-Theory-1080p-30fps.mp4
+          ls -lh Eren-Theory-1080p-30fps.mp4
+      - name: Upload final MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: Eren-Theory-1080p-30fps
+          path: Eren-Theory-1080p-30fps.mp4
+          retention-days: 7

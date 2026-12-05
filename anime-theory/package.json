@@ -1,0 +1,23 @@
+{
+  "name": "eren-future-theory-film",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Original 16:9 anime theory video built with Remotion motion graphics.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "render": "remotion render ErenTheory out/eren-theory-1080p.mp4 --codec=h264 --crf=17 --pixel-format=yuv420p --concurrency=4 --gl=swangle",
+    "preview": "remotion studio"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.530",
+    "@remotion/renderer": "4.0.530",
+    "remotion": "4.0.530",
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.0.0",
+    "@types/node": "22.13.10",
+    "typescript": "5.8.2"
+  }
+}
