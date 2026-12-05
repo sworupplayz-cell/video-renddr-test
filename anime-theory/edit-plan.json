@@ -1,0 +1,638 @@
+{
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "duration": 236.64,
+  "clips": [
+    {
+      "start": 0,
+      "duration": 2.9614,
+      "image": "sea_back.jpg",
+      "focusX": 0.465,
+      "focusY": 0.52,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 1
+    },
+    {
+      "start": 2.9614,
+      "duration": 3.9485,
+      "image": "eren_dusk.jpg",
+      "focusX": 0.455,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 1
+    },
+    {
+      "start": 6.9098,
+      "duration": 3.1892,
+      "image": "paths_memory_clean.jpg",
+      "focusX": 0.515,
+      "focusY": 0.47,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 1
+    },
+    {
+      "start": 10.099,
+      "duration": 4.2522,
+      "image": "sea_point.jpg",
+      "focusX": 0.475,
+      "focusY": 0.48,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 1
+    },
+    {
+      "start": 14.3512,
+      "duration": 2.7336,
+      "image": "rumbling.jpg",
+      "focusX": 0.475,
+      "focusY": 0.54,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 1
+    },
+    {
+      "start": 17.0847,
+      "duration": 3.6447,
+      "image": "basement.jpg",
+      "focusX": 0.515,
+      "focusY": 0.49,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 1
+    },
+    {
+      "start": 20.7295,
+      "duration": 4.4041,
+      "image": "memories_episode79.png",
+      "focusX": 0.495,
+      "focusY": 0.48,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 1
+    },
+    {
+      "start": 25.1336,
+      "duration": 3.0373,
+      "image": "tree_wide.jpg",
+      "focusX": 0.525,
+      "focusY": 0.52,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 1
+    },
+    {
+      "start": 28.1708,
+      "duration": 4.1003,
+      "image": "scarf_wrap.jpg",
+      "focusX": 0.475,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 1
+    },
+    {
+      "start": 32.2712,
+      "duration": 2.8854,
+      "image": "sea_back.jpg",
+      "focusX": 0.515,
+      "focusY": 0.52,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 1
+    },
+    {
+      "start": 35.1566,
+      "duration": 3.7207,
+      "image": "rumbling_alt.webp",
+      "focusX": 0.465,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 1
+    },
+    {
+      "start": 38.8773,
+      "duration": 3.4169,
+      "image": "sea_trio.jpg",
+      "focusX": 0.545,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 1
+    },
+    {
+      "start": 42.2942,
+      "duration": 4.48,
+      "image": "paths_grisha.png",
+      "focusX": 0.575,
+      "focusY": 0.47,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 1
+    },
+    {
+      "start": 46.7742,
+      "duration": 3.1132,
+      "image": "eren_memory.jpg",
+      "focusX": 0.535,
+      "focusY": 0.49,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 1
+    },
+    {
+      "start": 49.8875,
+      "duration": 3.8725,
+      "image": "sea_point.jpg",
+      "focusX": 0.425,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 1
+    },
+    {
+      "start": 53.76,
+      "duration": 4.4951,
+      "image": "wall_landscape.jpg",
+      "focusX": 0.585,
+      "focusY": 0.52,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 2
+    },
+    {
+      "start": 58.2551,
+      "duration": 3.6778,
+      "image": "tree_wide.jpg",
+      "focusX": 0.475,
+      "focusY": 0.52,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 2
+    },
+    {
+      "start": 61.9329,
+      "duration": 3.024,
+      "image": "sea_back.jpg",
+      "focusX": 0.515,
+      "focusY": 0.52,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 2
+    },
+    {
+      "start": 64.9569,
+      "duration": 3.1874,
+      "image": "armin_shell.jpg",
+      "focusX": 0.365,
+      "focusY": 0.48,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 2
+    },
+    {
+      "start": 68.1443,
+      "duration": 4.2499,
+      "image": "sea_trio.jpg",
+      "focusX": 0.545,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 2
+    },
+    {
+      "start": 72.3942,
+      "duration": 3.4326,
+      "image": "sea_point.jpg",
+      "focusX": 0.425,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 2
+    },
+    {
+      "start": 75.8269,
+      "duration": 4.5768,
+      "image": "eren_dusk.jpg",
+      "focusX": 0.455,
+      "focusY": 0.48,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 2
+    },
+    {
+      "start": 80.4037,
+      "duration": 2.9422,
+      "image": "wall_landscape.jpg",
+      "focusX": 0.535,
+      "focusY": 0.52,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 2
+    },
+    {
+      "start": 83.3459,
+      "duration": 3.923,
+      "image": "rumbling.jpg",
+      "focusX": 0.525,
+      "focusY": 0.54,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 2
+    },
+    {
+      "start": 87.2689,
+      "duration": 4.7403,
+      "image": "sea_back.jpg",
+      "focusX": 0.465,
+      "focusY": 0.52,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 2
+    },
+    {
+      "start": 92.0092,
+      "duration": 3.2692,
+      "image": "armin_shell.jpg",
+      "focusX": 0.415,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 2
+    },
+    {
+      "start": 95.2784,
+      "duration": 4.4134,
+      "image": "memories_episode79.png",
+      "focusX": 0.495,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 2
+    },
+    {
+      "start": 99.6918,
+      "duration": 3.1057,
+      "image": "sea_point.jpg",
+      "focusX": 0.475,
+      "focusY": 0.48,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 2
+    },
+    {
+      "start": 102.7975,
+      "duration": 4.0047,
+      "image": "sea_trio.jpg",
+      "focusX": 0.495,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 2
+    },
+    {
+      "start": 106.8022,
+      "duration": 3.6778,
+      "image": "sea_back.jpg",
+      "focusX": 0.515,
+      "focusY": 0.52,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 2
+    },
+    {
+      "start": 110.48,
+      "duration": 4.6439,
+      "image": "memories_episode79.png",
+      "focusX": 0.495,
+      "focusY": 0.48,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 3
+    },
+    {
+      "start": 115.1239,
+      "duration": 3.2271,
+      "image": "paths_grisha.png",
+      "focusX": 0.625,
+      "focusY": 0.47,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 3
+    },
+    {
+      "start": 118.351,
+      "duration": 4.0142,
+      "image": "basement.jpg",
+      "focusX": 0.465,
+      "focusY": 0.49,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 3
+    },
+    {
+      "start": 122.3652,
+      "duration": 4.329,
+      "image": "paths_memory_clean.jpg",
+      "focusX": 0.565,
+      "focusY": 0.47,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 3
+    },
+    {
+      "start": 126.6942,
+      "duration": 3.5419,
+      "image": "eren_titan.jpg",
+      "focusX": 0.455,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 3
+    },
+    {
+      "start": 130.2361,
+      "duration": 2.9123,
+      "image": "rumbling.jpg",
+      "focusX": 0.525,
+      "focusY": 0.54,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 3
+    },
+    {
+      "start": 133.1484,
+      "duration": 3.0697,
+      "image": "eren_memory.jpg",
+      "focusX": 0.485,
+      "focusY": 0.49,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 3
+    },
+    {
+      "start": 136.2181,
+      "duration": 4.0929,
+      "image": "basement.jpg",
+      "focusX": 0.515,
+      "focusY": 0.49,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 3
+    },
+    {
+      "start": 140.311,
+      "duration": 3.3058,
+      "image": "sea_point.jpg",
+      "focusX": 0.425,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 3
+    },
+    {
+      "start": 143.6168,
+      "duration": 4.4077,
+      "image": "memories_episode79.png",
+      "focusX": 0.545,
+      "focusY": 0.48,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 3
+    },
+    {
+      "start": 148.0245,
+      "duration": 2.8335,
+      "image": "eren_dusk.jpg",
+      "focusX": 0.405,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 3
+    },
+    {
+      "start": 150.8581,
+      "duration": 3.7781,
+      "image": "paths_memory_clean.jpg",
+      "focusX": 0.565,
+      "focusY": 0.47,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 3
+    },
+    {
+      "start": 154.6361,
+      "duration": 4.5652,
+      "image": "rumbling_alt.webp",
+      "focusX": 0.465,
+      "focusY": 0.48,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 3
+    },
+    {
+      "start": 159.2013,
+      "duration": 3.1484,
+      "image": "paths_grisha.png",
+      "focusX": 0.625,
+      "focusY": 0.47,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 3
+    },
+    {
+      "start": 162.3497,
+      "duration": 4.2503,
+      "image": "eren_titan.jpg",
+      "focusX": 0.455,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 3
+    },
+    {
+      "start": 166.6,
+      "duration": 3.1497,
+      "image": "scarf_wrap.jpg",
+      "focusX": 0.525,
+      "focusY": 0.48,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 4
+    },
+    {
+      "start": 169.7497,
+      "duration": 4.0615,
+      "image": "scarf_memory.jpg",
+      "focusX": 0.515,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 4
+    },
+    {
+      "start": 173.8112,
+      "duration": 3.7299,
+      "image": "ymir_mikasa.jpg",
+      "focusX": 0.545,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 4
+    },
+    {
+      "start": 177.5412,
+      "duration": 4.8904,
+      "image": "bird_scarf.jpg",
+      "focusX": 0.595,
+      "focusY": 0.52,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 4
+    },
+    {
+      "start": 182.4315,
+      "duration": 3.3984,
+      "image": "tree_mikasa.jpg",
+      "focusX": 0.595,
+      "focusY": 0.46,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 4
+    },
+    {
+      "start": 185.8299,
+      "duration": 4.2273,
+      "image": "scarf_wrap.jpg",
+      "focusX": 0.475,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 4
+    },
+    {
+      "start": 190.0572,
+      "duration": 4.5588,
+      "image": "ymir_mikasa.jpg",
+      "focusX": 0.545,
+      "focusY": 0.48,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 4
+    },
+    {
+      "start": 194.616,
+      "duration": 3.7299,
+      "image": "bird_scarf.jpg",
+      "focusX": 0.595,
+      "focusY": 0.52,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 4
+    },
+    {
+      "start": 198.3459,
+      "duration": 3.0668,
+      "image": "sea_trio.jpg",
+      "focusX": 0.545,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 4
+    },
+    {
+      "start": 201.4128,
+      "duration": 3.2326,
+      "image": "scarf_memory.jpg",
+      "focusX": 0.515,
+      "focusY": 0.48,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 4
+    },
+    {
+      "start": 204.6454,
+      "duration": 4.3102,
+      "image": "tree_wide.jpg",
+      "focusX": 0.525,
+      "focusY": 0.52,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 4
+    },
+    {
+      "start": 208.9556,
+      "duration": 3.4813,
+      "image": "bird_scarf.jpg",
+      "focusX": 0.595,
+      "focusY": 0.52,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 4
+    },
+    {
+      "start": 212.4368,
+      "duration": 4.6417,
+      "image": "ymir_mikasa.jpg",
+      "focusX": 0.545,
+      "focusY": 0.48,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 4
+    },
+    {
+      "start": 217.0785,
+      "duration": 2.984,
+      "image": "scarf_wrap.jpg",
+      "focusX": 0.475,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 4
+    },
+    {
+      "start": 220.0625,
+      "duration": 3.9786,
+      "image": "sea_point.jpg",
+      "focusX": 0.475,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 4
+    },
+    {
+      "start": 224.0411,
+      "duration": 4.8075,
+      "image": "bird_scarf.jpg",
+      "focusX": 0.595,
+      "focusY": 0.52,
+      "zoomStart": 1.105,
+      "zoomEnd": 1.035,
+      "part": 4
+    },
+    {
+      "start": 228.8486,
+      "duration": 3.3155,
+      "image": "tree_mikasa.jpg",
+      "focusX": 0.595,
+      "focusY": 0.46,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 4
+    },
+    {
+      "start": 232.1641,
+      "duration": 4.4759,
+      "image": "scarf_memory.jpg",
+      "focusX": 0.515,
+      "focusY": 0.48,
+      "zoomStart": 1.025,
+      "zoomEnd": 1.115,
+      "part": 4
+    }
+  ]
+}

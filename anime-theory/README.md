@@ -1,6 +1,6 @@
 # The Future Did Not Force Eren — It Exposed Him
 
-An original Attack on Titan fan-theory video package. It uses original motion-graphic illustrations and narration; it does not include ripped anime clips, presenter footage, or face shots.
+An Attack on Titan fan-theory video package, revised into an image-led anime edit: 63 scene cuts, full-frame episode stills, manually varied crops/pans/zooms, and simple subtitle styling. No presenter or live-action host.
 
 ## Local checks and render
 
@@ -10,7 +10,7 @@ npm run typecheck
 npm run render
 ```
 
-The composition is 1920×1080, 30 fps, about 3:57. Remotion uses H.264 (`crf=17`, slow preset), with four narration recordings in `public/audio/` and a quiet original ambient bed. The fallback mixes the centered voice with stereo ambience to AAC.
+The composition is 1920×1080, 30 fps, about 3:57. Remotion uses H.264 (`crf=17`, slow preset), the four narration recordings in `public/audio/`, and a quiet original ambient bed. Full anime episode video files were not available from the web search, so the edit uses web-found still frames with short, varied motion crops rather than pretending they are moving footage.
 
 A standalone CPU fallback renderer is also included. It reproduces the same shot plan and delivers the MP4 without needing Remotion's separately downloaded Chrome binary:
 

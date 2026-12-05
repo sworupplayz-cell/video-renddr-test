@@ -19,4 +19,4 @@ For years, Mikasa's love for Eren is treated like a bond that cannot be cut. The
 
 ## Edit notes
 
-Original motion-graphic visuals only: no live-action presenter, no face shots, and no extracted anime footage. The edit uses recurring paper-cut shapes, inked silhouettes shown from behind, map lines, restrained parallax, match cuts, kinetic chapter cards, and full on-screen captions. This is a fan interpretation, not a claim that Eren's intent is confirmed canon.
+The revised cut uses full-frame Attack on Titan stills sourced from public editorial pages, with hard cuts, varied crops, slow pans/zooms, and plain white subtitles. No presenter or live-action face-cam. These are still images rather than full episode clips; see `stills-sources.md` for source pages and rights caveats. This is a fan interpretation, not a claim that Eren's intent is confirmed canon.
