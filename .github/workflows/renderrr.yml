@@ -56,11 +56,11 @@ jobs:
           START=$(( ${{ matrix.chunk }} * CHUNK_SIZE ))
           END=$(( START + CHUNK_SIZE - 1 ))
           if [ "$END" -ge "$TOTAL_FRAMES" ]; then END=$(( TOTAL_FRAMES - 1 )); fi
-          echo "Rendering frames ${START}-${END} / $((TOTAL_FRAMES - 1)) at scale=${{ inputs.scale }}"
+          echo "Rendering frames ${START}-${END} / $((TOTAL_FRAMES - 1)) at scale=${{ inputs.scale || '1' }}"
           set +e
           npx remotion render src/index.ts CaptureToGOAT "chunk-${{ matrix.chunk }}.mp4" \
             --frames="${START}-${END}" \
-            --scale="${{ inputs.scale }}" \
+            --scale="${{ inputs.scale || '1' }}" \
             --browser-executable="${{ steps.browser.outputs.path }}" \
             --codec=h264 \
             --crf=18 \
