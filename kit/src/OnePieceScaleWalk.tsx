@@ -5,8 +5,8 @@ import manifest from '../public/scale-walk/timeline.json';
 const FPS = 30;
 const VIDEO_SECONDS = 934;
 const VIDEO_FRAMES = VIDEO_SECONDS * FPS;
-const GROUP_SPACING = 930;
-const SOURCE_SCALE = 1.78;
+const GROUP_SPACING = 1200;
+const SOURCE_SCALE = 2.1;
 const FLOOR_Y = 887;
 
 const data = manifest as {
@@ -67,7 +67,7 @@ const GroupCutout: React.FC<{index: number; camera: number}> = ({index, camera})
   const opacity = interpolate(Math.abs(x - 960), [1350, 1900], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   return (
     <div style={{position: 'absolute', left: x - w / 2, top: FLOOR_Y - h, width: w, height: h, transform: `scale(${depth})`, transformOrigin: '50% 100%', opacity, filter: 'drop-shadow(0 24px 20px rgba(34,55,61,.18))', zIndex: Math.round(depth * 100)}}>
-      <Img src={staticFile(group.sprite)} style={{display: 'block', width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center bottom'}} />
+      <Img src={staticFile(group.sprite)} style={{display: 'block', width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center bottom', imageRendering: 'pixelated'}} />
       <div style={{position: 'absolute', left: '50%', bottom: -35, transform: 'translateX(-50%)', whiteSpace: 'nowrap', color: 'rgba(48,77,83,.42)', font: '700 12px Inter,sans-serif', letterSpacing: 2}}>SCALE GROUP {String(index + 1).padStart(3, '0')}</div>
     </div>
   );

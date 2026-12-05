@@ -1,0 +1,13 @@
+# Agent-only diagnostics and virtual environments
+.arena/
+.venv/
+google_drive/
+__pycache__/
+
+# Local Remotion output and dependencies
+kit/node_modules/
+kit/out/
+kit/.cache/
+kit/*.mp4
+kit/*.wav
+kit/chunk-*.mp4

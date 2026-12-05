@@ -14,15 +14,21 @@ Composition ID: `OnePieceScaleWalk`.
 
 ## Cutout preprocessing
 
-The preprocessing script samples the supplied MP4 every two seconds, builds a temporal-median matte from the fixed comparison wall, and exports WebP cutout sprites plus the source-time manifest:
+The preprocessing script samples the supplied MP4 every ten seconds and exports transparent WebP lineup sprites plus a source-time manifest. Its preferred `u2netp` mode combines a pretrained foreground mask with a conservative color-key fallback for tiny figures. The ONNX weights are kept outside this public repository:
 
 ```bash
 python -m venv .venv
-.venv/bin/pip install opencv-python-headless numpy pillow
-.venv/bin/python scripts/extract_cutouts.py /path/to/source.mp4 --output public/scale-walk
+.venv/bin/pip install opencv-python-headless numpy pillow onnxruntime
+npm pack @planby-tech/rmbg-webgpu@0.2.1 --pack-destination /tmp
+mkdir -p /tmp/u2netp-model
+tar -xzf /tmp/planby-tech-rmbg-webgpu-0.2.1.tgz -C /tmp/u2netp-model
+.venv/bin/python scripts/extract_cutouts.py /path/to/source.mp4 \\
+  --matte u2netp \\
+  --model-path /tmp/u2netp-model/package/models/u2netp.onnx \\
+  --output public/scale-walk
 ```
 
-The checked-in `public/scale-walk` folder contains the derived sprites and timeline only, not the source MP4. The source soundtrack is not reused; the render job adds a quiet, original procedural ambient bed from `scripts/generate_ambience.py`.
+Use `--matte color` only if model weights are unavailable; that fallback can leave more ruler fragments. The checked-in `public/scale-walk` folder contains derived sprites and the timeline only—not the original MP4 or model weights. The source soundtrack is not reused; the render job adds a quiet, original procedural ambient bed from `scripts/generate_ambience.py`.
 
 ## Fast GitHub render
 
