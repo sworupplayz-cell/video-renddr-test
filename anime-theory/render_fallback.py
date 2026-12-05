@@ -252,7 +252,7 @@ audio=[PUBLIC/'audio'/f'audio-0{i}.wav' for i in range(1,5)]
 ambient=PUBLIC/'audio'/'ambient.wav'
 cmd=[ffmpeg,'-hide_banner','-loglevel','warning','-y','-f','rawvideo','-pix_fmt','rgb24','-s:v',f'{WIDTH}x{HEIGHT}','-r',str(FPS),'-i','pipe:0']
 for p in audio+[ambient]: cmd += ['-i',str(p)]
-filtergraph="[1:a][2:a][3:a][4:a]concat=n=4:v=0:a=1[narr];[narr][5:a]amix=inputs=2:duration=first:weights='1 0.16':normalize=0[mix]"
+filtergraph="[1:a][2:a][3:a][4:a]concat=n=4:v=0:a=1[narr];[narr]pan=stereo|c0=c0|c1=c0[voice];[voice][5:a]amix=inputs=2:duration=first:weights='1 0.16':normalize=0[mix]"
 cmd += ['-filter_complex',filtergraph,'-map','0:v:0','-map','[mix]','-frames:v','7099','-c:v','libx264','-preset','medium','-crf','17','-pix_fmt','yuv420p','-r','30','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart','-shortest',str(DEST)]
 print('Starting software render: 7099 frames, 1920x1080, 30 fps; H.264 CRF 17.',flush=True)
 proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,bufsize=WIDTH*HEIGHT*3*2)

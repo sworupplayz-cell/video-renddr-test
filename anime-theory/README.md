@@ -10,7 +10,7 @@ npm run typecheck
 npm run render
 ```
 
-The composition is 1920×1080, 30 fps, about 3:57. Remotion uses H.264 (`crf=17`, slow preset), with an original low-level ambient bed and the four narration recordings in `public/audio/`.
+The composition is 1920×1080, 30 fps, about 3:57. Remotion uses H.264 (`crf=17`, slow preset), with four narration recordings in `public/audio/` and a quiet original ambient bed. The fallback mixes the centered voice with stereo ambience to AAC.
 
 A standalone CPU fallback renderer is also included. It reproduces the same shot plan and delivers the MP4 without needing Remotion's separately downloaded Chrome binary:
 
