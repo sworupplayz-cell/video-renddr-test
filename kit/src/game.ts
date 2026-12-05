@@ -765,19 +765,19 @@ export const whiteCaptureMoveIndexes = gameMoves
   .filter((index) => index >= 0);
 
 export const levelNames = [
-  'WIREFRAME',
-  'TINY PIXELS',
-  '8-BIT BODY',
-  'CLEAN FORMS',
-  'LOW POLY',
-  'FACETED CERAMIC',
-  'CLASSIC STAUNTON',
-  'WALNUT & IVORY',
-  'GLOSS LACQUER',
-  'MARBLE & METAL',
-  'MUSEUM FINISH',
-  'PHOTO-REAL HERO',
-  'MAGNUS GOAT WRAP',
+  'STICK FIGURES',
+  'CHUNKY PIXELS',
+  'FINE PIXELS',
+  'FLAT SILHOUETTES',
+  'BEVELED SILHOUETTES',
+  'LOW-POLY CHESS',
+  '3D SHADED CHESS',
+  'MARBLE & EBONY',
+  'GOLD & OBSIDIAN',
+  'GLOWING CRYSTAL',
+  'REAL-LIFE FLAT',
+  'REAL-LIFE SHADED',
+  'MAGNUS PHOTO WRAP',
 ] as const;
 
 export const gamePgn = `1. e4 e5 2. Nf3 Nf6 3. d4 exd4 4. e5 Ne4 5. Qxd4 d5 6. exd6 Nxd6 7. Nc3 Nc6 8. Qa4 Bd7 9. Be3 Nf5 10. O-O-O Nxe3 11. fxe3 a6 12. Qe4+ Qe7 13. Qf4 Be6 14. h4 Rd8 15. Bc4 Bxc4 16. Qxc4 Qe6 17. Nd5 Bd6 18. Ng5 Qg6 19. Nf4 Bxf4 20. Rxd8+ Nxd8 21. exf4 O-O 22. h5 Qf5 23. h6 b5 24. Qd4 gxh6 25. Rxh6 f6 26. Nxh7 Ne6 27. Qe3 Rd8 28. Qg3+ Ng7 29. Nxf6+ Kf7 30. Nh7 Rd6 31. Ng5+ Kg8 32. Qb3+ Kf8 33. Rh8+ Ke7 34. Qe3+ Kd7 35. Nf3 Qd5 36. Ne5+ Ke6 37. Nc6+ Kf7 38. Qe7+ Kg6 39. Ne5+ Kf5 40. g4+ Ke4 41. Nd3+ Ne6 42. Qh4 Kd4 43. Qf2+ Ke4 44. Qe2+ Kd4 45. c3+ Kc4 46. Nb4+ Qd3 47. Nxd3 Nc5 48. Nxc5+ Kxc5 49. Qe3+ Kd5 50. Qf3+ Ke6 51. Qe4+ Kf7 52. Qf5+ Kg7 53. Qf8+ Kg6 54. Rh6# 1-0`;

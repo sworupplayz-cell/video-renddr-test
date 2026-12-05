@@ -1,102 +1,73 @@
-# Capture = Realism — Full Narration Script
+# Chess, but Every Capture Upgrades My Graphics
 
-**Format:** 16:9 landscape · 1080p · 30fps
-
-**Voice:** relaxed, excited live chess commentary — short breaths, small laughs, and natural pauses are intentional.
-
-**Game:** White (us) vs Black · Petrov-style open game · White wins by checkmate
-
-**Run time target:** about 6 minutes
+**Format:** 16:9 landscape · 1920×1080 · 30fps
+**Game:** an original anonymous game played for this video — no named player or Grandmaster game is referenced.
+**Outcome:** I win by checkmate, `54. Rh6#`.
+**Run time target:** about 7 minutes.
 
 ---
 
-## 0:00 — Cold open
+## Full commentary script
 
-Okay, this is the challenge. Every time **we** take one of Black's pieces, our whole army gets a graphics upgrade. We begin as plain white lines on a board. By the end, if we can find mate, every piece gets the Magnus Carlsen GOAT wrap. No pressure.
+### 0:00 — Challenge
 
-We have White. I open with **e4**. Black mirrors it with **e5**. Normal start. **Knight f3**, and Black goes **Knight f6**. That is the Petrov. Solid opening, but it can turn tactical in one second.
+Hey guys, today in this video I am going to play chess, but every time I capture one of my opponent's pieces, my chess graphics get an upgrade.
 
-## 0:20 — The centre opens
+Right now I literally do not have chess pieces. I have black sticks and white sticks. They have no shape, no color detail, nothing. I do remember where everything starts, so I should be alright for a few moves. But if this game gets messy, I am going to get confused very fast. So there are only two priorities today: win the game, and upgrade the graphics before my own board starts looking impossible.
 
-On move three, **d4**. Black takes it: **exd4**. Fine. We push **e5**, hitting that knight straight away, and it goes to **e4**. Now, instead of getting fancy, we take the loose pawn: **Queen takes d4**.
+I start with e4. My opponent answers e5 and brings a knight out. I develop my knight, put a pawn in the middle, and the centre opens early. Nothing free yet. This opponent is playing safe; every pawn is protected and every piece is backing another piece up. Good. That means any capture I get has to be earned.
 
-That is our first capture. Nice and clean. The line pieces flicker into tiny pixels. Level two unlocked already.
+I push the e-pawn forward and annoy the knight. It goes to e4. Now the first little target appears on d4. I take it with my queen. There it is, first capture of the video. The stick army turns into chunky pixels. Still ugly, but at least I can tell that something is standing on each square.
 
-Black answers with **d5**, trying to claim the middle. We take: **exd6**. Second capture, second upgrade. The pieces are still simple, but now they have an actual chunky 8-bit body. Black's knight takes that pawn on d6. Fair trade. Development time: **Knight c3**, **Knight c6**; **Queen a4**, and Black develops the bishop to **d7**.
+Black claims the middle with d5. I take on d6, and that gives me the fine-pixel level. That is already much better. Black immediately takes that pawn back with a knight, so the opponent is not just donating material. I develop, bring my queen out, and keep pressure on the knight in the centre.
 
-## 0:52 — We do not panic
+### 1:37 — Safe opponent, forced trades
 
-We play **Bishop e3**. Black brings the knight to **f5**, eyeing our queen and some pressure around the king. So we castle long: **O-O-O**. That puts our king safe on c1 and brings a rook right into the game.
+I castle long because I want my rook in the game. My opponent spots a bishop and takes it with the knight. That looks annoying for half a second, but it gives me a forced recapture. My f-pawn takes that knight. Third capture. Now the pixels finally settle into a basic flat chess silhouette. Still not beautiful, but I no longer feel like I am playing blindfolded.
 
-Black jumps in with **Knight takes e3**. Yep, they take our bishop. But that knight has walked too far. **f-pawn takes e3.** We get the knight back, open the f-file a little, and our army upgrades again. The thin cartoon look becomes sharp, proper shaped pieces.
+I check with the queen, the queen blocks, and I keep mine active. I push h4 because I want space on the kingside later. My opponent keeps defending: bishop out, rook to the centre, queen covering everything. No reckless moves from Black. So I develop my bishop and let Black choose the trade. Bishop takes c4. Fine. Queen takes c4.
 
-Black plays **a6**. We give check with **Queen e4 plus**. Black blocks with **Queen e7**. Then **Queen f4**. I like this: queen active, king safe, and Black still has to solve a few small problems.
+That is capture four. The pieces become beveled silhouettes. Not quite real, but now they have edges, a little shape, and a little weight. I jump a knight into d5 and attack the queen. The opponent backs up, then puts the queen on g6. That is a sensible square. It watches the king and keeps a defender near the attack.
 
-## 1:25 — Build the pressure
+I bring my knight toward f4. Black takes it with the bishop. Again, I am not getting a free piece; I am being asked to calculate. I see the open d-file, and this is where the game changes.
 
-Black develops the bishop to **e6**. We go **h4**. It looks quiet, but the h-pawn is already thinking about h5 and a kingside attack. Black puts a rook on **d8**. We develop the other bishop to **c4**.
+### 3:06 — The sacrifice starts the upgrade streak
 
-Black takes it: **Bishop takes c4**. No panic. **Queen takes c4.** Capture number four. The pieces gain low-poly edges now — little facets, a bit more weight, a bit more presence.
+Rook takes d8, check. Capture five. Low-poly chess pieces unlocked. I give up the exchange to pull a defender away from the king, and Black's knight has to take my rook. That is fine, because the bishop on f4 is now sitting there with nowhere to hide. Pawn takes f4. Capture six. The board becomes properly 3D shaded.
 
-Black centralizes with **Queen e6**. We jump **Knight d5**. That knight is a monster on d5; it attacks the queen and looks into f6 and c7. Black retreats the bishop to **d6**. We bring the other knight to **g5**, and Black's queen goes to **g6**. Both sides are pointed at the kings.
+More importantly, I have opened lines and Black's king has to make a decision. Black castles. I push h5, then h6, and suddenly every defender on the kingside has a job to do.
 
-Then **Knight f4**. We are lining up ideas on e6, h5, and the dark squares. Black takes: **Bishop takes f4**. They remove that knight, but they have left something important behind.
+Black tries to get counterplay with b5. I keep my queen in the middle. Then Black takes my h-pawn with the g-pawn. That is the moment I wanted. Rook takes h6. Capture seven. The board upgrades into marble and ebony. Finally, they look like actual chess pieces instead of a school project.
 
-## 2:05 — The exchange sacrifice
+Black plays f6 to shut the attack down. I take h7 with my knight. Capture eight. Gold for my side, obsidian for Black. Now that is a proper board. Black brings a knight back to defend. I bring my queen closer. Black slides a rook to d8, and I check from g3. The king is starting to feel it.
 
-Here comes the decision. **Rook takes d8 plus.** We give up the exchange to rip the back rank open. Black's knight has to take it: **Knight takes d8**.
+The knight blocks. I take on f6 with my knight, check. Capture nine. The gold and obsidian becomes glowing crystal. The opponent's king runs to f7, and that is when I know this is not going to be a quiet game anymore.
 
-And now, **e-pawn takes f4.** We take the bishop, restore material, and the board hits the classic Staunton stage. Proper pieces at last. This is the moment where the position starts to feel real.
+### 4:43 — Keep the king boxed in
 
-Black castles: **O-O**. We push **h5**. Black's queen drops to **f5**. Then **h6**. Black plays **b5**, trying to make space and distract us, but their king is on the short side now. That is where our attention is staying.
+I move the knight back, then jump it forward with another check. The king goes to g8. Queen b3, check. The king shuffles again. Rook h8, check. Every move is trying to remove one escape square. I am not hunting for a flashy one-move win. I am building a box.
 
-We put the queen on **d4**. Black takes our h-pawn: **g-pawn takes h6**. Good. They think they have stopped the attack. But the rook swings over: **Rook takes h6**.
+Queen e3, check. King d7. I pause the checks for one move and bring another knight closer. That matters. If I keep checking without improving anything, eventually I run out of checks. The opponent's queen comes to d5. Knight e5, check. The king steps to e6. Knight c6, check. King f7. Queen e7, check. King g6. Knight e5, check. King f5.
 
-Capture number seven. The pieces are polished wood now. You can almost hear them hit the board.
+That looks wild, but the king is being pushed exactly where I want it. I play g4, check. King e4. Knight d3, check, and Black blocks with a knight. No panic. I still have the queen, one rook, and a king that has no shelter.
 
-## 2:43 — The king gets nervous
+Queen h4, check. King d4. Queen f2, check. King e4. Queen e2, check. King d4 again. Then c3, check. The king walks toward c4, which looks scary, but it has walked onto the side of the board where my pieces can trap it.
 
-Black plays **f6**, trying to close lines and kick things away. We reply **Knight takes h7**. That pawn is gone, the knight lands beside the king, and the whole army gets a lacquered finish. It is shiny now. Serious now.
+### 6:11 — Real pieces and checkmate
 
-Black finds **Knight e6**. We bring the queen to **e3**. Black swings the rook to **d8**. Then **Queen g3 plus**. The king cannot stay relaxed anymore. Black blocks with **Knight g7**.
+Knight b4, check. Black only has one practical block: queen d3. I take it. Knight takes d3. Capture ten. The normal chess pieces disappear and turn into real flat cutouts. Pawns are little soldiers. Knights are armored horses. Rooks are tiny towers. Bishops have robes and staffs. The queen gets a crown and scepter, and the king gets a beard, cape, and sword.
 
-We take on f6: **Knight takes f6 plus**. Another upgrade — dark marble, bright metal, deep shadows. Black's king runs to **f7**. We bring the knight back to **h7**, then Black tries **Rook d6**. That rook wants to defend along the sixth rank, but it is also a target.
+Black brings the last knight to c5. I take it too. Knight takes c5, check. Capture eleven. The real figures get depth, highlights, and shadows on the board. Black's king takes that knight, but it is too late to get away.
 
-**Knight g5 plus.** The king goes to **g8**. Then **Queen b3 plus**. It slides to **f8**. Now **Rook h8 plus**. Look at that rook on the eighth rank. Black's king steps to **e7**.
+Now I slow down. Queen e3, check. King d5. Queen f3, check. King e6. Queen e4, check. King f7. Queen f5, check. King g7. Queen f8, check. King g6.
 
-## 3:27 — Keep checking, but do not rush
+And that is the finish. Rook h6, checkmate.
 
-We play **Queen e3 plus**. King to **d7**. **Knight f3** — not a check, just a reset. We bring one more piece closer while keeping the king boxed in. Black's queen goes **d5**.
-
-**Knight e5 plus.** King e6. **Knight c6 plus.** King f7. **Queen e7 plus.** King g6. **Knight e5 plus.** King f5.
-
-This is not random checking. We are cutting off squares. Every check is pushing the king toward the middle, where it has less cover and fewer friends. Now we play **g4 plus**. King e4. **Knight d3 plus.** Black blocks with **Knight e6**.
-
-Take a breath here. We have a king in the open, queen and rook active, and the finishing net is getting tighter. The hard part is not seeing a check. The hard part is seeing the check that leaves no escape after it.
-
-## 4:20 — The last two upgrades
-
-**Queen h4 plus.** King d4. **Queen f2 plus.** King e4. **Queen e2 plus.** King d4 again. **c3 plus.** The king walks to c4. That looks scary, but it is exactly where we want it.
-
-**Knight b4 plus.** Black has only one useful block: **Queen d3**. And now we take it: **Knight takes d3**.
-
-That is the queen. Biggest capture of the game. The pieces step into their museum-quality look: clean highlights, deep grain, sharp silhouettes. Black answers **Knight c5**. We take that too: **Knight takes c5 plus**. That is our final capture upgrade before mate. Full photoreal finish. We earned it.
-
-Black's king takes our knight on c5. But that is the last bit of freedom it gets.
-
-## 5:09 — The mating net
-
-**Queen e3 plus.** King d5. **Queen f3 plus.** King e6. **Queen e4 plus.** King f7. **Queen f5 plus.** King g7. **Queen f8 plus.** King g6.
-
-And that is it. **Rook h6 checkmate.**
-
-Yes! That is a complete king hunt. We started as straight lines. We picked up eleven captures, upgraded every time, gave up an exchange when it mattered, and then kept the king walking until there was nowhere left.
-
-Freeze the board. Now every remaining piece gets the Magnus Carlsen GOAT photo wrap. That is the reward. GG.
+I win the game, and the final upgrade unlocks. Every remaining real-life piece gets the Magnus wrap. The upload button on the preview lets me replace the placeholder with a photo; until I add one, the wrap stays gold. That was way harder than it looked at the start: survive the stick pieces, force the captures, trap the king, and somehow remember where every random line was standing. GG.
 
 ---
 
-## Verified move score / on-screen game log
+## Verified anonymous game score
 
 ```pgn
 1. e4 e5 2. Nf3 Nf6 3. d4 exd4 4. e5 Ne4 5. Qxd4 d5
@@ -114,20 +85,21 @@ Freeze the board. Now every remaining piece gets the Magnus Carlsen GOAT photo w
 53. Qf8+ Kg6 54. Rh6# 1-0
 ```
 
-## Upgrade design map
+## Graphics upgrade plan
 
-| Stage | Trigger | Look |
+| Level | Trigger | Visual |
 |---|---|---|
-| 0 | Start | black-and-white wire outlines |
-| 1 | 5. Qxd4 | tiny pixels |
-| 2 | 6. exd6 | chunky 8-bit pieces |
-| 3 | 11. fxe3 | crisp outlined chess forms |
-| 4 | 16. Qxc4 | low-poly facets |
-| 5 | 20. Rxd8+ | faceted ceramic |
-| 6 | 21. exf4 | classic Staunton |
-| 7 | 25. Rxh6 | polished walnut / ivory |
-| 8 | 26. Nxh7 | gloss lacquer |
-| 9 | 29. Nxf6+ | marble and metal |
-| 10 | 47. Nxd3 | museum finish |
-| 11 | 48. Nxc5+ | photoreal hero finish |
-| 12 | 54. Rh6# | Magnus Carlsen GOAT photo texture on every remaining piece |
+| 1 | Start | random black and white sticks; no chess-piece shape |
+| 2 | 5. Qxd4 | chunky pixels |
+| 3 | 6. exd6 | fine pixels |
+| 4 | 11. fxe3 | flat chess silhouettes |
+| 5 | 16. Qxc4 | beveled silhouettes |
+| 6 | 20. Rxd8+ | low-poly chess silhouettes |
+| 7 | 21. exf4 | 3D shaded chess pieces |
+| 8 | 25. Rxh6 | marble and ebony |
+| 9 | 26. Nxh7 | gold and obsidian |
+| 10 | 29. Nxf6+ | glowing crystal |
+| 11 | 47. Nxd3 | real-life flat piece cutouts |
+| 12 | 48. Nxc5+ | real-life shaded cutouts with ground shadows |
+| 13 | 54. Rh6# | Magnus image wrap, or gold placeholder until an image is uploaded |
+```
