@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "title": "Long-Form 16:9 Toolkit — Quickstart",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "crf": 18,
+    "x264_preset": "veryfast"
+  },
+  "audio": {
+    "voiceover": null,
+    "bgm": "dark_suspense_122bpm",
+    "bgm_base_db": -16.0,
+    "bgm_ducked_db": -22.5,
+    "transition_sfx_db": -4.5,
+    "target_lufs": -14.0
+  },
+  "captions": {
+    "enabled": true,
+    "preset": "landscape_yellow",
+    "script": "This is a long-form widescreen render. Every scene is generated in parallel on GitHub Actions, then stitched into one master video with broadcast audio."
+  },
+  "scenes": [
+    {
+      "type": "title_card",
+      "duration": 4.0,
+      "kicker": "16:9 LONG-FORM",
+      "title": "RENDERED ON GITHUB ACTIONS",
+      "subtitle": "Parallel chunks. One seamless master.",
+      "background": { "type": "starry_nebula", "palette": "cursed_purple" },
+      "transition_in": "none"
+    },
+    {
+      "type": "hero_cutout_burst",
+      "duration": 6.0,
+      "image": "../demo/assets/char_hero.png",
+      "auto_remove_bg": true,
+      "height": 800,
+      "aura_color": [255, 55, 35],
+      "background": { "type": "radial_speedlines", "palette": "crimson_fury" },
+      "vfx": [{ "type": "floating_embers", "color": [255, 165, 55] }, "vignette"],
+      "overlays": [
+        { "type": "lower_third", "name": "PARALLEL RENDER", "role": "Every chunk is a separate GitHub job", "start": 0.6, "end": 5.2 }
+      ],
+      "transition_in": "hard_beat_cut"
+    },
+    {
+      "type": "manga_camera_glide",
+      "duration": 7.0,
+      "image": "../demo/assets/manga_panel_action.jpg",
+      "zoom_start": 1.08,
+      "zoom_end": 1.28,
+      "pan_x_start": 0.30,
+      "pan_x_end": 0.70,
+      "pan_y_start": 0.45,
+      "pan_y_end": 0.42,
+      "grade": "anime_punch",
+      "overlays": [
+        { "type": "chapter_banner", "name": "CHAPTER 01", "role": "Long-form pacing, no Shorts cap", "start": 0.4, "end": 5.6 }
+      ],
+      "transition_in": "whip_slide_left",
+      "transition_duration": 0.3
+    },
+    {
+      "type": "title_card",
+      "duration": 4.0,
+      "title": "YOUR LONG-FORM VIDEO STARTS HERE",
+      "subtitle": "Replace this project JSON with your own script and assets",
+      "align": "center",
+      "background": { "type": "solid_dark", "palette": "dark_void" },
+      "transition_in": "defocus_cross",
+      "transition_duration": 0.5
+    }
+  ]
+}

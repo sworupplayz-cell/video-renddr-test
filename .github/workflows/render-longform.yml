@@ -1,0 +1,210 @@
+name: Render Long-Form 16:9 Video (Parallel)
+
+# Renders the Python toolkit on GitHub-hosted runners instead of the chat
+# sandbox. The timeline is split into N frame ranges, each rendered by a
+# separate parallel job; a final job concatenates the chunks and muxes one
+# continuously-mastered audio track.
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Path to project.json
+        required: true
+        default: ANIME NEPALI video_toolkit/templates/longform_example.json
+      fps:
+        description: Frames per second (24, 30, 60)
+        required: true
+        default: '30'
+      chunks:
+        description: Parallel render jobs (more = faster, up to your Actions concurrency limit)
+        required: true
+        default: '8'
+      crf:
+        description: x264 CRF (lower = higher quality/larger file)
+        required: true
+        default: '18'
+      preset:
+        description: x264 preset (ultrafast/superfast/veryfast/faster/medium)
+        required: true
+        default: veryfast
+      draft:
+        description: Half-resolution quick preview
+        type: boolean
+        default: false
+
+env:
+  TOOLKIT: ANIME NEPALI video_toolkit
+
+jobs:
+  plan:
+    name: Plan timeline
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      duration: ${{ steps.plan.outputs.duration }}
+      total_frames: ${{ steps.plan.outputs.total_frames }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: ANIME NEPALI video_toolkit/requirements.txt
+      - name: Install ffmpeg + Python deps
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          python -m pip install --quiet -r "$TOOLKIT/requirements.txt"
+      - id: plan
+        env:
+          PROJECT: ${{ inputs.project }}
+          FPS: ${{ inputs.fps }}
+          CHUNKS: ${{ inputs.chunks }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          FLAGS=""
+          if [ "$DRAFT" = "true" ]; then FLAGS="--draft"; fi
+          PLAN=$(python "$TOOLKIT/render_video.py" "$PROJECT" --fps "$FPS" $FLAGS --print-plan | grep '^RENDER_PLAN=' | tail -1 | cut -d= -f2-)
+          echo "Plan: $PLAN"
+          export PLAN CHUNKS
+          MATRIX=$(python - <<'PY'
+          import json, os
+          plan = json.loads(os.environ["PLAN"])
+          total = int(plan["total_frames"])
+          n = max(1, int(os.environ["CHUNKS"]))
+          n = min(n, total) if total > 0 else 1
+          base, rem = divmod(total, n)
+          include = []
+          start = 0
+          for i in range(n):
+              count = base + (1 if i < rem else 0)
+              include.append({"index": i, "start": start, "end": start + count})
+              start += count
+          print(json.dumps({"include": include}))
+          PY
+          )
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "duration=$(echo "$PLAN" | python -c 'import json,sys; print(json.load(sys.stdin)["total_duration"])')" >> "$GITHUB_OUTPUT"
+          echo "total_frames=$(echo "$PLAN" | python -c 'import json,sys; print(json.load(sys.stdin)["total_frames"])')" >> "$GITHUB_OUTPUT"
+
+  audio:
+    name: Master audio
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: ANIME NEPALI video_toolkit/requirements.txt
+      - name: Install ffmpeg + Python deps
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          python -m pip install --quiet -r "$TOOLKIT/requirements.txt"
+      - name: Render mastered audio track
+        env:
+          PROJECT: ${{ inputs.project }}
+          FPS: ${{ inputs.fps }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          FLAGS=""
+          if [ "$DRAFT" = "true" ]; then FLAGS="--draft"; fi
+          python "$TOOLKIT/render_video.py" "$PROJECT" --fps "$FPS" $FLAGS --audio-only --out master.wav
+      - uses: actions/upload-artifact@v4
+        with:
+          name: master-audio
+          path: master.wav
+          retention-days: 1
+
+  render:
+    name: Render chunk ${{ matrix.index }}
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: ANIME NEPALI video_toolkit/requirements.txt
+      - name: Install ffmpeg + Python deps
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          python -m pip install --quiet -r "$TOOLKIT/requirements.txt"
+      - name: Render frames ${{ matrix.start }}-${{ matrix.end }}
+        env:
+          PROJECT: ${{ inputs.project }}
+          FPS: ${{ inputs.fps }}
+          CRF: ${{ inputs.crf }}
+          PRESET: ${{ inputs.preset }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          FLAGS=""
+          if [ "$DRAFT" = "true" ]; then FLAGS="--draft"; fi
+          python "$TOOLKIT/render_video.py" "$PROJECT" \
+            --fps "$FPS" $FLAGS --video-only \
+            --start-frame "${{ matrix.start }}" --end-frame "${{ matrix.end }}" \
+            --crf "$CRF" --x264-preset "$PRESET" \
+            --out "chunk-${{ matrix.index }}.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-chunk-${{ matrix.index }}
+          path: chunk-${{ matrix.index }}.mp4
+          retention-days: 1
+
+  stitch:
+    name: Stitch & mux final MP4
+    needs: [plan, render, audio]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: render-chunk-*
+          merge-multiple: true
+          path: chunks
+      - uses: actions/download-artifact@v4
+        with:
+          name: master-audio
+          path: audio
+      - name: Concatenate chunks and mux mastered audio
+        env:
+          DURATION: ${{ needs.plan.outputs.duration }}
+        run: |
+          mkdir -p out
+          : > concat.txt
+          for f in $(find chunks -name 'chunk-*.mp4' | sort -t- -k2 -n); do
+            echo "file '$PWD/$f'" >> concat.txt
+          done
+          cat concat.txt
+          ffmpeg -y -v warning -f concat -safe 0 -i concat.txt -c copy video_only.mp4
+          OUT="out/longform-16x9-${{ github.run_number }}.mp4"
+          ffmpeg -y -v warning -i video_only.mp4 -i audio/master.wav \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k \
+            -movflags +faststart -t "$DURATION" "$OUT"
+          ls -lh "$OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: longform-16x9-${{ github.run_number }}
+          path: out/*.mp4
+          retention-days: 14
+      - name: Summary
+        run: |
+          echo "### Render complete" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Frames: ${{ needs.plan.outputs.total_frames }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Duration: ${{ needs.plan.outputs.duration }}s" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Download the final MP4 from the **Artifacts** section of this run." >> "$GITHUB_STEP_SUMMARY"
