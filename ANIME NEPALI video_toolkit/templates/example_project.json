@@ -1,0 +1,150 @@
+{
+  "meta": {
+    "title": "Long-Form 16:9 Anime Video — Example Project",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "crf": 18,
+    "x264_preset": "veryfast",
+    "fit_to_voiceover": false
+  },
+  "audio": {
+    "voiceover": null,
+    "trim_voice_silence": true,
+    "max_pause_ms": 250,
+    "keep_pause_ms": 120,
+    "bgm": "dark_suspense_122bpm",
+    "bgm_base_db": -16.0,
+    "bgm_ducked_db": -22.5,
+    "transition_sfx_db": -5.0,
+    "target_lufs": -14.0,
+    "sfx": [
+      { "at": 0.05, "sound": "impact_boom", "gain_db": -4.0 },
+      { "at": 10.0, "sound": "riser_tension", "gain_db": -5.5 }
+    ]
+  },
+  "captions": {
+    "enabled": true,
+    "preset": "landscape_yellow",
+    "script": "Welcome back to the channel. Today we are breaking down the hidden power system that changes everything we know about this story. Stay with us until the end, because the final reveal recontextualizes the entire series."
+  },
+  "scenes": [
+    {
+      "type": "title_card",
+      "duration": 4.0,
+      "kicker": "EPISODE 01",
+      "title": "THE HIDDEN POWER SYSTEM",
+      "subtitle": "Everything the story never explained — until now",
+      "align": "left",
+      "background": { "type": "starry_nebula", "palette": "cursed_purple" },
+      "transition_in": "none"
+    },
+    {
+      "type": "hero_cutout_burst",
+      "duration": 6.0,
+      "image": "../demo/assets/char_hero.png",
+      "auto_remove_bg": true,
+      "height": 800,
+      "aura_color": [255, 55, 35],
+      "sticker_border_px": 0,
+      "background": { "type": "radial_speedlines", "palette": "crimson_fury", "speed": 1.2 },
+      "behind_vfx": [{ "type": "aura_ring", "color": [255, 90, 30] }],
+      "enter_animation": "zoom_settle",
+      "scale_start": 1.0,
+      "scale_end": 1.09,
+      "vfx": [{ "type": "floating_embers", "color": [255, 165, 55] }, "vignette"],
+      "overlays": [
+        { "type": "lower_third", "name": "THE PROTAGONIST", "role": "Power level: unknown", "start": 0.8, "end": 4.8 }
+      ],
+      "transition_in": "hard_beat_cut"
+    },
+    {
+      "type": "character_whip_swap",
+      "duration": 6.5,
+      "background": { "type": "rotating_sunburst", "palette": "electric_blue" },
+      "swap_duration": 0.18,
+      "auto_remove_bg": true,
+      "sticker_border_px": 12,
+      "characters": [
+        { "image": "../demo/assets/char_hero.png", "height": 790, "weight": 1.0 },
+        { "image": "../demo/assets/char_rival.png", "height": 730, "weight": 1.0 }
+      ],
+      "transition_in": "whip_slide_left",
+      "transition_duration": 0.24
+    },
+    {
+      "type": "manga_camera_glide",
+      "duration": 7.0,
+      "image": "../demo/assets/manga_panel_action.jpg",
+      "zoom_start": 1.12,
+      "zoom_end": 1.34,
+      "pan_x_start": 0.30,
+      "pan_x_end": 0.70,
+      "pan_y_start": 0.45,
+      "pan_y_end": 0.42,
+      "easing": "ease_in_out_cubic",
+      "grade": "manga_crisp_bw",
+      "overlays": [
+        { "type": "stat_badge", "text": "CHAPTER 96", "start": 0.3, "x": 0.5, "y": 0.16 },
+        { "type": "speech_bubble_highlighter", "start": 0.8, "box": [0.20, 0.28, 0.60, 0.10] }
+      ],
+      "transition_in": "swirl_vortex_spin",
+      "transition_duration": 0.28
+    },
+    {
+      "type": "manga_paper_stack",
+      "duration": 7.0,
+      "background": { "type": "crumpled_paper" },
+      "panels": [
+        { "image": "../demo/assets/manga_panel_action.jpg", "enter_at": 0.0, "y": 0.28, "animation": "slam_down" },
+        { "image": "../demo/assets/manga_panel_closeup.jpg", "enter_at": 1.2, "y": 0.68, "animation": "slide_up", "sfx": "pop_subtle" }
+      ],
+      "transition_in": "lens_mirror_zoom",
+      "transition_duration": 0.26
+    },
+    {
+      "type": "manga_strip_scroll",
+      "duration": 6.0,
+      "image": "../demo/assets/manga_panel_action.jpg",
+      "direction": "left",
+      "ribbon_mode": true,
+      "ribbon_height_ratio": 0.36,
+      "transition_in": "whip_slide_right",
+      "transition_duration": 0.24
+    },
+    {
+      "type": "anime_clip_punch",
+      "duration": 6.0,
+      "video": "../demo/toolkit_showcase_demo.mp4",
+      "clip_start": 0.0,
+      "speed": 1.0,
+      "zoom_start": 1.03,
+      "zoom_end": 1.12,
+      "grade": "anime_punch",
+      "vfx": ["vignette"],
+      "transition_in": "zoom_punch_blur",
+      "transition_duration": 0.26
+    },
+    {
+      "type": "hud_diagram_explainer",
+      "duration": 6.0,
+      "title": "SPEED CALCULATION",
+      "left_label": "EARTH",
+      "right_label": "MOON",
+      "stat_text": "1.5 SECONDS",
+      "stat_reveal_at": 0.55,
+      "transition_in": "defocus_cross",
+      "transition_duration": 0.24
+    },
+    {
+      "type": "title_card",
+      "duration": 5.0,
+      "title": "THANKS FOR WATCHING",
+      "subtitle": "Subscribe for the next breakdown",
+      "align": "center",
+      "background": { "type": "solid_dark", "palette": "dark_void" },
+      "transition_in": "defocus_cross",
+      "transition_duration": 0.5
+    }
+  ]
+}

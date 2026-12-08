@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "title": "Long-Form 16:9 Toolkit \u2014 Showcase Demo",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "crf": 18,
+    "x264_preset": "veryfast"
+  },
+  "audio": {
+    "voiceover": null,
+    "bgm": "dark_suspense_122bpm",
+    "bgm_base_db": -16.0,
+    "bgm_ducked_db": -22.5,
+    "transition_sfx_db": -4.5,
+    "target_lufs": -14.0,
+    "sfx": [
+      {
+        "at": 0.05,
+        "sound": "impact_boom",
+        "gain_db": -4.0
+      },
+      {
+        "at": 14.0,
+        "sound": "riser_tension",
+        "gain_db": -5.5
+      }
+    ],
+    "max_pause_ms": 250,
+    "keep_pause_ms": 120
+  },
+  "captions": {
+    "enabled": true,
+    "preset": "landscape_yellow",
+    "script": "This hidden power breaks every rule in anime. Even monsters stronger than kings can't survive a single strike. In Chapter 96, his true aura shattered the balance of the world. Once the scanner locks on, his strength goes far beyond 9999. Click right here to see the full breakdown!"
+  },
+  "scenes": [
+    {
+      "type": "hero_cutout_burst",
+      "duration": 5.06,
+      "image": "assets/char_hero.png",
+      "auto_remove_bg": true,
+      "height": 804,
+      "aura_color": [
+        255,
+        55,
+        35
+      ],
+      "aura_radius": 38,
+      "aura_strength": 0.9,
+      "background": {
+        "type": "radial_speedlines",
+        "palette": "crimson_fury",
+        "speed": 1.2,
+        "rays": 28
+      },
+      "behind_vfx": [
+        {
+          "type": "aura_ring",
+          "color": [
+            255,
+            90,
+            30
+          ]
+        }
+      ],
+      "enter_animation": "zoom_settle",
+      "scale_start": 1.0,
+      "scale_end": 1.09,
+      "vfx": [
+        {
+          "type": "floating_embers",
+          "color": [
+            255,
+            165,
+            55
+          ]
+        },
+        "vignette"
+      ],
+      "transition_in": "none",
+      "overlays": [
+        {
+          "type": "lower_third",
+          "name": "THE AWAKENING",
+          "role": "A long-form 16:9 showcase",
+          "start": 0.8,
+          "end": 4.8
+        }
+      ]
+    },
+    {
+      "type": "character_whip_swap",
+      "duration": 5.28,
+      "background": {
+        "type": "rotating_sunburst",
+        "palette": "electric_blue",
+        "speed": 1.25,
+        "rays": 18
+      },
+      "swap_duration": 0.18,
+      "auto_remove_bg": true,
+      "sticker_border_px": 12,
+      "characters": [
+        {
+          "image": "assets/char_hero.png",
+          "height": 792,
+          "weight": 0.9
+        },
+        {
+          "image": "assets/char_rival.png",
+          "height": 708,
+          "weight": 1.1
+        }
+      ],
+      "transition_in": "whip_slide_left",
+      "transition_duration": 0.26
+    },
+    {
+      "type": "manga_camera_glide",
+      "duration": 5.28,
+      "image": "assets/manga_panel_action.jpg",
+      "zoom_start": 1.15,
+      "zoom_end": 1.38,
+      "pan_x_start": 0.25,
+      "pan_x_end": 0.72,
+      "pan_y_start": 0.45,
+      "pan_y_end": 0.42,
+      "easing": "ease_in_out_cubic",
+      "grade": "manga_crisp_bw",
+      "vfx": [
+        "vignette"
+      ],
+      "overlays": [
+        {
+          "type": "stat_badge",
+          "text": "CHAPTER 96",
+          "start": 0.35,
+          "x": 0.5,
+          "y": 0.16
+        },
+        {
+          "type": "speech_bubble_highlighter",
+          "start": 0.85,
+          "wipe_duration": 0.4,
+          "box": [
+            0.18,
+            0.26,
+            0.64,
+            0.12
+          ]
+        }
+      ],
+      "transition_in": "swirl_vortex_spin",
+      "transition_duration": 0.3
+    },
+    {
+      "type": "manga_paper_stack",
+      "duration": 5.28,
+      "background": {
+        "type": "crumpled_paper",
+        "speed": 1.0
+      },
+      "panels": [
+        {
+          "image": "assets/manga_panel_action.jpg",
+          "enter_at": 0.0,
+          "x": 0.5,
+          "y": 0.26,
+          "width_ratio": 0.92,
+          "max_height_ratio": 0.36,
+          "animation": "slam_down"
+        },
+        {
+          "image": "assets/manga_panel_closeup.jpg",
+          "enter_at": 0.95,
+          "x": 0.5,
+          "y": 0.72,
+          "width_ratio": 0.88,
+          "max_height_ratio": 0.4,
+          "animation": "slide_up",
+          "sfx": "pop_subtle"
+        }
+      ],
+      "transition_in": "lens_mirror_zoom",
+      "transition_duration": 0.28
+    },
+    {
+      "type": "manga_camera_glide",
+      "duration": 5.5,
+      "image": "assets/manga_panel_closeup.jpg",
+      "zoom_start": 1.02,
+      "zoom_end": 1.24,
+      "pan_x_start": 0.5,
+      "pan_x_end": 0.5,
+      "pan_y_start": 0.42,
+      "pan_y_end": 0.36,
+      "easing": "ease_out_cubic",
+      "grade": "golden_aura",
+      "vfx": [
+        {
+          "type": "lightning_arcs",
+          "color": [
+            255,
+            225,
+            70
+          ]
+        },
+        "vignette"
+      ],
+      "overlays": [
+        {
+          "type": "hud_lockon_reticle",
+          "start": 0.25,
+          "targets": [
+            [
+              0.5,
+              0.38
+            ],
+            [
+              0.5,
+              0.44
+            ]
+          ],
+          "radius": 230,
+          "label": "LOCK ON"
+        }
+      ],
+      "impact_hits": [
+        {
+          "at": 2.97,
+          "sfx": "flash_hit",
+          "shake_px": 24,
+          "flash_alpha": 0.55
+        }
+      ],
+      "transition_in": "zoom_punch_blur",
+      "transition_duration": 0.28
+    },
+    {
+      "type": "hero_cutout_burst",
+      "duration": 5.28,
+      "image": "assets/char_hero.png",
+      "auto_remove_bg": true,
+      "height": 804,
+      "sticker_border_px": 14,
+      "sticker_color": [
+        255,
+        255,
+        255
+      ],
+      "aura_color": [
+        175,
+        70,
+        255
+      ],
+      "aura_radius": 34,
+      "background": {
+        "type": "starry_nebula",
+        "palette": "cursed_purple",
+        "speed": 1.3
+      },
+      "enter_animation": "pop_scale",
+      "scale_start": 0.98,
+      "scale_end": 1.08,
+      "vfx": [
+        {
+          "type": "floating_embers",
+          "color": [
+            210,
+            130,
+            255
+          ]
+        },
+        "vignette"
+      ],
+      "overlays": [
+        {
+          "type": "cta_arrow",
+          "start": 0.45,
+          "x": 0.14,
+          "y": 0.78,
+          "size": 215
+        }
+      ],
+      "transition_in": "impact_flash_red",
+      "transition_duration": 0.26
+    }
+  ]
+}

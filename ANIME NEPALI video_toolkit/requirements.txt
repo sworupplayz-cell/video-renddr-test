@@ -1,0 +1,10 @@
+# Long-Form 16:9 Video Toolkit — Python dependencies
+# ffmpeg / ffprobe must also be installed on the system (apt-get install ffmpeg).
+numpy>=1.24
+opencv-python-headless>=4.8
+pillow>=10.0
+scipy>=1.10
+
+# Optional (more accurate caption timing from voice energy):
+# librosa>=0.10
+# soundfile>=0.12

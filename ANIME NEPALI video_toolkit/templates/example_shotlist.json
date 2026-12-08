@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "title": "Example Short",
+    "fps": 30,
+    "voice_tail_s": 0.35,
+    "crf": 18,
+    "video_maxrate": "14M",
+    "video_bufsize": "28M"
+  },
+  "audio": {
+    "voiceover": "audio/voice_final.wav",
+    "bgm": "documentary_pulse_100bpm"
+  },
+  "captions": {
+    "preset": "classic_yellow"
+  },
+  "credits": [
+    "Narration: synthetic voice (demo)",
+    "Music & sound design: original"
+  ],
+  "sources": [
+    "Facts: https://example.com/source-one",
+    "Quote: https://example.com/source-two"
+  ],
+  "endcard_title": "SOURCES",
+  "beats": [
+    {
+      "narration": "Boston, 1917. In two years, a wall of molasses will drown part of this city.",
+      "shots": [
+        {
+          "visual": "assets/web/clips/opening.mp4",
+          "type": "clip_punch",
+          "clip_start": 14.7,
+          "grade": "archival_bw",
+          "transition": "none",
+          "weight": 1.0
+        },
+        {
+          "visual": "assets/web/stills/panorama.jpg",
+          "type": "photo_ken_burns",
+          "fit": "contain",
+          "y": 0.28,
+          "motion": "push_in_fast",
+          "focus": [0.55, 0.55],
+          "transition": "zoom_punch_blur",
+          "weight": 1.0
+        }
+      ]
+    },
+    {
+      "narration": "It starts with a tank on the waterfront: fifty feet tall, ninety feet wide.",
+      "shots": [
+        {
+          "visual": "assets/web/map/site.jpg",
+          "type": "map_focus",
+          "focus": [0.64, 0.52],
+          "zoom_start": 1.04,
+          "zoom_end": 1.9,
+          "pin_at": 1.0,
+          "grade": "muted_news",
+          "transition": "whip_slide_left",
+          "weight": 0.95
+        },
+        {
+          "visual": "assets/web/stills/diagram.png",
+          "type": "photo_ken_burns",
+          "fit": "contain",
+          "y": 0.33,
+          "card_zoom": 0.0,
+          "wiggle_px": 1.5,
+          "transition": "cross_dissolve",
+          "weight": 1.0
+        }
+      ]
+    },
+    {
+      "narration": "On January 15th, the tank burst.",
+      "shots": [
+        {
+          "type": "quote_card",
+          "quote": "When the tank broke, there was no outrunning it.",
+          "attribution": "Witness, 1919",
+          "image": "assets/web/stills/wreckage.jpg",
+          "transition": "cross_dissolve",
+          "weight": 1.25
+        }
+      ]
+    },
+    {
+      "narration": "Twenty-one people died. One hundred and fifty were injured.",
+      "shots": [
+        {
+          "type": "stat_reveal",
+          "value": "21",
+          "label": "people killed  ·  150 injured",
+          "background": {
+            "type": "blurred_image",
+            "image": "assets/web/stills/wreckage.jpg",
+            "darken": 0.3
+          },
+          "count_duration": 0.5,
+          "transition": "dip_to_black"
+        }
+      ]
+    },
+    {
+      "narration": "The company blamed anarchists, but investigators found the steel was half as thick as it should have been.",
+      "shots": [
+        {
+          "visual": "assets/web/stills/newspaper.jpg",
+          "type": "photo_ken_burns",
+          "fit": "contain",
+          "y": 0.42,
+          "transition": "cross_dissolve",
+          "overlays": [
+            {
+              "type": "document_highlighter",
+              "box": [0.118, 0.104, 0.764, 0.024],
+              "start": 0.3,
+              "wipe_duration": 0.5,
+              "opacity": 0.55
+            }
+          ],
+          "weight": 0.85
+        }
+      ]
+    },
+    {
+      "narration": "The disaster rewrote building codes — engineers now sign and seal their plans.",
+      "shots": [
+        {
+          "type": "timeline_explainer",
+          "background": {
+            "type": "solid_dark",
+            "palette": "midnight_blue"
+          },
+          "events": [
+            { "year": "1919", "text": "The flood", "at": 0.2 },
+            { "year": "1925", "text": "Company found liable", "at": 1.2 },
+            { "year": "SINCE", "text": "Engineers must sign and seal plans", "at": 2.3 }
+          ],
+          "transition": "whip_slide_right"
+        }
+      ]
+    }
+  ]
+}
