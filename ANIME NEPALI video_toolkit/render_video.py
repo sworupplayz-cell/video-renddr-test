@@ -415,7 +415,8 @@ def render_project(
 def main():
     parser = argparse.ArgumentParser(description="Long-form 16:9 Video Renderer")
     parser.add_argument("project", help="Path to project.json")
-    parser.add_argument("--out", "-o", required=True, help="Output MP4/WAV path")
+    parser.add_argument("--out", "-o", required=False, default=None,
+                        help="Output MP4/WAV path (required unless --print-plan is used)")
     parser.add_argument("--fps", type=int, default=None, help="Override FPS (24, 30, or 60)")
     parser.add_argument("--draft", action="store_true", help="Fast half-res preview render")
     parser.add_argument("--no-strict", action="store_true", help="Allow warnings/non-fatal errors")
@@ -427,6 +428,8 @@ def main():
     parser.add_argument("--crf", type=int, default=None, help="Override x264 CRF")
     parser.add_argument("--x264-preset", default=None, help="Override x264 preset (e.g. veryfast)")
     args = parser.parse_args()
+    if not args.print_plan and not args.out:
+        parser.error("--out/-o is required for rendering (omit only with --print-plan)")
     render_project(
         args.project,
         args.out,
