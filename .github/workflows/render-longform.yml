@@ -75,6 +75,7 @@ jobs:
           total = int(plan["total_frames"])
           n = max(1, int(os.environ["CHUNKS"]))
           n = min(n, total) if total > 0 else 1
+          n = min(n, 200)  # GitHub Actions matrix limit is 256 jobs
           base, rem = divmod(total, n)
           include = []
           start = 0
@@ -197,6 +198,10 @@ jobs:
             -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k \
             -movflags +faststart -t "$DURATION" "$OUT"
           ls -lh "$OUT"
+          ffprobe -v error -show_entries \
+            format=duration,size,bit_rate:stream=codec_name,width,height,r_frame_rate,sample_rate,channels \
+            -of default=noprint_wrappers=1 "$OUT"
+          ffmpeg -v error -i "$OUT" -f null - && echo "Decode check: OK"
       - uses: actions/upload-artifact@v4
         with:
           name: longform-16x9-${{ github.run_number }}
