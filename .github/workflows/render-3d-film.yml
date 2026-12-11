@@ -30,7 +30,7 @@ on:
 
 env:
   ENGINE: claude-3d-animated-shorts/engine
-  FILM: claude-3d-animated-shorts/film
+  TIMINGS: claude-3d-animated-shorts/engine/film/lines-en.json
 
 jobs:
   plan:
@@ -45,11 +45,11 @@ jobs:
         env:
           FPS: ${{ inputs.fps }}
           CHUNKS: ${{ inputs.chunks }}
-          FILM: ${{ env.FILM }}
+          TIMINGS: ${{ env.TIMINGS }}
         run: |
           TOTAL=$(python3 - <<'PY'
           import json, os
-          d = json.load(open(os.path.join(os.environ['FILM'], 'lines-en.json')))
+          d = json.load(open(os.environ['TIMINGS']))
           print(round((d[-1]['end'] + 0.4) * float(os.environ['FPS'])))
           PY
           )
@@ -121,22 +121,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install FFmpeg + Python
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg python3
-          python3 -m pip install --quiet --user --break-system-packages pillow || true
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg python3
       - uses: actions/download-artifact@v4
         with:
           pattern: film-chunk-*
           merge-multiple: true
           path: chunks
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - name: Build voice bed
         working-directory: claude-3d-animated-shorts
-        run: |
-          npm --prefix engine ci --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null 2>&1 || true
-          python3 film/build_audio.py
+        run: python3 film/build_audio.py
       - name: Concatenate chunks and mux
         run: |
           mkdir -p out
