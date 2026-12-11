@@ -51,7 +51,10 @@ def cmd_plan(src):
 
     # per-slug files: several stories can live side by side, each with its own timing
     slug = story['slug']
-    (HERE / 'timing-en.json').write_text(json.dumps(timing, indent=1))
+    # only a fully recorded story updates the tracked timing sheet, and then under its own
+    # name (timing-<slug>-en.json) so one story's clips never re-time another's beats
+    if all(t['clip'] for t in timing):
+        (HERE / f'timing-{slug}-en.json').write_text(json.dumps(timing, indent=1))
     (HERE / f'timing-{slug}.json').write_text(json.dumps(timing, indent=1))
     (HERE / f'words-{slug}.json').write_text(json.dumps(words, indent=1))
     (ENGINE / 'film' / f'words-{slug}.json').write_text(json.dumps(words, indent=1))

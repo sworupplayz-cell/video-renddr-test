@@ -37,7 +37,7 @@ shot list is what happens. Camera work, staging, captions and timings are derive
 `python3 film/film.py plan plans/<slug>.story.json` writes the director's plan; until the
 voice clips exist the timings are estimates from the text (13.5 characters/second).
 """
-import json, re, sys
+import json, os, re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent          # claude-3d-animated-shorts/
@@ -84,8 +84,19 @@ def estimate(text):
     return round(max(2.0, len(text) / CPS) + LEAD + TAIL, 3)
 
 
-def lines_path(slug):
-    return ENGINE / 'film' / f'lines-{slug}.json'
+FFMPEG = os.environ.get('FFMPEG') or next(
+    (str(p) for p in [ROOT / '.venv' / 'bin' / 'ffmpeg', Path('/usr/bin/ffmpeg')] if p.exists()), 'ffmpeg')
+
+
+def clip_seconds(path):
+    """Length of a recorded line, read with the same tool timeline.py uses (ffmpeg)."""
+    out = subprocess.run([FFMPEG, '-hide_banner', '-i', str(path)], stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, text=True).stdout
+    m = re.search(r'Duration: (\d+):(\d+):([\d.]+)', out)
+    if not m:
+        return None
+    h, mm, ss = m.groups()
+    return round(int(h) * 3600 + int(mm) * 60 + float(ss), 3)
 
 
 def load_lines(story):
@@ -94,26 +105,31 @@ def load_lines(story):
     film/timing-en.json (tracked, written by timeline.py) holds the clip lengths, so a recorded
     story re-times exactly; a story with no recording yet falls back to characters/second.
     """
-    path = ENGINE / 'film' / 'lines-en.json'
-    timing = ROOT / 'film' / 'timing-en.json'
+    # film/timing-en.json is the tracked, recorded timing sheet (clip lengths from the TTS files).
+    # Estimates are never written back to it: they would silently become "the" timings.
+    timing = ROOT / 'film' / f'timing-{story.get("slug", "")}.json'
+    if not timing.exists():
+        timing = ROOT / 'film' / 'timing-en.json'
     timed = []
-    for src in (path, timing):        # timeline.py's per-word file, else the tracked clip lengths
-        if not src.exists():
-            continue
+    if timing.exists():
         try:
-            cand = json.loads(src.read_text())
+            cand = json.loads(timing.read_text())
         except json.JSONDecodeError:
-            continue
+            cand = []
         if cand and all(c.get('start') is not None and c.get('end') is not None for c in cand):
             timed = cand
-            break
     out, cursor, n = [], 0.0, 0
     for shot in story['shots']:
         line = shot.get('line')
         if not line:
             continue
         n += 1
-        if n <= len(timed):
+        vo = ROOT / 'film' / f'vo-{n:02d}.mp3'
+        clip = clip_seconds(vo) if vo.exists() else None
+        if clip:                          # exact: the recorded clip is the timing
+            rec = {'text': line, 'start': round(cursor + LEAD, 3), 'end': round(cursor + LEAD + clip, 3), 'clip': clip}
+            cursor = rec['end']
+        elif n <= len(timed):
             rec = {'text': line, 'start': timed[n - 1]['start'], 'end': timed[n - 1]['end'], 'clip': timed[n - 1].get('clip')}
         else:
             d = estimate(line)
