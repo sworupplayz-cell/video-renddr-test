@@ -1,0 +1,226 @@
+name: Render a short (topic -> scenes -> 1080p30, in chunks)
+
+# Renders any story in claude-3d-animated-shorts/plans/<slug>.story.json on GitHub-hosted runners.
+# A story is the only per-topic input: sets (palette + furnishing nouns), cast (looks) and beats
+# with their narration. film/story.py compiles it into the director's plan (engine/plans/<slug>.plan.json),
+# this workflow renders that plan as frame ranges on separate machines and stitches the parts.
+#
+#   1. dispatch with a slug (e.g. reply-all, last-packet), or push a story to render it automatically
+#   2. plan   : story -> timing + engine plan, and the frame ranges for the chunk matrix
+#   3. render : N jobs, each renders its own frame range as one silent MP4
+#   4. final  : concat + mux the narration, decode-check, upload the MP4 as an artifact
+#
+# Timing on a 4-vCPU runner: 1080p30 costs ~5.7 s per frame, so ~50 s of film (1500 frames) is
+# 11 chunks of ~140 frames (~13 min each). CHUNK_FRAMES input tunes it; TOTAL_HOURS is the
+# ceiling one chunk may take before the run is refused.
+#
+# A recorded story (film/timing-en.json + film/vo-*.mp3) is timed exactly from the clips.
+# A story without recordings still renders: lines are timed from the text, the picture is silent
+# at those spots, and the end card says so. Record the lines and re-run to finish the audio.
+
+on:
+  push:
+    paths:
+      - 'claude-3d-animated-shorts/plans/*.story.json'
+      - 'claude-3d-animated-shorts/engine/director.js'
+      - 'claude-3d-animated-shorts/engine/sets.js'
+      - 'claude-3d-animated-shorts/film/timing-en.json'
+      - 'claude-3d-animated-shorts/film/vo-*.mp3'
+      - '.github/workflows/render-short.yml'
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: Story slug (plans/<slug>.story.json)
+        required: true
+        default: 'reply-all'
+      chunk_frames:
+        description: Frames per render job (1080p30 costs ~5.7 s/frame on 4 vCPU)
+        required: true
+        default: '140'
+      width:
+        description: Frame width (1080 = 1080x1920 vertical)
+        required: true
+        default: '1080'
+      height:
+        description: Frame height
+        required: true
+        default: '1920'
+      fps:
+        description: Frames per second
+        required: true
+        default: '30'
+
+env:
+  ENGINE: claude-3d-animated-shorts/engine
+  SKIP_DRIVE: '1'
+
+concurrency:
+  group: short-${{ inputs.slug || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan story -> frames
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      total_frames: ${{ steps.plan.outputs.total_frames }}
+      slug: ${{ steps.plan.outputs.slug }}
+      duration: ${{ steps.plan.outputs.duration }}
+      voiced: ${{ steps.plan.outputs.voiced }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile the story into a plan and a frame matrix
+        id: plan
+        working-directory: claude-3d-animated-shorts
+        env:
+          SLUG_IN: ${{ inputs.slug || '' }}
+          CHUNK_FRAMES: ${{ inputs.chunk_frames || '140' }}
+          FPS: ${{ inputs.fps || '30' }}
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, pathlib, subprocess, sys
+          stories = sorted(pathlib.Path('plans').glob('*.story.json'))
+          slug = os.environ.get('SLUG_IN') or (json.loads(stories[0].read_text())['slug'] if len(stories) == 1 else '')
+          if not slug:
+              # a push that touched one story renders that story
+              changed = subprocess.run(['git', 'diff', '--name-only', 'HEAD~1', 'HEAD'], capture_output=True, text=True).stdout.split()
+              hits = [c for c in changed if c.startswith('claude-3d-animated-shorts/plans/') and c.endswith('.story.json')]
+              slug = json.loads(pathlib.Path(hits[0]).read_text())['slug'] if len(hits) == 1 else 'reply-all'
+          story = pathlib.Path(f'plans/{slug}.story.json')
+          if not story.exists():
+              sys.exit(f'no such story: {story}')
+          subprocess.run([sys.executable, 'film/film.py', 'plan', str(story)], check=True)
+          plan = json.loads(pathlib.Path(f'engine/plans/{slug}.plan.json').read_text())
+          fps = float(os.environ['FPS'])
+          total = round(plan['duration'] * fps)
+          cf = max(20, int(os.environ['CHUNK_FRAMES']))
+          n = max(1, -(-total // cf))
+          base, rem = divmod(total, n)
+          inc, start = [], 0
+          for i in range(n):
+              count = base + (1 if i < rem else 0)
+              inc.append({'index': i, 'start': start, 'end': start + count})
+              start += count
+          out = pathlib.Path(os.environ['GITHUB_OUTPUT'])
+          with out.open('a') as f:
+              f.write(f"matrix={json.dumps({'include': inc})}\n")
+              f.write(f"total_frames={total}\n")
+              f.write(f"slug={slug}\n")
+              f.write(f"duration={plan['duration']:.3f}\n")
+              f.write(f"voiced={'yes' if any(pathlib.Path('film').glob('vo-*.mp3')) else 'no'}\n")
+          print(f"{slug}: {plan['duration']:.1f}s, {total} frames, {n} chunks of ~{cf}")
+          PY
+
+  render:
+    name: Chunk ${{ matrix.index }} (${{ matrix.end }} frames)
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Cache the browser and npm tree
+        uses: actions/cache@v4
+        with:
+          path: |
+            claude-3d-animated-shorts/.cache/chromium
+            claude-3d-animated-shorts/engine/node_modules
+          key: ${{ runner.os }}-shorts-${{ hashFiles('claude-3d-animated-shorts/engine/package-lock.json') }}
+      - name: Install engine (Chromium + deps from the lockfile)
+        working-directory: claude-3d-animated-shorts
+        run: |
+          for attempt in 1 2 3; do
+            bash scripts/setup.sh && exit 0
+            echo "setup attempt $attempt failed, retrying in 15s" >&2
+            sleep 15
+          done
+          exit 1
+      - name: Rebuild the plan (same inputs as the plan job)
+        working-directory: claude-3d-animated-shorts
+        run: python3 film/film.py plan plans/${{ needs.plan.outputs.slug }}.story.json
+      - name: Render frames ${{ matrix.start }}-${{ matrix.end }}
+        working-directory: claude-3d-animated-shorts/engine
+        env:
+          SLUG: ${{ needs.plan.outputs.slug }}
+          FPS: ${{ inputs.fps || '30' }}
+          W: ${{ inputs.width || '1080' }}
+          H: ${{ inputs.height || '1920' }}
+          START: ${{ matrix.start }}
+          END: ${{ matrix.end }}
+          IDX: ${{ matrix.index }}
+        run: |
+          eval "$(python3 - <<'PY'
+          import os
+          s, e, fps = int(os.environ['START']), int(os.environ['END']), float(os.environ['FPS'])
+          print(f"T0={s / fps:.4f}")
+          print(f"DUR={(e - s) / fps:.4f}")
+          PY
+          )"
+          echo "chunk $IDX: t0=$T0 dur=$DUR frames=$((END - START))"
+          XQ="&viewer=1&plan=plans/$SLUG.plan.json&t0=$T0&dur=$DUR" \
+            CHUNK="$START:$END" node render.cjs "out/chunk-$IDX.mp4" "$W" "$H" "$FPS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short-chunk-${{ matrix.index }}
+          path: claude-3d-animated-shorts/engine/out/chunk-${{ matrix.index }}.mp4
+          retention-days: 2
+
+  final:
+    name: Stitch, mux voice, deliver
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg + Python
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg python3
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: short-chunk-*
+          merge-multiple: true
+          path: chunks
+      - name: Concatenate the chunks
+        run: |
+          mkdir -p out
+          : > concat.txt
+          for f in $(find chunks -name 'chunk-*.mp4' | sort -t- -k2 -n); do echo "file '$PWD/$f'" >> concat.txt; done
+          cat concat.txt
+          ffmpeg -y -v warning -f concat -safe 0 -i concat.txt -c copy out/picture.mp4
+          ffprobe -v error -show_entries format=duration -of csv=p=0 out/picture.mp4
+      - name: Mux the narration
+        working-directory: claude-3d-animated-shorts
+        env:
+          SLUG: ${{ needs.plan.outputs.slug }}
+        run: |
+          python3 film/film.py mux ../out/picture.mp4 --out "../out/$SLUG-${{ github.run_number }}.mp4" || {
+            echo "no narration recorded yet — delivering the silent picture plus a note"; \
+            cp ../out/picture.mp4 "../out/$SLUG-${{ github.run_number }}.mp4"; \
+            echo "Audio: not recorded yet (film/vo-*.mp3). The picture is timed for it." > AUDIO-MISSING.txt; }
+      - name: Decode check and report
+        run: |
+          OUT="$(ls out/*.mp4 | grep -v picture | head -1)"
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate \
+            -of default=noprint_wrappers=1 "$OUT"
+          ffmpeg -v error -i "$OUT" -f null - && echo "Decode check: OK"
+          {
+            echo "### Short ready: \`$OUT\`"
+            echo "- Story: \`${{ needs.plan.outputs.slug }}\` — ${{ needs.plan.outputs.duration }}s"
+            echo "- Frames: ${{ needs.plan.outputs.total_frames }} (1080x1920, 30 fps)"
+            echo "- Chunks: ${{ fromJSON(needs.plan.outputs.matrix).include[0].index }} … (see the matrix)"
+            echo "- Audio recorded: ${{ needs.plan.outputs.voiced }}"
+            echo "- Download the MP4 from **Artifacts** below."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: short-${{ needs.plan.outputs.slug }}-${{ github.run_number }}
+          path: |
+            out/*.mp4
+            claude-3d-animated-shorts/AUDIO-MISSING.txt
+          retention-days: 14

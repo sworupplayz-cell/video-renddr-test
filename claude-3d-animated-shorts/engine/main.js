@@ -576,7 +576,7 @@ window.frame = Q.has('scene') ? (t => render(S0 + t)) : render;
 window.FL = FL; window.ready = true;
 
 // ---------- Standalone character review page: no LAN feedback service required. ----------
-if (Q.has('viewer')) { if (Q.has('skit') || Q.has('film')) window.ready = false;   // the skit/film wait for the furniture before render.cjs starts
+if (Q.has('viewer')) { if (Q.has('skit') || Q.has('film') || Q.has('plan')) window.ready = false;   // the skit/film wait for the furniture before render.cjs starts
   const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
   const NAMES = ['Hoodie', 'Vest', 'Polo', 'Thừa', 'Leader', 'Tí', ...ex.map((_, i) => `Extra ${i + 1}`)];
   // outfit tests: hoodie / vest / polo on Thừa's body (owner 2026-11-10)
@@ -730,7 +730,20 @@ if (Q.has('viewer')) { if (Q.has('skit') || Q.has('film')) window.ready = false;
     ALL.forEach((c) => SR.updateLimbs(c)); if (!OFFICE) W.update(t, ctl.target);
     const f = ctl.target.clone(); sun.target.position.copy(f); sun.position.copy(f).addScaledVector(SUNDIR, 60); const sc = sun.shadow.camera; sc.left = sc.bottom = -8; sc.right = sc.top = 8; sc.near = 1; sc.far = 140; sc.updateProjectionMatrix();
     post.bokeh.enabled = false; U.uTime.value = t; ctl.update(); post.render(); requestAnimationFrame(loop); };
-  if (Q.has('film')) {
+  if (Q.has('plan')) {
+    ui.style.display = 'none';
+    const url = Q.get('plan');
+    const plan = await fetch(url).then(r => r.json());
+    // the plan owns the scene: drop what the viewer set up (its office, props, probe, point lights),
+    // otherwise a plan's own sets render on top of the default room
+    const keep = new Set([hemi, sun, sun.target]);
+    scene.children.forEach(o => { if (!keep.has(o)) o.visible = false; });
+    scene.environment = null; scene.fog.near = 400; scene.fog.far = 4000;
+    scene.background = new THREE.Color('#f3e9d6');
+    const sets = await (await import('./sets.js')).makeSets({ THREE, SR, scene, FY });
+    await (await import('./director.js')).runPlan({ THREE, Q, SR, scene, post, camera, renderer, U, WW, HH, look, dof, sun, hemi, setLook, resetScene,
+      face, idle, place, arm, Lw, dirW, V, clamp, eio, lerp, headC, SUNDIR, FY, base, sets }, plan);
+  } else if (Q.has('film')) {
     ui.style.display = 'none';
     await (await import('./replyall.js')).setupReplyAll({ THREE, Q, SR, scene, post, camera, renderer, U, WW, HH, look, resetScene, setLook, dof, sun, hemi, W, place, base, idle, face, arm, Lw, dirW, V, clamp, eio, lerp, headC, SUNDIR, FY, O: OFF_O, OUTF, chief, ti, thua, ex });
   } else if (!Q.has('skit')) {

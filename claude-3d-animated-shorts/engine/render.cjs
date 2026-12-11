@@ -4,6 +4,11 @@ const puppeteer = require('puppeteer-core');
 const { once } = require('node:events');
 const { pipeline } = require('node:stream/promises');
 const ROOT = __dirname, [, , OUT = 'out/preview.mp4', w = '960', h = '540', fps = '24', ...stills] = process.argv;
+// CHUNK=frames per job: render one frame range and stop (the caller stitches the parts).
+// CHUNK=start:end with START/END names for clarity, or CHUNK=start:end. Work is capped by DUR.
+const [CHUNK_START, CHUNK_END] = (process.env.CHUNK || '').split(':').map(n => (n === '' || n === undefined ? null : +n));
+const CHUNKED = CHUNK_START !== null && CHUNK_END !== null && Number.isFinite(CHUNK_START) && Number.isFinite(CHUNK_END);
+const FPSN = +process.env.OUT_FPS || +fps;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
 const local = path.join(ROOT, '..', '.cache', 'chromium');
 const bundledChrome = path.join(local, 'chromium');
@@ -26,13 +31,16 @@ const chromeOptions = CHROME === bundledChrome ? {
   if (stills.length) {
     for (const s of stills) { const d = await page.evaluate(t => window.frame(t), +s); fs.writeFileSync(path.join(ROOT, path.dirname(OUT), `still-${s}.jpg`), Buffer.from(d.split(',')[1], 'base64')); }
   } else {
-    const dur = await page.evaluate(() => window.DUR), n = Math.round(dur * +fps), t0 = Date.now();
-    const ff = spawn(FFMPEG, ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', fps, '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(ROOT, OUT)], { stdio: ['pipe', 'ignore', 'inherit'] });
+    const dur = await page.evaluate(() => window.DUR);
+    const total = Math.round(dur * FPSN);
+    const first = CHUNKED ? CHUNK_START : 0, last = CHUNKED ? Math.min(CHUNK_END, total) : total;
+    const n = Math.max(0, last - first), t0 = Date.now();
+    const ff = spawn(FFMPEG, ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPSN), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(ROOT, OUT)], { stdio: ['pipe', 'ignore', 'inherit'] });
     async function* frames() {
-      for (let f = 0; f < n; f++) {
-        const d = await page.evaluate(t => window.frame(t), f / +fps);
+      for (let f = first; f < last; f++) {
+        const d = await page.evaluate(t => window.frame(t), f / FPSN);
         yield Buffer.from(d.split(',')[1], 'base64');
-        if (f % 24 === 0) process.stdout.write(`\r${f}/${n}`);
+        if ((f - first) % 24 === 0) process.stdout.write(`\r${f - first}/${n}`);
       }
     }
     const [[code]] = await Promise.all([once(ff, 'close'), pipeline(frames(), ff.stdin)]);

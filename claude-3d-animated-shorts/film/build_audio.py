@@ -14,11 +14,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FF = 'ffmpeg'
 
-def main():
+def run(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--mux', help='silent picture MP4 to pair with the voice')
     ap.add_argument('--out', default=str(HERE / 'reply-all.mp4'))
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     lines = json.loads((HERE.parent / 'engine' / 'film' / 'lines-en.json').read_text())
     total = lines[-1]['end'] + 0.4
     missing = [ln['vo'] for ln in lines if not (HERE / ln['vo']).exists()]
@@ -50,5 +50,9 @@ def main():
                         '-movflags', '+faststart', '-shortest', str(out)], check=True)
         print(f'muxed -> {out}')
 
+def main(argv=None):
+    return run(argv)
+
+
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(run())
