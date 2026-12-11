@@ -165,8 +165,10 @@ jobs:
           PY
           )"
           echo "chunk $IDX: t0=$T0 dur=$DUR frames=$((END - START))"
+          # &t0/&dur place the window; CHUNK is an offset inside that window (usually all of it),
+          # so a re-run can split one chunk further without changing the matrix
           XQ="&viewer=1&plan=plans/$SLUG.plan.json&t0=$T0&dur=$DUR" \
-            CHUNK="$START:$END" node render.cjs "out/chunk-$IDX.mp4" "$W" "$H" "$FPS"
+            CHUNK="0:$((END - START))" node render.cjs "out/chunk-$IDX.mp4" "$W" "$H" "$FPS"
       - uses: actions/upload-artifact@v4
         with:
           name: short-chunk-${{ matrix.index }}

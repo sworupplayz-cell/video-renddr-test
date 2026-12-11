@@ -172,7 +172,8 @@ export async function runPlan(C, plan) {
   };
 
   // render.cjs asks for a chunk: &plan=<url>&t0=…&dur=…
-  const dur = +Q.get('dur') || (TEND - T0), t0 = +Q.get('t0') || T0;
+  // a chunk asks for a window: &t0=..&dur=.. (t0 may legitimately be 0)
+  const dur = Q.has('dur') ? +Q.get('dur') : (TEND - T0), t0 = Q.has('t0') ? +Q.get('t0') : T0;
   window.DUR = dur;
   window.frame = (local) => frame(t0 + local);
   window.ready = true;

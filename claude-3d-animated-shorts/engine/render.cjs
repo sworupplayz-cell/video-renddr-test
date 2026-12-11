@@ -4,8 +4,9 @@ const puppeteer = require('puppeteer-core');
 const { once } = require('node:events');
 const { pipeline } = require('node:stream/promises');
 const ROOT = __dirname, [, , OUT = 'out/preview.mp4', w = '960', h = '540', fps = '24', ...stills] = process.argv;
-// CHUNK=frames per job: render one frame range and stop (the caller stitches the parts).
-// CHUNK=start:end with START/END names for clarity, or CHUNK=start:end. Work is capped by DUR.
+// CHUNK=first:last renders only that range of frames (offsets inside the requested window,
+// 0…DUR*fps). CI gives each job a window with &t0=&dur= and a CHUNK that covers it, so several
+// machines can render one film and the parts concatenate.
 const [CHUNK_START, CHUNK_END] = (process.env.CHUNK || '').split(':').map(n => (n === '' || n === undefined ? null : +n));
 const CHUNKED = CHUNK_START !== null && CHUNK_END !== null && Number.isFinite(CHUNK_START) && Number.isFinite(CHUNK_END);
 const FPSN = +process.env.OUT_FPS || +fps;
@@ -33,7 +34,8 @@ const chromeOptions = CHROME === bundledChrome ? {
   } else {
     const dur = await page.evaluate(() => window.DUR);
     const total = Math.round(dur * FPSN);
-    const first = CHUNKED ? CHUNK_START : 0, last = CHUNKED ? Math.min(CHUNK_END, total) : total;
+    console.log(`window ${total} frames` + (CHUNKED ? `, chunk ${CHUNK_START}-${CHUNK_END}` : ''));
+    const first = CHUNKED ? Math.min(CHUNK_START, total) : 0, last = CHUNKED ? Math.min(CHUNK_END, total) : total;
     const n = Math.max(0, last - first), t0 = Date.now();
     const ff = spawn(FFMPEG, ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPSN), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-crf', '20', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(ROOT, OUT)], { stdio: ['pipe', 'ignore', 'inherit'] });
     async function* frames() {
@@ -42,7 +44,7 @@ const chromeOptions = CHROME === bundledChrome ? {
         yield Buffer.from(d.split(',')[1], 'base64');
         if ((f - first) % 24 === 0) process.stdout.write(`\r${f - first}/${n}`);
         // one line per frame: CI keeps it, and a crash shows the exact frame it died on
-        if (CHUNKED) console.log(`frame ${f}/${total} ${d.length}b`);
+        if (CHUNKED) console.log(`chunk ${first}-${last} of ${total} | frame ${f}`);
       }
     }
     const [[code]] = await Promise.all([once(ff, 'close'), pipeline(frames(), ff.stdin)]);
