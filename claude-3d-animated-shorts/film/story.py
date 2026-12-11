@@ -95,19 +95,25 @@ def load_lines(story):
     story re-times exactly; a story with no recording yet falls back to characters/second.
     """
     path = ENGINE / 'film' / 'lines-en.json'
+    timing = ROOT / 'film' / 'timing-en.json'
     timed = []
-    if path.exists():
+    for src in (path, timing):        # timeline.py's per-word file, else the tracked clip lengths
+        if not src.exists():
+            continue
         try:
-            timed = json.loads(path.read_text())
+            cand = json.loads(src.read_text())
         except json.JSONDecodeError:
-            timed = []
+            continue
+        if cand and all(c.get('start') is not None and c.get('end') is not None for c in cand):
+            timed = cand
+            break
     out, cursor, n = [], 0.0, 0
     for shot in story['shots']:
         line = shot.get('line')
         if not line:
             continue
         n += 1
-        if n <= len(timed) and timed[n - 1].get('start') is not None:
+        if n <= len(timed):
             rec = {'text': line, 'start': timed[n - 1]['start'], 'end': timed[n - 1]['end'], 'clip': timed[n - 1].get('clip')}
         else:
             d = estimate(line)

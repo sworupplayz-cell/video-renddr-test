@@ -41,6 +41,8 @@ const chromeOptions = CHROME === bundledChrome ? {
         const d = await page.evaluate(t => window.frame(t), f / FPSN);
         yield Buffer.from(d.split(',')[1], 'base64');
         if ((f - first) % 24 === 0) process.stdout.write(`\r${f - first}/${n}`);
+        // one line per frame: CI keeps it, and a crash shows the exact frame it died on
+        if (CHUNKED) console.log(`frame ${f}/${total} ${d.length}b`);
       }
     }
     const [[code]] = await Promise.all([once(ff, 'close'), pipeline(frames(), ff.stdin)]);
