@@ -90,8 +90,11 @@ FFMPEG = os.environ.get('FFMPEG') or next(
 
 def clip_seconds(path):
     """Length of a recorded line, read with the same tool timeline.py uses (ffmpeg)."""
-    out = subprocess.run([FFMPEG, '-hide_banner', '-i', str(path)], stdout=subprocess.PIPE,
-                         stderr=subprocess.STDOUT, text=True).stdout
+    try:
+        out = subprocess.run([FFMPEG, '-hide_banner', '-i', str(path)], stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, text=True).stdout
+    except OSError:          # no ffmpeg here: fall back to the timing sheet
+        return None
     m = re.search(r'Duration: (\d+):(\d+):([\d.]+)', out)
     if not m:
         return None

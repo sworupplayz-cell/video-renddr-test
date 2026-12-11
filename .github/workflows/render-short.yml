@@ -55,6 +55,9 @@ on:
         required: true
         default: '30'
 
+permissions:
+  contents: write
+
 env:
   ENGINE: claude-3d-animated-shorts/engine
   SKIP_DRIVE: '1'
@@ -75,6 +78,10 @@ jobs:
       voiced: ${{ steps.plan.outputs.voiced }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Install FFmpeg (the plan job reads the recorded clip lengths)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - name: Compile the story into a plan and a frame matrix
         id: plan
         working-directory: claude-3d-animated-shorts
@@ -224,6 +231,17 @@ jobs:
             echo "- Audio recorded: ${{ needs.plan.outputs.voiced }}"
             echo "- Download the MP4 from **Artifacts** below."
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish the MP4 as a release asset
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ needs.plan.outputs.slug }}
+        run: |
+          TAG="short-$SLUG-${{ github.run_number }}"
+          OUT="$(ls out/*.mp4 | grep -v picture | head -1)"
+          gh release create "$TAG" "$OUT" --title "$SLUG ${GITHUB_RUN_NUMBER} (${{ needs.plan.outputs.duration }}s)" \
+            --notes "Rendered by run ${{ github.run_id }} from plans/$SLUG.story.json — 1080x1920, 30 fps, burned captions." \
+            --target "$GITHUB_SHA" || echo "release failed; the artifact below still has the MP4"
       - uses: actions/upload-artifact@v4
         with:
           name: short-${{ needs.plan.outputs.slug }}-${{ github.run_number }}
