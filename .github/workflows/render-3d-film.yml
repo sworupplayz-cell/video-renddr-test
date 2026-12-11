@@ -93,9 +93,22 @@ jobs:
           node-version: '22'
       - name: Install FFmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Cache the browser and npm tree
+        uses: actions/cache@v4
+        with:
+          path: |
+            claude-3d-animated-shorts/.cache/chromium
+            claude-3d-animated-shorts/engine/node_modules
+          key: ${{ runner.os }}-shorts-${{ hashFiles('claude-3d-animated-shorts/engine/package-lock.json') }}
       - name: Install engine (Chromium + deps from the lockfile)
         working-directory: claude-3d-animated-shorts
-        run: bash scripts/setup.sh
+        run: |
+          for attempt in 1 2 3; do
+            bash scripts/setup.sh && exit 0
+            echo "setup attempt $attempt failed, retrying in 15s" >&2
+            sleep 15
+          done
+          exit 1
       - name: Render frames ${{ matrix.start }}-${{ matrix.end }}
         working-directory: claude-3d-animated-shorts/engine
         env:
