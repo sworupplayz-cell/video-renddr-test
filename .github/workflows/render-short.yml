@@ -123,6 +123,14 @@ jobs:
               f.write(f"voiced={'yes' if any(pathlib.Path('film').glob('vo-*.mp3')) else 'no'}\n")
           print(f"{slug}: {plan['duration']:.1f}s, {total} frames, {n} chunks of ~{cf}")
           PY
+      - name: Share the compiled plan and its timing
+        uses: actions/upload-artifact@v4
+        with:
+          name: short-plan
+          path: |
+            claude-3d-animated-shorts/engine/plans/
+            claude-3d-animated-shorts/engine/film/lines-*.json
+          retention-days: 2
 
   render:
     name: Chunk ${{ matrix.index }} (${{ matrix.end }} frames)
@@ -160,9 +168,16 @@ jobs:
           ps -o pid,rss,args -u "$(id -u)" | sort -k2 -n | tail -5
           df -h / /tmp
           bash -x scripts/install-ci.sh 2>&1 | tail -60
-      - name: Rebuild the plan (same inputs as the plan job)
-        working-directory: claude-3d-animated-shorts
-        run: python3 film/film.py plan plans/${{ needs.plan.outputs.slug }}.story.json
+      - name: Use the plan the plan job compiled (identical timings on every machine)
+        uses: actions/download-artifact@v4
+        with:
+          name: short-plan
+          path: claude-3d-animated-shorts/engine
+      - name: Check the plan landed
+        working-directory: claude-3d-animated-shorts/engine
+        run: |
+          test -s "plans/${{ needs.plan.outputs.slug }}.plan.json" && test -s "film/lines-${{ needs.plan.outputs.slug }}.json"
+          python3 -c "import json;d=json.load(open('plans/${{ needs.plan.outputs.slug }}.plan.json'));print(d['duration'],'s',len(d['shots']),'shots')" 
       - name: Render frames ${{ matrix.start }}-${{ matrix.end }}
         working-directory: claude-3d-animated-shorts/engine
         env:
@@ -205,6 +220,10 @@ jobs:
           pattern: short-chunk-*
           merge-multiple: true
           path: chunks
+      - uses: actions/download-artifact@v4
+        with:
+          name: short-plan
+          path: claude-3d-animated-shorts/engine
       - name: Concatenate the chunks
         run: |
           mkdir -p out
