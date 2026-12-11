@@ -1,0 +1,26 @@
+{
+  "meta": {
+    "title": "3D clip inside the 16:9 toolkit",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "crf": 18,
+    "x264_preset": "veryfast",
+    "fit_to_voiceover": false
+  },
+  "audio": {"voiceover": null, "bgm": null, "sfx": [], "target_lufs": -14.0},
+  "captions": {"enabled": false, "preset": "landscape_yellow", "script": ""},
+  "scenes": [
+    {
+      "type": "anime_clip_punch",
+      "duration": 3.0,
+      "video": "../demos/clip16x9-3d.mp4",
+      "clip_start": 0.0,
+      "speed": 1.0,
+      "zoom_start": 1.02,
+      "zoom_end": 1.1,
+      "grade": "anime_punch",
+      "vfx": ["vignette"]
+    }
+  ]
+}

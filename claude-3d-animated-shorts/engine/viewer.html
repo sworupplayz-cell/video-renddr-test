@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D character viewer</title>
+<script>
+  const params = new URLSearchParams(location.search);
+  const scale = Math.min(devicePixelRatio || 1, 1600 / Math.max(innerWidth, innerHeight));
+  params.set('viewer', '1');
+  params.set('w', Math.round(innerWidth * scale));
+  params.set('h', Math.round(innerHeight * scale));
+  location.replace('index.html?' + params);
+</script>

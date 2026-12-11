@@ -1,0 +1,23 @@
+{
+  "name": "claude-3d-animated-shorts-engine",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "setup": "bash ../scripts/setup.sh",
+    "assets": "bash ../scripts/fetch-assets.sh",
+    "serve": "python3 -m http.server 5310 --bind 0.0.0.0",
+    "demo": "XQ='&viewer=1&skit=1&lang=en' node render.cjs out/reply-all.mp4 360 640 12",
+    "film": "XQ='&viewer=1&film=1' node render.cjs out/reply-all-film.mp4 360 640 12",
+    "still": "node render.cjs out/still.mp4 540 960 30 1 4 7",
+    "render": "node render.cjs out/video.mp4 1080 1920 30"
+  },
+  "dependencies": {
+    "n8ao": "2.0.1",
+    "postprocessing": "6.39.6",
+    "puppeteer-core": "23.11.1",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "131.0.1"
+  }
+}

@@ -1,0 +1,19 @@
+node_modules/
+.venv/
+.cache/
+*.part
+engine/out/
+engine/assets/rigs/*.glb
+engine/assets/horse/*.glb
+engine/film/*.ttf
+engine/film/*.otf
+*.mp3
+*.wav
+.DS_Store
+engine/assets/props/polyhaven/
+
+# the 60 s film's generated voice + timings (see film/README.md)
+film/vo-*.mp3
+
+# rendered sample MP4s are workspace artefacts, not sources (kept locally)
+demos/

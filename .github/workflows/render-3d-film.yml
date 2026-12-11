@@ -1,0 +1,162 @@
+name: Render 3D Film (parallel chunks, 9:16)
+
+# Renders claude-3d-animated-shorts/engine on GitHub-hosted runners.
+# The picture is split into frame ranges rendered by separate jobs, then one git
+# checkout's worth of FFmpeg concatenates them and muxes the narration bed.
+#
+# The film is code (engine/replyall.js): one beat per narration line, timings in
+# engine/film/lines-en.json, words in engine/film/words-en.json, voice in
+# film/vo-*.mp3. Change the script -> re-run film/timeline.py -> run this workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      fps:
+        description: Frames per second
+        required: true
+        default: '12'
+      width:
+        description: Frame width (9:16; 360 = 640 tall, 540 = 960 tall, 1080 = 1920 tall)
+        required: true
+        default: '360'
+      height:
+        description: Frame height
+        required: true
+        default: '640'
+      chunks:
+        description: Parallel render jobs
+        required: true
+        default: '6'
+
+env:
+  ENGINE: claude-3d-animated-shorts/engine
+  FILM: claude-3d-animated-shorts/film
+
+jobs:
+  plan:
+    name: Plan timeline
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      total_frames: ${{ steps.plan.outputs.total_frames }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          FPS: ${{ inputs.fps }}
+          CHUNKS: ${{ inputs.chunks }}
+          FILM: ${{ env.FILM }}
+        run: |
+          TOTAL=$(python3 - <<'PY'
+          import json, os
+          d = json.load(open(os.path.join(os.environ['FILM'], 'lines-en.json')))
+          print(round((d[-1]['end'] + 0.4) * float(os.environ['FPS'])))
+          PY
+          )
+          echo "total_frames=$TOTAL"
+          export TOTAL CHUNKS
+          MATRIX=$(python3 - <<'PY'
+          import json, os
+          total, n = int(os.environ['TOTAL']), max(1, int(os.environ['CHUNKS']))
+          n = min(n, total)
+          base, rem = divmod(total, n)
+          inc, start = [], 0
+          for i in range(n):
+              count = base + (1 if i < rem else 0)
+              inc.append({'index': i, 'start': start, 'end': start + count})
+              start += count
+          print(json.dumps({'include': inc}))
+          PY
+          )
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "total_frames=$TOTAL" >> "$GITHUB_OUTPUT"
+
+  render:
+    name: Render chunk ${{ matrix.index }}
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Install engine (Chromium + deps from the lockfile)
+        working-directory: claude-3d-animated-shorts
+        run: bash scripts/setup.sh
+      - name: Render frames ${{ matrix.start }}-${{ matrix.end }}
+        working-directory: claude-3d-animated-shorts/engine
+        env:
+          FPS: ${{ inputs.fps }}
+          W: ${{ inputs.width }}
+          H: ${{ inputs.height }}
+          START: ${{ matrix.start }}
+          END: ${{ matrix.end }}
+          IDX: ${{ matrix.index }}
+        run: |
+          eval "$(python3 - <<'PY'
+          import os
+          s, e, fps = int(os.environ['START']), int(os.environ['END']), float(os.environ['FPS'])
+          print(f"T0={s / fps:.4f}")
+          print(f"DUR={(e - s) / fps:.4f}")
+          print(f"N={e - s}")
+          PY
+          )"
+          echo "chunk $IDX: t0=$T0 dur=$DUR frames=$N"
+          XQ="&viewer=1&film=1&t0=$T0&dur=$DUR" node render.cjs "out/chunk-$IDX.mp4" "$W" "$H" "$FPS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: film-chunk-${{ matrix.index }}
+          path: claude-3d-animated-shorts/engine/out/chunk-${{ matrix.index }}.mp4
+          retention-days: 2
+
+  stitch:
+    name: Stitch + mux narration
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FFmpeg + Python
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg python3
+          python3 -m pip install --quiet --user --break-system-packages pillow || true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: film-chunk-*
+          merge-multiple: true
+          path: chunks
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build voice bed
+        working-directory: claude-3d-animated-shorts
+        run: |
+          npm --prefix engine ci --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null 2>&1 || true
+          python3 film/build_audio.py
+      - name: Concatenate chunks and mux
+        run: |
+          mkdir -p out
+          : > concat.txt
+          for f in $(find chunks -name 'chunk-*.mp4' | sort -t- -k2 -n); do echo "file '$PWD/$f'" >> concat.txt; done
+          cat concat.txt
+          ffmpeg -y -v warning -f concat -safe 0 -i concat.txt -c copy picture.mp4
+          OUT="out/reply-all-3d-${{ github.run_number }}.mp4"
+          ffmpeg -y -v warning -i picture.mp4 -i claude-3d-animated-shorts/film/reply-all-vo.m4a \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 160k -movflags +faststart "$OUT"
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate \
+            -of default=noprint_wrappers=1 "$OUT"
+          ffmpeg -v error -i "$OUT" -f null - && echo "Decode check: OK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reply-all-3d-${{ github.run_number }}
+          path: out/*.mp4
+          retention-days: 14
+      - name: Summary
+        run: |
+          echo "### 3D film ready" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Frames: ${{ needs.plan.outputs.total_frames }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Download the MP4 from **Artifacts**." >> "$GITHUB_STEP_SUMMARY"

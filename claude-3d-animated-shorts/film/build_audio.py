@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Assemble the narration bed: one delayed segment per line, padded to the timeline.
+
+Reads engine/film/lines-en.json (written by timeline.py) and the vo-*.mp3 clips, and writes
+film/reply-all-vo.m4a — a single AAC track with the same length as the picture.
+Optional: pass a picture file to also mux the finished MP4.
+
+  python3 build_audio.py                    # audio only
+  python3 build_audio.py --mux picture.mp4  # picture.mp4 + voice -> reply-all.mp4
+"""
+import argparse, json, subprocess, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+FF = 'ffmpeg'
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--mux', help='silent picture MP4 to pair with the voice')
+    ap.add_argument('--out', default=str(HERE / 'reply-all.mp4'))
+    a = ap.parse_args()
+    lines = json.loads((HERE.parent / 'engine' / 'film' / 'lines-en.json').read_text())
+    total = lines[-1]['end'] + 0.4
+    missing = [ln['vo'] for ln in lines if not (HERE / ln['vo']).exists()]
+    if missing:
+        print('WARNING: no voice yet for ' + ', '.join(missing) + ' — those lines will be silent')
+        lines = [ln for ln in lines if (HERE / ln['vo']).exists()]
+    if not lines:
+        sys.exit('no voice clips found: nothing to mux')
+
+    cmd = [FF, '-y', '-v', 'error']
+    for ln in lines:
+        cmd += ['-i', str(HERE / ln['vo'])]
+    parts, labels = [], []
+    for i, ln in enumerate(lines):
+        ms = round(ln['start'] * 1000)
+        parts.append(f'[{i}:a]aresample=48000,adelay={ms}|{ms}[a{i}]')
+        labels.append(f'[a{i}]')
+    flt = ';'.join(parts) + ';' + ''.join(labels) + f'amix=inputs={len(lines)}:normalize=0:duration=longest,alimiter=limit=0.95[out]'
+    tmp = HERE / 'reply-all-vo.wav'
+    subprocess.run(cmd + ['-filter_complex', flt, '-map', '[out]', '-t', f'{total:.2f}', '-ar', '48000', str(tmp)], check=True)
+    vo = HERE / 'reply-all-vo.m4a'
+    subprocess.run([FF, '-y', '-v', 'error', '-i', str(tmp), '-c:a', 'aac', '-b:a', '160k', str(vo)], check=True)
+    print(f'voice bed {total:.2f}s -> {vo.name}')
+
+    if a.mux:
+        out = Path(a.out)
+        subprocess.run([FF, '-y', '-v', 'error', '-i', a.mux, '-i', str(vo),
+                        '-map', '0:v:0', '-map', '1:a:0', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k',
+                        '-movflags', '+faststart', '-shortest', str(out)], check=True)
+        print(f'muxed -> {out}')
+
+if __name__ == '__main__':
+    sys.exit(main())

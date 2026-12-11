@@ -1,0 +1,9 @@
+# Binary sources: never convert line endings, never shrink diffs to unusable text.
+*.glb binary
+*.gltf binary
+*.bin binary
+*.png binary
+*.jpg binary
+*.ttf binary
+*.otf binary
+*.mp3 binary
