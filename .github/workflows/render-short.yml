@@ -153,6 +153,8 @@ jobs:
           key: ${{ runner.os }}-chromium-${{ hashFiles('claude-3d-animated-shorts/engine/package-lock.json') }}
       - name: Install engine (Chromium + deps from the lockfile)
         working-directory: claude-3d-animated-shorts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         timeout-minutes: 30
         run: |
           ps -o pid,rss,args -u "$(id -u)" | sort -k2 -n | tail -5

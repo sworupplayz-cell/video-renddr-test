@@ -10,7 +10,13 @@ fetch() {
     local dest=$1 repo=$2 blob=$3
     mkdir -p "$(dirname "$dest")"
     if [[ -f "$dest" && $(git hash-object "$dest") == "$blob" ]]; then return; fi
-    curl -fsS --retry 2 --max-time 90 -H 'Accept: application/vnd.github.raw+json' \
+    # unauthenticated api.github.com is rate limited per runner IP (403 after a few dozen jobs);
+    # the workflow passes a token, and a desktop that has `gh` can fall back to it
+    local auth=()
+    if [[ -n ${GITHUB_TOKEN:-} ]]; then auth=(-H "Authorization: Bearer $GITHUB_TOKEN")
+    elif command -v gh >/dev/null 2>&1 && [[ -z ${CI:-} ]]; then auth=(-H "Authorization: Bearer $(gh auth token)")
+    fi
+    curl -fsS --retry 3 --retry-delay 5 --max-time 90 "${auth[@]}" -H 'Accept: application/vnd.github.raw+json' \
         "https://api.github.com/repos/$repo/git/blobs/$blob" -o "$dest.part"
     if [[ $(git hash-object "$dest.part") != "$blob" ]]; then
         echo "Unexpected contents for $dest" >&2
