@@ -8,11 +8,23 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# CI logs are not always retrievable, so a failure also emits a workflow annotation with the
+# end of the output: `gh api .../check-runs/<id>/annotations` then shows what went wrong.
+LOG=$(mktemp)
+note() {  # note <message>
+    printf '%s\n' "$1" >&2
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+        echo "::error title=engine install::$(printf '%s' "$1" | tr '\n' ' ' | cut -c1-3000)"
+    fi
+}
+
 ok() {  # retry a command a few times with a growing pause
     local a
     for a in 1 2 3 4; do
-        "$@" && return 0
-        echo "attempt $a failed: $*" >&2
+        if "$@" 2>&1 | tee "$LOG"; then
+            return 0
+        fi
+        note "attempt $a failed: $* | $(tail -c 1500 "$LOG")"
         sleep $((a * 10))
     done
     return 1

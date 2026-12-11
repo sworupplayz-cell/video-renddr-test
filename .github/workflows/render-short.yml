@@ -154,7 +154,10 @@ jobs:
       - name: Install engine (Chromium + deps from the lockfile)
         working-directory: claude-3d-animated-shorts
         timeout-minutes: 30
-        run: bash scripts/install-ci.sh
+        run: |
+          ps -o pid,rss,args -u "$(id -u)" | sort -k2 -n | tail -5
+          df -h / /tmp
+          bash -x scripts/install-ci.sh 2>&1 | tail -60
       - name: Rebuild the plan (same inputs as the plan job)
         working-directory: claude-3d-animated-shorts
         run: python3 film/film.py plan plans/${{ needs.plan.outputs.slug }}.story.json
