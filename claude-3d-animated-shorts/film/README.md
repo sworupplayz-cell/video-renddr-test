@@ -45,3 +45,12 @@ the last line plus a breath.
 ranges, renders each on its own runner with Chromium + SwiftShader, then concatenates
 the chunks and muxes `reply-all-vo.m4a`. Voice clips and timings must be committed (or
 generated in a step) for CI to have them.
+
+Measured: 66 s at 360x640/12 fps = 792 frames. Six chunks of ~2 min each; the whole
+run (install + render + stitch) takes about 2.5 min wall-clock on GitHub, versus about
+9 min locally on 2 vCPUs. Chrome/npm are cached between runs, and the install step is
+retried twice (two of six runners failed it on network once).
+
+Current gap: line 7 (`vo-07.mp3`) is not recorded yet, so the last ~13 s of the
+rendered cut are silent. Add the clip, re-run `timeline.py`, re-render the affected
+chunks, and `build_audio.py` picks it up.
