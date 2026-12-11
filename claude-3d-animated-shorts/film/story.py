@@ -103,24 +103,11 @@ def clip_seconds(path):
 
 
 def load_lines(story):
-    """Narration timings from the engine timeline, else estimates from the text.
+    """Beat timings: a recorded clip is the truth; anything unrecorded is estimated from its text.
 
-    film/timing-en.json (tracked, written by timeline.py) holds the clip lengths, so a recorded
-    story re-times exactly; a story with no recording yet falls back to characters/second.
+    Clips are the only input (film/vo-NN.mp3, one per narrated beat, in story order), so a story
+    re-times itself whenever a recording lands, and two stories can never steal each other's pace.
     """
-    # film/timing-en.json is the tracked, recorded timing sheet (clip lengths from the TTS files).
-    # Estimates are never written back to it: they would silently become "the" timings.
-    timing = ROOT / 'film' / f'timing-{story.get("slug", "")}.json'
-    if not timing.exists():
-        timing = ROOT / 'film' / 'timing-en.json'
-    timed = []
-    if timing.exists():
-        try:
-            cand = json.loads(timing.read_text())
-        except json.JSONDecodeError:
-            cand = []
-        if cand and all(c.get('start') is not None and c.get('end') is not None for c in cand):
-            timed = cand
     out, cursor, n = [], 0.0, 0
     for shot in story['shots']:
         line = shot.get('line')
@@ -129,16 +116,13 @@ def load_lines(story):
         n += 1
         vo = ROOT / 'film' / f'vo-{n:02d}.mp3'
         clip = clip_seconds(vo) if vo.exists() else None
-        if clip:                          # exact: the recorded clip is the timing
+        if clip:                                  # exact: the clip the narration will use
             rec = {'text': line, 'start': round(cursor + LEAD, 3), 'end': round(cursor + LEAD + clip, 3), 'clip': clip}
-            cursor = rec['end']
-        elif n <= len(timed):
-            rec = {'text': line, 'start': timed[n - 1]['start'], 'end': timed[n - 1]['end'], 'clip': timed[n - 1].get('clip')}
-        else:
+        else:                                     # draft timing from the text
             d = estimate(line)
             rec = {'text': line, 'start': round(cursor + LEAD, 3), 'end': round(cursor + LEAD + d, 3), 'clip': None}
-            cursor = rec['end']
-        rec['vo'] = f'vo-{n:02d}.mp3'
+        rec['vo'] = vo.name
+        cursor = rec['end']
         out.append(rec)
     return out
 

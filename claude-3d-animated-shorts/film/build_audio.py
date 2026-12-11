@@ -18,8 +18,11 @@ def run(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--mux', help='silent picture MP4 to pair with the voice')
     ap.add_argument('--out', default=str(HERE / 'reply-all.mp4'))
+    ap.add_argument('--lines', default=None, help='timing sheet (default engine/film/lines-en.json)')
+    ap.add_argument('--bed', default=None, help='output narration track (default film/reply-all-vo.m4a)')
     a = ap.parse_args(argv)
-    lines = json.loads((HERE.parent / 'engine' / 'film' / 'lines-en.json').read_text())
+    sheet = Path(a.lines) if a.lines else (HERE.parent / 'engine' / 'film' / 'lines-en.json')
+    lines = json.loads(sheet.read_text())
     total = lines[-1]['end'] + 0.4
     missing = [ln['vo'] for ln in lines if not (HERE / ln['vo']).exists()]
     if missing:
@@ -39,7 +42,7 @@ def run(argv=None):
     flt = ';'.join(parts) + ';' + ''.join(labels) + f'amix=inputs={len(lines)}:normalize=0:duration=longest,alimiter=limit=0.95,apad=whole_dur={total:.2f}[out]'
     tmp = HERE / 'reply-all-vo.wav'
     subprocess.run(cmd + ['-filter_complex', flt, '-map', '[out]', '-t', f'{total:.2f}', '-ar', '48000', str(tmp)], check=True)
-    vo = HERE / 'reply-all-vo.m4a'
+    vo = Path(a.bed) if a.bed else HERE / 'reply-all-vo.m4a'
     subprocess.run([FF, '-y', '-v', 'error', '-i', str(tmp), '-c:a', 'aac', '-b:a', '160k', str(vo)], check=True)
     print(f'voice bed {total:.2f}s -> {vo.name}')
 

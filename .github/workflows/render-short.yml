@@ -216,7 +216,7 @@ jobs:
         env:
           SLUG: ${{ needs.plan.outputs.slug }}
         run: |
-          python3 film/film.py mux ../out/picture.mp4 --out "../out/$SLUG-${{ github.run_number }}.mp4" || {
+          python3 film/film.py audio --slug "$SLUG" && python3 film/film.py mux ../out/picture.mp4 --out "../out/$SLUG-${{ github.run_number }}.mp4" || {
             echo "no narration recorded yet — delivering the silent picture plus a note"; \
             cp ../out/picture.mp4 "../out/$SLUG-${{ github.run_number }}.mp4"; \
             echo "Audio: not recorded yet (film/vo-*.mp3). The picture is timed for it." > AUDIO-MISSING.txt; }

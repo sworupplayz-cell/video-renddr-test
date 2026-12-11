@@ -66,16 +66,30 @@ def cmd_plan(src):
     return 0
 
 
-def cmd_audio():
+def cmd_audio(slug=None):
     sys.path.insert(0, str(HERE))
     import build_audio                 # noqa: E402
-    return build_audio.main([])
+    if not slug:
+        plan = next(iter(sorted((ENGINE / 'plans').glob('*.plan.json'))), None)
+        slug = plan.name[:-len('.plan.json')] if plan is not None and '--slug' not in sys.argv else slug
+    sheet = ENGINE / 'film' / f'lines-{slug}.json'
+    if not sheet.exists():
+        sys.exit(f'no plan for {slug}: run `film.py plan plans/{slug}.story.json` first')
+    return build_audio.main(['--lines', str(sheet), '--bed', str(HERE / f'{slug}-vo.m4a')])
+
+
+def slug_of(path):
+    """out is <slug>-<run>.mp4, so the timing sheet of that story can be found next to it."""
+    import re
+    m = re.match(r'([a-z0-9-]+?)-\d+$', Path(path).stem)
+    return m.group(1) if m else Path(path).stem
 
 
 def cmd_mux(picture, out):
     sys.path.insert(0, str(HERE))
     import build_audio                 # noqa: E402
-    return build_audio.main(['--mux', str(picture), '--out', str(out)])
+    return build_audio.main(['--mux', str(picture), '--out', str(out),
+                             '--lines', str(ENGINE / 'film' / f'lines-{slug_of(out)}.json')])
 
 
 def main(argv):
@@ -84,6 +98,7 @@ def main(argv):
     p = sub.add_parser('plan', help='story -> timing + engine plan')
     p.add_argument('story')
     a = sub.add_parser('audio', help='recorded clips -> narration bed')
+    a.add_argument('--slug', default=None, help='which story (default: the only plan)')
     m = sub.add_parser('mux', help='picture + narration -> finished MP4')
     m.add_argument('picture')
     m.add_argument('--out', default=None)
@@ -91,7 +106,7 @@ def main(argv):
     if ns.cmd == 'plan':
         return cmd_plan(ns.story)
     if ns.cmd == 'audio':
-        return cmd_audio()
+        return cmd_audio(ns.slug)
     if ns.cmd == 'mux':
         out = ns.out or str(ROOT / 'demos' / Path(ns.picture).stem.replace('picture', 'short') + '.mp4')
         return cmd_mux(ns.picture, out)

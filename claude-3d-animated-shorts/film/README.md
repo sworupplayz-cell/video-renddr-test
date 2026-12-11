@@ -54,3 +54,13 @@ retried twice (two of six runners failed it on network once).
 Current gap: line 7 (`vo-07.mp3`) is not recorded yet, so the last ~13 s of the
 rendered cut are silent. Add the clip, re-run `timeline.py`, re-render the affected
 chunks, and `build_audio.py` picks it up.
+
+## Any topic: stories
+
+This film is now one *story* among others — see `../plans/README.md`. The workflow
+`.github/workflows/render-short.yml` compiles `plans/<slug>.story.json` into a director plan and
+renders it in 1080p30 chunks on GitHub Actions, then stitches and muxes it. `timeline.py` and the
+`film/*.json` sheets below still serve the hand-authored `?film=1` cut of this one film.
+
+Measured on 4-vCPU GitHub runners: ~5.7 s per 1080p30 frame, so a 56 s film (1679 frames) is 12
+chunks of 140 frames, each ~13 min, ~11 min wall clock for the whole run.

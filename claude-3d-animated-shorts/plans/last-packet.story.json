@@ -73,7 +73,7 @@
       "mood": "calm",
       "camera": {"type": "crane", "from": [1.4, 1.6, -17.0], "to": [3.6, 3.4, -14.6], "fov": 46, "fovTo": 58,
                  "target": [0.0, 1.25, -23.0]},
-      "cards": [{"text": "IT JUST WORKS", "at": 1.4, "for": 3.2, "y": 250, "sz": 104, "color": "#9ee7c3"}]
+      "cards": [{"text": "IT JUST WORKS", "at": 1.4, "for": 6.0, "y": 250, "sz": 104, "color": "#9ee7c3"}]
     }
   ]
 }
