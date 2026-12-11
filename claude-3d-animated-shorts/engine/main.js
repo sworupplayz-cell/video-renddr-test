@@ -732,7 +732,7 @@ if (Q.has('viewer')) { if (Q.has('skit') || Q.has('film')) window.ready = false;
     post.bokeh.enabled = false; U.uTime.value = t; ctl.update(); post.render(); requestAnimationFrame(loop); };
   if (Q.has('film')) {
     ui.style.display = 'none';
-    await (await import('./replyall.js')).setupReplyAll({ THREE, Q, SR, scene, post, camera, renderer, U, WW, HH, look, resetScene, setLook, dof, sun, hemi, W, place, idle, face, arm, Lw, dirW, V, clamp, eio, lerp, headC, SUNDIR, FY, O: OFF_O, OUTF, chief, ti, thua, ex });
+    await (await import('./replyall.js')).setupReplyAll({ THREE, Q, SR, scene, post, camera, renderer, U, WW, HH, look, resetScene, setLook, dof, sun, hemi, W, place, base, idle, face, arm, Lw, dirW, V, clamp, eio, lerp, headC, SUNDIR, FY, O: OFF_O, OUTF, chief, ti, thua, ex });
   } else if (!Q.has('skit')) {
     loop();
     // Show the locally rendered example only if it exists; rendering itself is a CLI task.

@@ -36,7 +36,7 @@ def main():
         ms = round(ln['start'] * 1000)
         parts.append(f'[{i}:a]aresample=48000,adelay={ms}|{ms}[a{i}]')
         labels.append(f'[a{i}]')
-    flt = ';'.join(parts) + ';' + ''.join(labels) + f'amix=inputs={len(lines)}:normalize=0:duration=longest,alimiter=limit=0.95[out]'
+    flt = ';'.join(parts) + ';' + ''.join(labels) + f'amix=inputs={len(lines)}:normalize=0:duration=longest,alimiter=limit=0.95,apad=whole_dur={total:.2f}[out]'
     tmp = HERE / 'reply-all-vo.wav'
     subprocess.run(cmd + ['-filter_complex', flt, '-map', '[out]', '-t', f'{total:.2f}', '-ar', '48000', str(tmp)], check=True)
     vo = HERE / 'reply-all-vo.m4a'

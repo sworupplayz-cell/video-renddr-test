@@ -10,7 +10,7 @@
 // frame(t) is a pure function of t, so chunks render in any order:
 //   &film=1&dur=2&t0=30  →  seconds 30–32 of the same timeline.
 export async function setupReplyAll(C) {
-  const { THREE, Q, SR, scene, post, camera, renderer, U, WW, HH, look, resetScene, setLook, dof, sun, hemi, W, place, idle, face, arm, Lw, dirW, V, clamp, eio, lerp, headC, SUNDIR, FY, O, OUTF, chief, ti, thua, ex } = C;
+  const { THREE, Q, SR, scene, post, camera, renderer, U, WW, HH, look, resetScene, setLook, dof, sun, hemi, W, place, base, idle, face, arm, Lw, dirW, V, clamp, eio, lerp, headC, SUNDIR, FY, O, OUTF, chief, ti, thua, ex } = C;
 
   // ---------- timing: film/timeline.py writes engine/film/lines-en.json (one beat per line) ----------
   const LINES = await (async () => {
@@ -27,9 +27,14 @@ export async function setupReplyAll(C) {
   const u = (t, a, b) => clamp((t - a) / (b - a));
 
   // ---------- set + cast ----------
-  const ZD = -22.9, CHZ = ZD - 0.55, DESKS = [-6.2, -2.1, 2.1, 6.2], ME = 0;
+  const ZD = -22.9, CHZ = ZD - 0.55, DESKS = [-6.2, -2.1, 2.1, 6.2], ME = 2;   // Ramesh's desk = the skit's anchor
+  const RX = DESKS[ME], BX = RX + 1.75;              // Ramesh's desk, and where the boss stands beside him
   const VEST = OUTF[1];                          // Ramesh: dark vest, red tie, yellow hanky
-  const CREW = [[thua, 1], [ti, 2], [chief, 3]];
+  const CREW = [[thua, 0], [ti, 1], [chief, 3]];
+  // The boss: same rig as everyone (faces and ink work), taller and in a dark suit.
+  const BOSS = SR.build({ ...base, jacket: '#232733', jacket2: '#151823', pattern: ['vest', '#1b1e28'], details: ['tie', 'vestBtn', 'hanky'], tieCol: '#e0b23a', hankyCol: '#f4f0e6' });
+  BOSS.root.scale.setScalar(0.88); BOSS.phase = 5.1; BOSS.root.rotation.order = 'YXZ'; face(BOSS, 'serious'); scene.add(BOSS.root);
+  const bossAt = (t, x, z, ry, mood = 'serious') => { place(BOSS, x, z, ry, FY); idle(BOSS, t * 0.9); face(BOSS, mood); SR.updateLimbs(BOSS); };
 
   // ---------- Xbot (bundled Mixamo rig) = the boss ----------
   // The model has no clothing (joints + body material only), so it is given a flat
@@ -142,7 +147,7 @@ export async function setupReplyAll(C) {
   const frame = (t) => {
     setLook('day'); resetScene();
     OUTF.forEach(c => (c.root.visible = false)); ex.forEach(c => (c.root.visible = false));
-    X.root.visible = false; deskScreens.forEach(s => (s.visible = false)); bigScreen.visible = false;
+    X.root.visible = false; BOSS.root.visible = false; deskScreens.forEach(s => (s.visible = false)); bigScreen.visible = false;
     const b = beatOf(t);
 
     const deskPose = (c, i, mood = 'calm', amp = 1) => {
@@ -180,41 +185,54 @@ export async function setupReplyAll(C) {
     } else if (b === 3) {                                // 4 — the boss, accounts, the floor
       const seg = u(t, B[3], B[4]);
       if (seg < 0.34) {
-        X.root.visible = true;
-        const h = X.at(t, DESKS[3] + 0.15, CHZ, -0.5, t < B[3] + 1.2 ? 'idle' : 'headShake');
-        look(V(DESKS[3] + 1.9, 1.5, CHZ + 2.0), h.clone().add(V(0, -0.05, 0)), 40);
-        dof(camera.position.distanceTo(h), 0.012);
+        bossAt(t, BX, CHZ - 0.15, -0.55, t < B[3] + 1.2 ? 'serious' : 'smug');
+        const h = headC(BOSS);
+        look(V(BX + 1.45, 1.66, CHZ + 2.9), h.clone().add(V(0, -0.03, 0)), 44);
+        dof(camera.position.distanceTo(h), 0.016);
       } else if (seg < 0.68) {
-        place(VEST, DESKS[ME] - 0.15, CHZ + 0.15, 0.45, FY); idle(VEST, t); face(VEST, 'grin');
+        place(VEST, RX - 0.1, CHZ + 0.15, 0.35, FY); idle(VEST, t); face(VEST, 'grin');
         arm(VEST, 'Right', Lw(VEST, 0.05, 1.5 + 0.04 * Math.sin(t * 30), 0.4), dirW(VEST, -0.6, 0, 0.4));
-        look(V(DESKS[ME] - 2.3, 1.6, CHZ + 2.7), headC(VEST), 40);
+        look(V(RX + 1.5, 1.6, CHZ + 2.4), headC(VEST), 40);
         dof(camera.position.distanceTo(headC(VEST)), 0.014);
       } else {
         deskScreens.forEach(s => (s.visible = true));
+        X.root.visible = true; X.at(t, DESKS[3], CHZ - 0.15, Math.PI, 'idle');   // cameo: the boss's deputy, far end
         drawMail('Re: Meeting at 9 AM', 'To: Everyone (300 people)', '212', false);
         const k = u(t, B[3] + 3.6, B[4]);
-        look(V(0.2, lerp(2.5, 3.5, k), ZD + lerp(7.2, 9.2, k)), V(0, 1.2, ZD - 0.2), 52);
-        dof(camera.position.distanceTo(V(0, 1.2, ZD - 0.2)), 0.008);
+        look(V(RX + 1.0, lerp(2.6, 3.4, k), ZD + lerp(7.4, 9.4, k)), V(RX + 1.2, 1.2, ZD - 0.2), 54);
+        dof(camera.position.distanceTo(V(RX + 1.2, 1.2, ZD - 0.2)), 0.008);
       }
     } else if (b === 4) {                                // 5 — the flood, the server dies
       const flood = u(t, B[4], B[4] + 4.2), dead = u(t, B[4] + 4.4, B[5]);
       const n = Math.round(lerp(212, 9137, eio(flood)));
       drawMail('Re: Re: Re: Meeting at 9', 'To: Everyone (300 people)', n.toLocaleString('en-US'), false, dead);
       bigScreen.visible = true;
-      const k = u(t, B[4], B[5]);
-      look(V(-3.2 + 6.2 * k, 1.8, ZD + 3.4 - 1.2 * k), V(lerp(-1.8, 2.2, k), 1.25, ZD - 0.2), 40);
-      dof(camera.position.distanceTo(bigScreen.position), 0.01);
+      if (dead < 0.5) {
+        const k = eio(u(t, B[4], B[4] + 4.4));
+        look(V(RX + 0.85 - 0.15 * k, 1.5 + 0.2 * k, ZD + 2.6 - 0.9 * k), V(RX - 0.1, 1.3, ZD - 0.15), lerp(46, 40, k));
+        dof(camera.position.distanceTo(bigScreen.position), 0.012);
+      } else {                                       // the floor watching the server die
+        place(VEST, RX, CHZ, -0.1, FY); idle(VEST, t); face(VEST, 'pale');
+        const h = headC(VEST);
+        look(V(RX + 0.85, 1.55, CHZ + 1.45), h.clone().add(V(0, -0.05, 0)), 38);
+        dof(camera.position.distanceTo(h), 0.02);
+      }
     } else if (b === 5) {                                // 6 — the explainer
-      const k = eio(u(t, B[5], B[5] + 12));
-      look(V(lerp(-2.2, 1.8, k), 2.1, ZD + lerp(6.4, 4.7, k)), V(0, 1.25, ZD - 0.4), 46);
-      dof(camera.position.distanceTo(V(0, 1.25, ZD - 0.4)), 0.008);
-    } else {                                             // 7 — switch off, Monday again
+      const k = eio(u(t, B[5], B[5] + 13));
+      look(V(RX - 0.5 + 1.1 * k, 1.78, CHZ + lerp(3.6, 2.7, k)), V(RX + 0.35, 1.32, CHZ - 0.05), 40);
+      dof(camera.position.distanceTo(V(RX + 0.35, 1.32, CHZ)), 0.012);
+    } else {                                             // 7 — switch off, then Monday again
       const k = u(t, B[6], B[6] + 3.2);
-      place(VEST, DESKS[ME], CHZ, -0.4, FY); idle(VEST, t * 0.8); face(VEST, t < B[6] + 4.4 ? 'calm' : 'smug');
-      X.root.visible = t > B[6] + 0.4;
-      if (X.root.visible) X.at(t, DESKS[3] + 0.2, CHZ - 0.1, -0.4, 'agree');
-      look(V(-1.1 + 1.3 * k, 1.7, ZD + 5.5 - 1.3 * k), V(1.2, 1.3, ZD - 0.2), 46);
-      dof(camera.position.distanceTo(V(1.0, 1.3, ZD - 0.2)), 0.01);
+      place(VEST, RX, CHZ, -0.35, FY); idle(VEST, t * 0.8);
+      face(VEST, t < B[6] + 4.4 ? 'calm' : 'smug');
+      if (t < B[6] + 4.6) {                              // close on Ramesh, unimpressed
+        look(V(RX + 0.75 + 0.3 * k, 1.62, CHZ + lerp(3.2, 2.7, k)), V(RX + 0.75, 1.3, CHZ), 44);
+        dof(camera.position.distanceTo(V(RX + 0.75, 1.3, CHZ)), 0.014);
+      } else {                                           // pull out: the whole floor, the boss included
+        bossAt(t, BX, CHZ - 0.15, -0.95, 'calm');
+        look(V(RX + 0.4, 3.2, ZD + 8.6), V(RX + 0.4, 1.2, ZD - 0.4), 54);
+        dof(camera.position.distanceTo(V(RX + 0.4, 1.2, ZD - 0.4)), 0.008);
+      }
     }
 
     // grade + light
@@ -224,6 +242,7 @@ export async function setupReplyAll(C) {
     sun.target.position.copy(f); sun.position.copy(f).addScaledVector(SUNDIR, 60);
     const sc = sun.shadow.camera; sc.left = sc.bottom = -11; sc.right = sc.top = 11; sc.near = 1; sc.far = 140; sc.updateProjectionMatrix();
     U.uTime.value = t; post.render();
+    if (Q.has('dbg')) console.log('DBG t=' + t.toFixed(2) + ' cam=' + camera.position.toArray().map(n => n.toFixed(2)) + ' head=' + headC(VEST).toArray().map(n => n.toFixed(2)) + ' boss=' + (BOSS.root.visible ? headC(BOSS).toArray().map(n => n.toFixed(2)) : 'hidden'));
 
     og.clearRect(0, 0, WW, HH);
     og.drawImage(renderer.domElement, 0, 0, WW, HH);
