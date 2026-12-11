@@ -1,6 +1,6 @@
 [
  {
-  "vo": "vo-01.mp3",
+  "vo": "vo/reply-all/vo-01.mp3",
   "text": "This office has one rule nobody wrote down. Every meeting invite goes out at nine in the morning, and every single person on the list replies all.",
   "start": 0.35,
   "end": 9.3,
@@ -8,7 +8,7 @@
   "shot": 1
  },
  {
-  "vo": "vo-02.mp3",
+  "vo": "vo/reply-all/vo-02.mp3",
   "text": "Three hundred people. Two hundred and ninety-eight of them have absolutely nothing to say.",
   "start": 9.65,
   "end": 14.76,
@@ -16,7 +16,7 @@
   "shot": 2
  },
  {
-  "vo": "vo-03.mp3",
+  "vo": "vo/reply-all/vo-03.mp3",
   "text": "Ramesh started it six years ago with one message about a broken printer. The printer is still broken. Nobody has ever replied only to him.",
   "start": 15.11,
   "end": 23.42,
@@ -24,7 +24,7 @@
   "shot": 3
  },
  {
-  "vo": "vo-04.mp3",
+  "vo": "vo/reply-all/vo-04.mp3",
   "text": "Today the boss tried it. Then the building manager. Then someone in accounts, who replied all to a reply all.",
   "start": 23.77,
   "end": 30.165,
@@ -32,7 +32,7 @@
   "shot": 4
  },
  {
-  "vo": "vo-05.mp3",
+  "vo": "vo/reply-all/vo-05.mp3",
   "text": "By lunch there were nine thousand emails. At four minutes past one, the server quietly gave up.",
   "start": 30.515,
   "end": 36.585,
@@ -40,7 +40,7 @@
   "shot": 5
  },
  {
-  "vo": "vo-06.mp3",
+  "vo": "vo/reply-all/vo-06.mp3",
   "text": "Here is what people forget. Email is not a group chat. Every reply carries every address in the thread, so three hundred people times three hundred replies is ninety thousand deliveries, all of them unwanted. It is a photocopier that mails everybody a copy.",
   "start": 0.35,
   "end": 20.187,
@@ -48,7 +48,7 @@
   "shot": 6
  },
  {
-  "vo": "vo-07.mp3",
+  "vo": "vo/reply-all/vo-07.mp3",
   "text": "IT fixed it with a single switch. Reply all is now off by default. Ramesh has not spoken since. Which is fine, because tomorrow is Monday, and the meeting is at nine.",
   "start": 20.537,
   "end": 33.633,

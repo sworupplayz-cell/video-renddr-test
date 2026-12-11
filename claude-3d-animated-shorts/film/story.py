@@ -114,14 +114,14 @@ def load_lines(story):
         if not line:
             continue
         n += 1
-        vo = ROOT / 'film' / f'vo-{n:02d}.mp3'
+        vo = ROOT / 'film' / 'vo' / story['slug'] / f'vo-{n:02d}.mp3'
         clip = clip_seconds(vo) if vo.exists() else None
         if clip:                                  # exact: the clip the narration will use
             rec = {'text': line, 'start': round(cursor + LEAD, 3), 'end': round(cursor + LEAD + clip, 3), 'clip': clip}
         else:                                     # draft timing from the text
             d = estimate(line)
             rec = {'text': line, 'start': round(cursor + LEAD, 3), 'end': round(cursor + LEAD + d, 3), 'clip': None}
-        rec['vo'] = vo.name
+        rec['vo'] = f"vo/{story['slug']}/{vo.name}"   # relative to film/, which is what build_audio reads
         cursor = rec['end']
         out.append(rec)
     return out

@@ -9,7 +9,7 @@ engine/film/*.ttf
 engine/film/*.otf
 *.mp3
 *.wav
-!film/vo-*.mp3
+!film/vo/*/*.mp3
 .DS_Store
 engine/assets/props/polyhaven/
 

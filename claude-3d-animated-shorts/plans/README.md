@@ -8,7 +8,7 @@ derived from it.
 plans/<slug>.story.json     the topic: sets, cast, beats, narration
 film/story.py               story -> director plan (camera grammar, staging, timings)
 film/film.py                one entry point: plan | audio | mux
-film/vo-NN.mp3              narration clips, one per beat (Arena TTS, or any TTS)
+film/vo/<slug>/vo-NN.mp3    narration clips, one per beat (Arena TTS, or any TTS)
 engine/director.js          runs a plan: sets, cast, cameras, cards, word captions
 engine/sets.js              sets from a palette + furnishing nouns (bundled CC0 kits)
 .github/workflows/render-short.yml   plan -> chunk matrix -> render -> stitch + mux + release
@@ -90,15 +90,17 @@ adults in a 4.2 m room.
 
 ## Audio
 
-`film/timing-en.json` (tracked) maps each beat to its clip. Record the lines as
-`film/vo-01.mp3 … vo-NN.mp3`, one per narrated beat, in order, then:
+Record the lines into `film/vo/<slug>/vo-01.mp3 … vo-NN.mp3`, one per narrated beat, in story
+order (that folder is git-ignored for other MP3s, tracked here). The clips are the timing: every
+plan run measures them, so a recorded beat is exact and an unrecorded one is estimated from its
+text. Then:
 
 ```bash
 python3 film/film.py plan plans/<slug>.story.json   # re-times the plan from the real clip lengths
-python3 film/film.py audio                          # mixes the bed -> film/reply-all-vo.m4a
+python3 film/film.py audio --slug <slug>            # mixes the bed -> film/<slug>-vo.m4a
 ```
 
-`film.py mux picture.mp4` pairs the rendered picture with that bed. CI does all three; a story
+`film.py mux picture.mp4` pairs the rendered picture with that story's bed. CI does all three; a story
 without clips still renders (timings estimated from the text) and the run reports
 "Audio recorded: no".
 

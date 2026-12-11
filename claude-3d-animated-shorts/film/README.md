@@ -10,7 +10,7 @@ film/
   timing-en.json     per line: the voice clip, the text, and the shot it belongs to
   timeline.py        clips -> word timings + line timings (engine/film/words-en.json, lines-en.json, git-ignored)
   build_audio.py     clips -> one mixed narration bed (reply-all-vo.m4a) and optional mux
-  vo-01…07.mp3       narration clips (generated; git-ignored)
+  vo/reply-all/vo-01…06.mp3  narration clips (line 7 still to record)
 ```
 
 ## Change the film
