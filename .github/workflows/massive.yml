@@ -193,7 +193,7 @@ jobs:
       - name: Verify 1080p30, AAC stereo, duration, and full-file decode
         run: |
           set -euo pipefail
-          ffprobe -v error -show_entries format=duration,size,bit_rate:stream=codec_name,width,height,r_frame_rate,sample_rate,channels -of json exports/THE_WORLDS_LARGEST_CHESS_SETUPS.mp4 | tee exports/technical-check.json
+          ffprobe -v error -show_entries format=duration,size,bit_rate:stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels -of json exports/THE_WORLDS_LARGEST_CHESS_SETUPS.mp4 | tee exports/technical-check.json
           python3 - <<'PY'
           import json
           from pathlib import Path
