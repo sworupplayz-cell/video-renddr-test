@@ -62,6 +62,8 @@ slug to re-render a single story — or to change `chunk_frames`, width, height 
 | speaking | the focus actor's mouth flaps while its line is audible |
 | captions | burned word by word from the same timing that places the lines |
 | set safety | cameras are kept inside the room they shoot, so no shot frames a wall's back side |
+| group shots | if the story's blocking is wider than a portrait frame can hold, the group is re-blocked as an arc round the focus and turns toward the lens; `"blocking": "keep"` opts out |
+| wide / orbit | the preset frames the shot's own cast (backing off, or widening the lens when a wall is in the way), and an orbit picks the side that keeps two actors' heads apart |
 
 Presets: `intro close orbit reaction wide tracking crane still static push`. Any of them takes
 `fov`, `from`, `to`, `offset`, `target`, `dof`, `punch`.
@@ -84,7 +86,8 @@ onto a desk). Primitive scenery for outdoors: `tree rock bush postbox pole`.
 
 ### Cast looks
 
-`hoodie vest boss polo orange yellow leader teal plain` (or pass a full look object:
+`hoodie vest boss polo orange yellow leader teal plain red green navy plum tan`
+(or pass a full look object:
 `jacket`, `jacket2`, `pattern`, `details`, `hat`, …). Stick-figure rig, `scale` 0.78–0.9 for
 adults in a 4.2 m room.
 
@@ -118,7 +121,11 @@ runner, ~9 s here; a 56 s film is ~1700 frames ≈ 12 chunks.
 
 ## The two stories in the repo
 
-- `plans/reply-all.story.json` — the office film (7 beats, recorded narration, 54 s).
-- `plans/last-packet.story.json` — a different topic with a different cast and two new sets
-  (a small flat at night, a field at the edge of town); proves nothing is office-specific.
-  It has no recordings yet, so it renders silent with estimated timings.
+- `plans/reply-all.story.json` — the office film, 7 beats, all voiced: 68.17 s, 15 chunks
+  (`reply-all 14`, run 48951265543, 90 MB release asset).
+- `plans/last-packet.story.json` — a different topic, a different cast and two new sets (a small
+  flat at night, a field at the edge of town), also fully voiced: 34.97 s, 9 chunks
+  (`last-packet 15`, run 48951336043, 53 MB release asset).
+
+Both came out of the same pipeline with no engine changes between them: only the story JSON and
+the clips differ.

@@ -61,6 +61,7 @@ This film is now one *story* among others — see `../plans/README.md`. The work
 renders it in 1080p30 chunks on GitHub Actions, then stitches and muxes it. `timeline.py` and the
 `?film=1` cut below are the earlier hand-authored version of the same film, kept for reference.
 
-Delivered by CI (`reply-all 13`, run 48934146870): 68.17 s, 1080x1920, 30 fps, all seven lines
-voiced, 15 chunks of 137 frames, ~10 min wall clock, 92 MB release asset + 184 MB artifact.
+Delivered by CI (`reply-all 14`, run 48951265543): 68.17 s, 1080x1920, 30 fps, all seven lines
+voiced, 15 chunks of 137 frames, ~10 min wall clock, 90 MB release asset + 184 MB artifact.
+The second story (`last-packet 15`, run 48951336043) is 34.97 s, 9 chunks, 53 MB — same pipeline.
 Measured cost: ~4.5 s per 1080p30 frame per 4-vCPU runner (chunks are sized from that).
