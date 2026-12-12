@@ -48,7 +48,8 @@ jobs:
           VIDEO: ${{ inputs.video }}
         run: |
           TOTAL_CHUNKS=8
-          TOTAL_FRAMES=$(npx remotion compositions --json | python3 -c "import sys,json; d=json.load(sys.stdin); c=[x for x in d if x['id']=='${{ inputs.composition }}'] or [{'durationInFrames':1588}]; print(c[0]['durationInFrames'])")
+          TOTAL_FRAMES=$(npx remotion compositions --quiet | awk -v comp="${{ inputs.composition }}" '$1 == comp {print $NF; exit}')
+          if [ -z "$TOTAL_FRAMES" ]; then TOTAL_FRAMES=1588; fi
           CHUNK_SIZE=$(( (TOTAL_FRAMES + TOTAL_CHUNKS - 1) / TOTAL_CHUNKS ))
           START=$(( ${{ matrix.chunk }} * CHUNK_SIZE ))
           END=$(( START + CHUNK_SIZE - 1 ))
