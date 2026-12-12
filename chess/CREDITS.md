@@ -14,3 +14,5 @@ Additional photography (Wikimedia Commons; framing, grading and pan/zoom edits t
 References: [Medicine Hat News](https://medicinehatnews.com/sunny-escapes/2026/05/18/icymi-big-pieces-big-fun-discover-medicine-hats-giant-outdoor-chess-game/), [Chessdom: construction](https://www.chessdom.com/100-square-meter-chess-board-arrived-in-stavanger/), [opening](https://www.chessdom.com/the-largest-chess-board-in-the-world-set-in-norway/).
 - King, person and motorcycle silhouettes: Font Awesome Free by Fonticons, Inc. (https://fontawesome.com), rasterized and recoloured, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Revision 2: new voice at 1.1× original take speed (pitch preserved); separately retimed subtitles and dynamic music reduction during narration.
+
+Revision 3: graded and reframed sources, timed graphic accents and original scoring. End screen starts at 04:01.133 and runs for 18 seconds; assign the suggested video and subscribe targets in YouTube Studio. The wheel illustration is schematic. The board puzzle is White to move, Qg7#.

@@ -5,7 +5,8 @@ import cv2 as cv,numpy as np,imageio_ffmpeg
 from PIL import Image,ImageDraw,ImageFont
 cv.setNumThreads(2)
 ff=[imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y']
-parts=json.load(open('cuts.json'))
+from timeline import parts,accents,caption_end,cards,reminder
+from PIL import ImageFilter
 W,H=1920,1080
 cream='#fff8e7'; gold='#ffcb48'; ink='#112329'; teal='#286455'
 @lru_cache(None)
@@ -31,10 +32,12 @@ class Reel:
  def frame(self,i):
   while self.pos<round(i*self.speed*self.rate/30):
    ok,a=self.cap.read();self.pos+=1
-   if ok and (not hasattr(self,"a") or a[::24,::24].mean()>3):self.a=a
+   if ok and (not hasattr(self,"a") or a[::24,::24].mean()>3):
+    if a.shape[1]<1000:a=cv.addWeighted(a,1.32,cv.GaussianBlur(a,(5,5),1),-.32,0)
+    self.a=a
   return self.a
 
-def board(x,y,r,move=None):
+def board(x,y,r,move=None,pawn=0):
  q=r/8
  for i in range(8):
   for j in range(8):
@@ -42,6 +45,7 @@ def board(x,y,r,move=None):
    d.rectangle((X,Y,X+q,Y+q),cream if (i+j)%2==0 else '#4f8875')
  if move is not None:
   for i,j,k in [(4,7,'♔'),(4,0,'♚'),(3,6,'♕'),(6,2,'♞'),(1,5,'♙'),(6,6,'♙'),(5,1,'♟')]:
+   if k=='♙':j-=pawn
    if k=='♕':i+=2*move;j-=2*move
    txt(x+(i+.5)*q,y+(j+.46)*q,k,int(q*.89),ink,2)
 
@@ -52,28 +56,28 @@ def measure(x,y,r,label):
  txt(x+r/2,y-107,label,93,gold)
 
 def tag(label,kicker=''):
- size=125 if len(label)<13 else 87; x=104-int(48*(1-e));y=748
+ size=125 if len(label)<13 else 87; x=104-int(48*(1-e));y=687
  if kicker:txt(x,y-106,kicker,32,gold,1,'lm',2)
- txt(x,y,label,size,cream,0,'lm',4);line([(x,844),(x+int(238*e),844)],gold,10)
+ txt(x,y,label,size,cream,0,'lm',4);line([(x,777),(x+int(238*e),777)],gold,10)
 
 def draw(k,label,p):
  if label:tag(label.replace('_',' '),{'870_LB':'TOTAL WEIGHT','220_KG':'THE KING','MEDICINE_HAT':'ALBERTA  /  CANADA','MEGACHESS':'BJERGSTED PARK','STAVANGER':'NORWAY','27_MAY_2009':'RECORD DATE','19_FT_4_IN':'EACH SIDE','47_INCHES':'KING HEIGHT','4_JUNE_2022':'NORWAY CHESS'}.get(label,''))
  if k in ['wood','air','tyres']:
   txt(1850,60,{'wood':'Aaaatu   /   CC BY-SA 4.0','air':'Godztian & Aqwis   /   CC BY-SA 3.0','tyres':'Spielvogel   /   CC0'}[k],23,cream,1,'rm',2)
-  if k=='air':tag('STAVANGER','NORWAY    /    JUNE 2022')
+  if k=='air':tag('BJERGSTED PARK','STAVANGER    /    JUNE 2022')
   if k=='tyres' and not label:tag(f'{round(800*ease(t/.65))} TYRES','RECYCLED RUBBER')
  if k=='split':
   line([(960,0),(960,H)],cream,6)
   for a,name,num in [(480,'MEDICINE HAT','5.89 m'),(1440,'STAVANGER','11.5 m')]:
-   txt(a,681,name,43,cream,1,stroke=3);txt(a,782+40*(1-e),num,143,gold,stroke=4)
+   txt(a,618,name,43,cream,1,stroke=3);txt(a,716+40*(1-e),num,143,gold,stroke=4)
  if k in ('height','small','child','bike'):
   for j in range(10):line([(100,830-j*72),(1820,830-j*72)],'#284049',2)
   h=476 if k in ('small','child') else 720
   icon('chess-king',590,830,h,gold);icon('person' if k!='bike' else 'motorcycle',1380,830,400 if k=='child' else 720 if k!='bike' else 375,cream)
   b=830-h*ease(t/.65);line([(182,830),(182,b)],gold,5)
   for y in [830,b]:line([(164,y),(200,y)],gold,5)
-  txt(590,881,{'height':'1.80 m','bike':'220 kg'}.get(k,'119 cm'),65,gold)
-  txt(1380,881,{'bike':'LARGE MOTORCYCLE','child':'1 m CHILD'}.get(k,'1.80 m ADULT'),56)
+  if t>.25:txt(590,881,{'height':'1.80 m','bike':'220 kg'}.get(k,'119 cm'),65,gold)
+  if t>.4:txt(1380,881,{'bike':'LARGE MOTORCYCLE','child':'1 m CHILD'}.get(k,'1.80 m ADULT'),56)
   if h==476:txt(590,239,'MEDICINE HAT',67)
   if k=='bike':txt(960,549,'≈',130,gold,2)
  if k in ['board','large']:
@@ -91,15 +95,92 @@ def draw(k,label,p):
    if u and p<.69:continue
    x,y=pt(u);x=max(229,min(1690,x));txt(x,y+78,city,65,cream,stroke=3);txt(x,y+146,country,33,gold,1,stroke=2)
   txt(960,702,'N O R T H   A T L A N T I C',25,'#9bb9be',1)
- if k in ('history','duel','title','award','subscribe','end'):
-  top,big,bot={'history':('WORLD CHESS CHAMPIONSHIP','1972','REYKJAVÍK  /  ICELAND'),'duel':('WORLD CHESS CHAMPIONSHIP','FISCHER  vs  SPASSKY','1972'),'title':("THE WORLD’S LARGEST",'CHESS SETUPS','ARE ABSOLUTELY MASSIVE!'),'award':('GUINNESS WORLD RECORD','LARGEST CHESS SET','MEDICINE HAT   /   2009'),'subscribe':('MORE CHESS','LIKE & SUBSCRIBE',''),'end':('','SEE YOU NEXT TIME!','')}[k]
-  txt(960,272,top,58,cream,1);txt(960,479+55*(1-e),big,min(306,int(3510/len(big))),gold);line([(960-588*e,668),(960+588*e,668)],gold,6);txt(960,753,bot,52,cream,1)
+ if k in cards:
+  top,big,bot={
+   'history':('WORLD CHESS CHAMPIONSHIP','1972','REYKJAVÍK   /   ICELAND'),
+   'duel':('WORLD CHESS CHAMPIONSHIP','FISCHER  vs  SPASSKY','1972'),
+   'title':("THE WORLD’S LARGEST",'CHESS SETUPS','ARE ABSOLUTELY MASSIVE!'),
+   'award':('GUINNESS WORLD RECORD','LARGEST CHESS SET','MEDICINE HAT   /   2009'),
+   'canada':('01    /    CANADA','MEDICINE HAT','ALBERTA'),
+   'norway':('02    /    NORWAY','MEGACHESS','STAVANGER'),
+   'sting':('','GIANT CHESS','CANADA    /    NORWAY')}[k]
+  if k=='sting':icon('chess-king',960,300,188,cream)
+  txt(960,260,top,52,cream,1)
+  size=min(273,int(3570/len(big)))
+  while font(size,0).getlength(big)>1710:size-=2
+  txt(960,462+64*(1-e),big,size,gold)
+  line([(960-530*e,635),(960+530*e,635)],gold,7)
+  txt(960,715+30*(1-e),bot,48,cream,1)
+ if k=='weight':
+  for i in range(32):
+   x=245+i%8*205;y=161+i//8*158
+   txt(x,y,'♜♞♝♛♚♝♞♜'[i%8] if i//8 in (0,3) else '♟',142,gold if i<32*ease(t/.85) else teal,2)
+  txt(960,788,'32 PIECES',88,cream)
+ if k=='local':
+  x,y=520,493
+  for r in [72,32,14]:d.ellipse((x-r,y-r,x+r,y+r),fill=gold if r==14 else None,outline=gold,width=4)
+  txt(744,417,'ALBERTA   /   CANADA',37,cream,1,'lm');txt(735,527,'MEDICINE HAT',126,gold,0,'lm')
+ if k in ('mini','overhead'):
+  board(620,136,680,0,ease((t-.45)/.5))
+  txt(960,83,'WHITE TO MOVE' if k=='mini' else 'MEDICINE HAT    /    64 SQUARES',34,gold,1)
+ if k=='wheels':
+  d.rectangle((1110,0,W,H),ink);line([(1110,0),(1110,H)],gold,6)
+  txt(1510,173,'HOW IT MOVES',73,gold);txt(1510,248,'ILLUSTRATION',25,cream,1)
+  x=1405+round(186*ease(t/1.65));icon('chess-king',x,643,321,cream)
+  line([(1180,718),(1850,718)],cream,4)
+  for cx in [x-97,x+97]:
+   d.ellipse((cx-35,645,cx+35,715),gold)
+   angle=5*ease(t/1.65);line([(cx,680),(cx+28*math.sin(angle),680-28*math.cos(angle))],ink,7)
+  txt(1510,777,'WHEELS UNDER THE BASE',34,gold,1)
+ if k=='outro':
+  txt(960,145,'YOUR MOVE',128,gold)
+  line([(960-782*e,251),(960+782*e,251)],cream,3)
+  txt(576,334,'WATCH NEXT',44,cream,1)
+  d.rounded_rectangle((172,391,980,849),18,teal,cream,4)
+  board(212,454,332)
+  for i,j,v in [(7,0,'♚'),(5,2,'♔'),(6,3,'♕')]:txt(232+i*41.5,474+j*41.5,v,38,ink,2)
+  txt(750,542,'MATE',134);txt(750,686,'IN ONE',117,gold)
+  txt(1430,334,'MORE CHESS',44,cream,1)
+  r=135+int(5*math.sin(2.4*t));d.ellipse((1430-r,564-r,1430+r,564+r),teal,gold,6)
+  icon('chess-king',1430,650,178,cream)
+  d.rounded_rectangle((1190,743,1670,845),51,gold);txt(1430,789,'SUBSCRIBE',50,ink,1)
  if k in ['phone','screen','blunder']:
   r=648 if k!='phone' else 440;x=960-r//2;y=494-r//2
   if k=='phone':d.rounded_rectangle((702,63,1218,913),69,'#081215',cream,6);d.rounded_rectangle((882,102,1038,117),8,cream);txt(960,203,'WHITE TO MOVE',29,gold,1)
   if k=='screen':d.rounded_rectangle((284,113,1636,871),24,'#081215',cream,6);line([(812,894),(1108,894)],cream,12)
-  board(x,y,r,ease((t-.5)/.52) if k=='blunder' else 0)
+  pawn=ease((t-.6)/.48) if k=='phone' else int(k=='screen')
+  board(x,y,r,ease((t-.5)/.52) if k=='blunder' else 0,pawn)
+  if k=='phone' and pawn==1:
+   d.rectangle((727,169,1193,239),'#081215');txt(960,203,'BLACK TO MOVE',29,gold,1)
   if k=='blunder' and t>.94:txt(1440,516,'??',208,'#ff694b')
+
+@lru_cache(None)
+def blurred():return cv.GaussianBlur(asset('wood.jpg'),(0,0),5)
+
+def balance(raw,canadian):
+ # Per-shot balance from near-neutral midtones, never per-frame pumping.
+ sample=raw[::9,::9].reshape(-1,3).astype(float)
+ neutral=sample[(np.ptp(sample,axis=1)<32)&(sample.mean(1)>65)&(sample.mean(1)<225)]
+ rgb=neutral.mean(0) if len(neutral)>15 else np.ones(3)
+ gain=np.clip(rgb.mean()/rgb,.95,1.05)*[.983,1,1.019]
+ ramp=(np.arange(256)[:,None]-122)*(1.09 if canadian else 1.035)+125
+ return np.clip(ramp*gain,4,251).astype('uint8').reshape(256,1,3)
+
+@lru_cache(maxsize=12)
+def subtitle(cap,key):
+ size=56
+ while font(size,1).getlength(cap)>1700:size-=1
+ ft=font(size,1); w=int(ft.getlength(cap))+92
+ layer=Image.new('RGBA',(w,132));pen=ImageDraw.Draw(layer)
+ pen.rounded_rectangle((15,19,w-15,116),21,(0,6,9,180));layer=layer.filter(ImageFilter.GaussianBlur(8))
+ pen=ImageDraw.Draw(layer);pen.rounded_rectangle((19,18,w-19,110),17,(7,19,21,194))
+ x=46
+ lit=False
+ for token in cap.split():
+  pen.text((round(x),61),token,font=ft,anchor='lm',fill=gold if not lit and token.strip('.,?!')==key else 'white',stroke_width=1,stroke_fill='#11191a')
+  lit=lit or token.strip('.,?!')==key
+  x+=ft.getlength(token+' ')
+ return layer
 
 @lru_cache(None)
 def shade(level):
@@ -109,32 +190,57 @@ def frames(idx,preview=False):
  length,cues=parts[idx];shots=[(f,s) for f,s,_ in cues if s]+[(length,'')];last=None
  for j,((start,s),(end,_)) in enumerate(zip(shots,shots[1:])):
   k,_,label=s.partition(':');n=end-start
-  src={'split':['c36','n9'],'title':['n46'],'award':['c35'],'subscribe':['n48'],'end':['c128']}.get(k,[k] if k[0] in 'cn' and k[1:].isdigit() else [])
-  reels=[Reel(q,n) for q in src];previous=last
+  src={'split':['c37','n10'] if idx==5 else (['c109','n50'] if j==0 else ['c128','n6']),'title':['n46'],'award':['c38'],'canada':['c108'],'norway':['n26'],'crowd':['n27'],'wheels':['n38']}.get(k,[k] if k[0] in 'cn' and k[1:].isdigit() else [])
+  reels=[Reel(q,n) for q in src];previous=last; looks=[None]*len(src)
   for i in ([n//2] if preview else range(n)):
    p=i/n;t=i/30;e=ease(t/.34);z=1.13-.115*math.sin(p*math.pi)
    if reels:
-    views=[crop(r.frame(i),1.02+.09*(p if j%2 else 1-p),.5,.49,W//len(src)) for r in reels];a=np.hstack(views) if len(src)>1 else views[0]
-   elif k in ['wood','tyres','air']:a=crop(asset(k+'.jpg'),1+.16*p,.4+p*.2)
+    views=[]
+    for v,r in enumerate(reels):
+     raw=r.frame(i);canadian=src[v][0]=='c'
+     if looks[v] is None:looks[v]=balance(raw,canadian)
+     if canadian and r.start in (44,54,55,69,71,101):
+      view=crop(raw[:,:640],1.01+.045*p,.5,.19)
+     elif canadian:
+      # Keep the action below the top 15% broadcast strip.
+      view=crop(raw[70:],1.005+.063*p,.5,.32,W//len(src))
+     elif k=='wheels':view=crop(raw,1.64+.08*p,.40,1.,1110)
+     elif k=='crowd':view=crop(raw,1.64+.09*p,.64,.15)
+     else:view=crop(raw,1.01+.067*(p if j%2 else 1-p),.5,.49,W//len(src))
+     views.append(cv.LUT(view,looks[v]))
+    a=np.hstack(views) if len(src)>1 else views[0]
+    if k=='wheels':a=cv.copyMakeBorder(a,0,0,0,810,cv.BORDER_CONSTANT)
+   elif k in ['wood','tyres','air']:a=crop(asset(k+'.jpg'),1+.12*p,.4+p*.2)
    elif k=='map':a=crop(asset('atlas.png'),z)
-   elif k in ["history","duel"]:a=crop(asset('wood.jpg'),1.35-.2*p)
+   elif k=='local':
+    scale=2.0+.14*p
+    a=crop(asset('atlas.png'),scale,(260*scale-520)/(1920*(scale-1)),(627*scale-493)/(1080*(scale-1)))
+   elif k in ['history','duel']:a=crop(blurred(),1.3-.14*p)
    else:a=None
    if a is None:im=Image.new('RGB',(W,H),ink)
    else:
-    dark=k in ['title','history','duel','award','subscribe','end'];a=cv.convertScaleAbs(a,alpha=.32 if dark else 1.054,beta=-4 if not dark else 0)
-    a=cv.multiply(a,shade(bool(label or k in ['split','tyres','air'])),scale=1/255);im=Image.fromarray(cv.cvtColor(a,cv.COLOR_BGR2RGB))
+    if k in cards or k=='local':a=cv.addWeighted(a,.29,np.full_like(a,(41,35,17)),.6,0)
+    a=cv.multiply(a,shade(bool(label or k in ['split','tyres','air'] or (idx==0 and start<150))),scale=1/255)
+    im=Image.fromarray(cv.cvtColor(a,cv.COLOR_BGR2RGB))
    d=ImageDraw.Draw(im);draw(k,label,p)
+   if k in ['height','bike','small','child','phone','screen','compare','board','large','blunder']:
+    im=im.resize((1766,994),Image.Resampling.BILINEAR); canvas=Image.new('RGB',(W,H),ink);canvas.paste(im,(77,-18));im=canvas
+   d=ImageDraw.Draw(im);now=(sum(a for a,_ in parts[:idx])+start+i)/30
+   if now<5.17:
+    x=106-int(50*(1-ease(now/.22)))
+    txt(x,591,'220 kg',220,gold,0,'lm',6);txt(x,751,'CHESS PIECES?!',102,cream,0,'lm',5)
+   if reminder<=now<reminder+1.7:
+    x=1480+int(460*(1-ease((now-reminder)/.23)))
+    d.rounded_rectangle((x,69,x+354,157),44,gold);txt(x+177,110,'SUBSCRIBE',38,ink,1)
    if previous is not None and i<6 and (not reels or k=='split' or j%4==0):im=Image.blend(previous,im,(i+1)/6)
    if i==n-1:last=im.copy()
-   d=ImageDraw.Draw(im);cap=next(c for f,_,c in reversed(cues) if f<=start+i)
-   size=58
-   while font(size,1).getlength(cap)>1720:size-=2
-   txt(960,973,cap,size,'white',1,stroke=5)
-   if idx==9 and end-start-i<25 and end==length:im=Image.blend(Image.new('RGB',im.size),im,(n-i)/25)
+   if idx!=9 or start+i<caption_end:
+    which=next(m for m in reversed(range(len(cues))) if cues[m][0]<=start+i)
+    sub=subtitle(cues[which][2],accents[idx][which]);im.paste(sub,(960-sub.width//2,909-sub.height//2),sub)
    yield im
 
 def render(idx):
- cmd=ff+['-f','rawvideo','-pix_fmt','rgb24','-s','1920x1080','-r','30','-i','-','-pix_fmt','yuv420p','-c:v','libx264','-preset','veryfast','-crf','18',f'part{idx}.mp4']
+ cmd=ff+['-f','rawvideo','-pix_fmt','rgb24','-s','1920x1080','-r','30','-i','-','-pix_fmt','yuv420p','-c:v','libx264','-preset','veryfast','-b:v','9400k','-maxrate','9400k','-bufsize','16000k','-minrate','9400k','-x264-params','nal-hrd=cbr','-g','60',f'part{idx}.mp4']
  with sp.Popen(cmd,stdin=sp.PIPE) as enc:
   for im in frames(idx):enc.stdin.write(im.tobytes())
   enc.stdin.close();assert enc.wait()==0

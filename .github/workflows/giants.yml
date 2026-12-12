@@ -2,7 +2,7 @@ name: Giant chess documentary
 on:
   push:
     branches: [arena/dd6e44bb-video-renddr-test]
-    paths: ['chess/render.py','chess/score.py','chess/cuts.json','chess/*.flac']
+    paths: ['chess/render.py','chess/score.py','chess/cuts.json','chess/timeline.py','chess/accents.txt','chess/*.flac']
 permissions:
   contents: read
 jobs:
@@ -30,11 +30,6 @@ jobs:
           merge-multiple: true
           path: chess
       - run: cd chess && bash run.sh stitch
-      - uses: actions/upload-artifact@v6
-        with:
-          name: GiantChess
-          path: chess/GiantChess.mp4
-          compression-level: 0
       - uses: actions/upload-artifact@v6
         with:
           name: Master

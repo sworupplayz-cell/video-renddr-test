@@ -1,5 +1,6 @@
 """Continuous 48kHz soundtrack with a plucked motif, bass and wood percussion."""
 import numpy as np, subprocess as sp, wave
+from timeline import cards, figures, reminder
 R=48000
 def soundtrack(ff,parts):
  length=sum(n for n,_ in parts)*1600
@@ -18,6 +19,7 @@ def soundtrack(ff,parts):
   t=time(.19);a=np.sin(t*tone*6.28)+.48*np.sin(t*tone*10.3)+.19*rng.normal(size=len(t));add(pos,v*a*np.exp(-42*t))
  def sweep(pos,v):
   t=time(.68);a=np.convolve(rng.normal(size=len(t)),np.ones(33)/6,'same');add(max(0,pos-.51),v*a*np.sin(np.pi*t/.68)**3)
+ fx=music; lifts=[]
  offset=0; breaks=[];quiet_cues=[]
  for i,(frames,cues) in enumerate(parts):
   a=np.frombuffer(sp.check_output(ff+['-i',f'{i}.flac','-ar','48000','-ac','1','-f','f32le','-']),'<f4');assert len(a)<=frames*1600
@@ -26,13 +28,23 @@ def soundtrack(ff,parts):
    if not s:continue
    pos=offset/R+f/30;k=s.split(':')[0]
    if k in ('map','blunder'):quiet_cues.append(pos)
-   if k in ('map','title','history','split','air','subscribe','blunder','end'):
-    sweep(pos,.025);kick(pos,.142);breaks.append(pos)
-   if ':' in s or k in ('height','compare','board','large','child','small','tyres','bike','phone'):
-    click(pos+.08,.115,540);click(pos+.176,.068,820);kick(pos+.08,.09)
+   if k in cards or k in figures or ':' in s or k in ('map','outro','tyres','air'):
+    strong=k in cards or k in ('outro','map','compare','bike')
+    sweep(pos,.026 if strong else .012)
+    click(pos+.09,.071 if strong else .047,530+20*(f%13))
+    if strong:kick(pos+.04,.13);breaks.append(pos)
+    if k in figures:lifts.append(pos)
+   if k in ('height','child','small','bike','compare','split'):
+    click(pos+.25,.096,680);click(pos+.4,.081,935)
+    if k in ('bike','compare'):kick(pos+.25,.135)
+   if k in ('phone','mini','overhead'):click(pos+(1.08 if k=='phone' else .95),.122,395)
+   if k=='sting':
+    for j,m in enumerate([62,69,74]):note(pos+.105*j,m,.052,.84)
    if k=='blunder':click(pos+.93,.15,380);note(pos+1,49,.07,1);note(pos+1.21,42,.08,1.5)
-   if i==0 and f<220:click(pos,.12,420+f)
+   if i==0 and f<152:click(pos,.104,420+f)
   offset+=frames*1600
+ kick(0,.16);sweep(reminder,.014);click(reminder+.16,.098,760)
+ music=np.zeros_like(fx)
  # 120 bpm, eight-bar cycles with a quieter middle eight
  chords=[(38,53,57,64,65),(34,53,58,62,69),(41,53,60,65,69),(36,52,55,62,67)]
  for bar,start in enumerate(np.arange(0,length/R-1.8,2.)):
@@ -49,20 +61,24 @@ def soundtrack(ff,parts):
  for pos in breaks:
   i=int(pos*R);music[max(0,i-12000):i]*=np.linspace(1,.33,min(i,12000))[:,None]
  music[-2*R:]*=np.linspace(1,0,2*R)[:,None]
- # Smooth 10 ms speech detector: duck the score by up to 5 dB,
- # with look-ahead and a gradual release across breaths.
+ # Set the bed ~18 dB below voice while talking. Hold through breaths.
  blocks=np.pad(voice,(0,(-length)%480)).reshape(-1,480)
- active=(np.mean(blocks**2,axis=1)>.00035).astype(float)
- envelope=np.convolve(active,np.ones(35)/35,mode='same')
- gain=1-.44*np.minimum(1,3*envelope)
+ active=(np.mean(blocks**2,axis=1)>.0003).astype(float)
+ envelope=np.minimum(1,np.convolve(active,np.ones(65)/14,mode='same'))
+ times=np.arange(len(active))*.01
+ lift=np.zeros_like(times)
+ for pos in lifts:lift=np.maximum(lift,np.interp(times-pos,[-.15,.2,1.7,2.3],[0,2,2,0]))
+ gain=10**((-18*envelope+lift)/20)
+ # Ease into the music-only tail without a large level jump.
+ gain=np.minimum(gain,.41)
+ music*=.117/np.sqrt(np.mean(music**2))
  music*=np.interp(np.arange(length),np.arange(len(gain))*480,gain)[:,None]
- mix=np.tanh(1.26*(voice[:,None]+music))*.94
+ mix=np.tanh(1.34*(voice[:,None]+music+fx))*.93
  with wave.open('mix.wav','wb') as out:
   out.setparams((2,2,R,0,'NONE',''));out.writeframes((mix*32767).astype('<i2').tobytes())
 def stitch(ff,parts):
  soundtrack(ff,parts)
  with open('list.txt','w') as file:
   for j in range(len(parts)):file.write(f'file part{j}.mp4\n')
- cmd=ff+['-f','concat','-safe','0','-i','list.txt','-i','mix.wav','-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','GiantChess-HQ.mp4']
+ cmd=ff+['-f','concat','-safe','0','-i','list.txt','-i','mix.wav','-c:v','copy','-c:a','aac','-b:a','224k','-movflags','+faststart','GiantChess-HQ.mp4']
  sp.run(cmd,check=True)
- sp.run(ff+['-i','GiantChess-HQ.mp4','-c:v','libx264','-preset','veryfast','-b:v','2750k','-maxrate','4900k','-bufsize','8000k','-c:a','copy','-movflags','+faststart','GiantChess.mp4'],check=True)
