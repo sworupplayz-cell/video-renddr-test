@@ -95,10 +95,14 @@ jobs:
           stories = sorted(pathlib.Path('plans').glob('*.story.json'))
           slug = os.environ.get('SLUG_IN') or (json.loads(stories[0].read_text())['slug'] if len(stories) == 1 else '')
           if not slug:
-              # a push that touched one story renders that story
+              # a push that touched one story renders that story (git reports repo-root paths, this
+              # step runs in claude-3d-animated-shorts, so strip the prefix)
               changed = subprocess.run(['git', 'diff', '--name-only', 'HEAD~1', 'HEAD'], capture_output=True, text=True).stdout.split()
-              hits = [c for c in changed if c.startswith('claude-3d-animated-shorts/plans/') and c.endswith('.story.json')]
-              slug = json.loads(pathlib.Path(hits[0]).read_text())['slug'] if len(hits) == 1 else 'reply-all'
+              hits = [c for c in changed if '/plans/' in c and c.endswith('.story.json')]
+              # git reports paths from the repo root; this step runs in claude-3d-animated-shorts
+              rel = 'plans/' + hits[0].rsplit('/plans/', 1)[1] if hits else ''
+              slug = json.loads(pathlib.Path(rel).read_text())['slug'] if len(hits) == 1 else 'reply-all'
+              print(f'push touched {len(hits)} story file(s) -> {slug}')
           story = pathlib.Path(f'plans/{slug}.story.json')
           if not story.exists():
               sys.exit(f'no such story: {story}')
