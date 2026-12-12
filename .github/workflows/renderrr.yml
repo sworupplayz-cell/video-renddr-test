@@ -47,6 +47,7 @@ jobs:
         env:
           VIDEO: ${{ inputs.video }}
         run: |
+          set -o pipefail
           TOTAL_CHUNKS=8
           TOTAL_FRAMES=$(npx remotion compositions --quiet | awk -v comp="${{ inputs.composition }}" '$1 == comp {print $NF; exit}')
           if [ -z "$TOTAL_FRAMES" ]; then TOTAL_FRAMES=1588; fi
@@ -60,14 +61,23 @@ jobs:
             --scale="${{ inputs.scale }}" \
             --props='{"voice":false,"audio":false}' \
             --gl=swangle \
+            --chrome-flag=--no-sandbox \
             --concurrency=1 \
-            --timeout=600000
+            --timeout=600000 2>&1 | tee /tmp/render-${{ matrix.chunk }}.log
 
       - name: Upload chunk artifact
         uses: actions/upload-artifact@v4
         with:
           name: chunk-${{ matrix.chunk }}
           path: kit/chunk-${{ matrix.chunk }}.mp4
+          retention-days: 1
+
+      - name: Upload render log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-log-${{ matrix.chunk }}
+          path: /tmp/render-${{ matrix.chunk }}.log
           retention-days: 1
 
   stitch:
