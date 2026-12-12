@@ -121,8 +121,8 @@ runner, ~9 s here; a 56 s film is ~1700 frames ≈ 12 chunks.
 
 ## The two stories in the repo
 
-- `plans/reply-all.story.json` — the office film, 7 beats, all voiced: 68.17 s, 15 chunks
-  (`reply-all 14`, run 48951265543, 90 MB release asset).
+- `plans/reply-all.story.json` — the office film, 7 beats, all voiced in one recording batch:
+  74.95 s, 17 chunks (`reply-all 17`, run 48954725513, 100 MB release asset).
 - `plans/last-packet.story.json` — a different topic, a different cast and two new sets (a small
   flat at night, a field at the edge of town), also fully voiced: 34.97 s, 9 chunks
   (`last-packet 15`, run 48951336043, 53 MB release asset).
