@@ -51,16 +51,16 @@ run (install + render + stitch) takes about 2.5 min wall-clock on GitHub, versus
 9 min locally on 2 vCPUs. Chrome/npm are cached between runs, and the install step is
 retried twice (two of six runners failed it on network once).
 
-Current gap: line 7 (`vo-07.mp3`) is not recorded yet, so the last ~13 s of the
-rendered cut are silent. Add the clip, re-run `timeline.py`, re-render the affected
-chunks, and `build_audio.py` picks it up.
+All seven lines are recorded (`vo/reply-all/`, 68.2 s of picture). The first shipped cut at
+`demos/reply-all-60s.mp4` still had line 7 unvoiced; the story pipeline replaced it — see below.
 
 ## Any topic: stories
 
 This film is now one *story* among others — see `../plans/README.md`. The workflow
 `.github/workflows/render-short.yml` compiles `plans/<slug>.story.json` into a director plan and
 renders it in 1080p30 chunks on GitHub Actions, then stitches and muxes it. `timeline.py` and the
-`film/*.json` sheets below still serve the hand-authored `?film=1` cut of this one film.
+`?film=1` cut below are the earlier hand-authored version of the same film, kept for reference.
 
-Measured on 4-vCPU GitHub runners: ~5.7 s per 1080p30 frame, so a 56 s film (1679 frames) is 12
-chunks of 140 frames, each ~13 min, ~11 min wall clock for the whole run.
+Delivered by CI (`reply-all 13`, run 48934146870): 68.17 s, 1080x1920, 30 fps, all seven lines
+voiced, 15 chunks of 137 frames, ~10 min wall clock, 92 MB release asset + 184 MB artifact.
+Measured cost: ~4.5 s per 1080p30 frame per 4-vCPU runner (chunks are sized from that).
