@@ -52,7 +52,8 @@ END_CARD = 1.4       # tail after the last line, so the last card can breathe
 GRAMMAR = ['intro', 'close', 'orbit', 'reaction', 'wide', 'tracking', 'crane', 'still']
 
 # looks the rig understands (engine/director.js LOOKS); a story may also pass a full look object
-LOOKS = ['hoodie', 'vest', 'boss', 'polo', 'orange', 'yellow', 'leader', 'teal', 'plain']
+LOOKS = ['hoodie', 'vest', 'boss', 'polo', 'orange', 'yellow', 'leader', 'teal', 'plain',
+         'red', 'green', 'navy', 'plum', 'tan']
 
 # where actors stand if the shot does not say: the working area of an interior/outdoor set
 STAGE_Z = -22.0
@@ -170,13 +171,13 @@ def _auto_camera(kind, px, pz, fov_hint=48):
         return {'type': 'intro', 'x': px - 6.2, 'y': 4.2, 'z': pz + 13.0,
                 'x2': px - 2.2, 'y2': 2.5, 'z2': pz + 8.4, 'fov': 58, 'fovTo': 48}
     if kind == 'wide':
-        return {'type': 'wide', 'from': [px + 2.6, 2.1, pz + 5.4], 'to': [px + 0.8, 2.0, pz + 4.8],
-                'target': [px + 0.3, 1.25, pz], 'fov': 50}
+        return {'type': 'wide', 'from': [px + 1.9, 1.95, pz + 4.4], 'to': [px + 0.5, 1.9, pz + 4.0],
+                'target': [px + 0.25, 1.3, pz], 'fov': 48}
     if kind == 'tracking':
         return {'type': 'tracking', 'from': [px + 3.8, 1.75, pz + 3.8], 'to': [px - 0.8, 1.75, pz + 3.8], 'fov': 46}
     if kind == 'crane':
-        return {'type': 'crane', 'from': [px + 0.7, 1.7, pz + 3.6], 'to': [px + 1.6, 3.5, pz + 5.2],
-                'target': [px + 0.2, 1.3, pz], 'fov': 46, 'fovTo': 56}
+        return {'type': 'crane', 'from': [px + 0.5, 1.65, pz + 3.3], 'to': [px + 1.2, 3.2, pz + 4.4],
+                'target': [px + 0.2, 1.35, pz], 'fov': 44, 'fovTo': 52}
     if kind == 'still':
         return {'type': 'still', 'from': [px + 0.9, 1.55, pz + 3.2], 'target': [px, 1.25, pz], 'fov': 46}
     if kind == 'close':
@@ -228,6 +229,26 @@ def stage_actors(story, shot, cast_by_id):
             a['from'] = w if isinstance(w, list) else [at[0] - 2.4, at[1] + 1.0]
             a['dur'] = given.get('dur', 2.0)
         acts.append(a)
+    # A 9:16 frame is narrow: a long line of people cannot be shown at a readable size, and a
+    # squeezed line hides everyone behind the focus. So when the story's blocking is too wide,
+    # re-block the group as an arc round the focus — left, right, then the next pair forward —
+    # which reads as a huddle and still fits the frame. `blocking: "keep"` opts out.
+    if len(acts) > 1 and shot.get('blocking') != 'keep':
+        fx, fz = acts[0]['at']
+        spread = max(abs(a['at'][0] - fx) for a in acts[1:])
+        if spread > 2.0:
+            # keep the arc inside the same half-width so the widest lens still holds everyone
+            offs = [(0.95, 0.45), (-0.95, 0.45), (1.65, 0.95), (-1.65, 0.95), (0.0, 1.15)]
+            others = [a for a in acts[1:] if a['pose'] not in ('sit', 'type')]
+            for i, a in enumerate(others):
+                dx, dz = offs[i % len(offs)]
+                a['at'] = [round(fx + dx, 3), round(fz + dz, 3)]
+                a['face'] = [round(fx, 3), round(fz, 3)]     # turn toward the focus, i.e. the lens
+            # a silent two-shot blocks its pair side by side rather than in an arc
+            if not shot.get('line') and len(acts) == 2:
+                a = acts[1]
+                a['at'] = [round(fx + (2.0 if a['at'][0] >= fx else -2.0), 3), round(fz + 0.15, 3)]
+                a.pop('face', None)
     return acts
 
 
@@ -266,8 +287,6 @@ def compile_plan(story, lines):
                 tgt = pos.get(a.pop('_look_at'))
                 if tgt:
                     a['face'] = tgt
-            if a.pop('focus', False) is False and 'focus' not in a:
-                pass
         for a in acts:
             if 'say' not in a and say:
                 a['say'] = say

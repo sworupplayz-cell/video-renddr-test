@@ -148,8 +148,8 @@ export async function makeSets({ THREE, SR, scene, FY }) {
     const { ground = '#8fae5a', horizon = '#cfe3f2', props = [], road = null, wall = null } = spec;
     const gm = new THREE.Mesh(new THREE.PlaneGeometry(160, 200, 1, 1), mat(ground, { r: 0.95 }));
     gm.rotation.x = -Math.PI / 2; gm.position.set(0, FY - 0.02, -40); gm.receiveShadow = true; g.add(gm);
-    const sky = new THREE.Mesh(new THREE.PlaneGeometry(200, 90), new THREE.MeshBasicMaterial({ color: horizon }));
-    sky.position.set(0, 30, -140); g.add(sky);
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(400, 220), new THREE.MeshBasicMaterial({ color: horizon, fog: false }));
+    sky.position.set(0, 60, -150); g.add(sky);
     if (road) {   // a darker strip where the camera sits, so the ground reads as ground
       const rm = new THREE.Mesh(new THREE.PlaneGeometry(160, 10, 1, 1), mat(road, { r: 0.95 }));
       rm.rotation.x = -Math.PI / 2; rm.position.set(0, FY - 0.01, -9); rm.receiveShadow = true; g.add(rm);
@@ -161,18 +161,23 @@ export async function makeSets({ THREE, SR, scene, FY }) {
     return { group: g, spec, props };
   }
 
-  const scenery = (spec, k, g) => {
-    // simple, kit-free scenery built from primitives so any palette works
+  const scenery = (spec, item, g) => {
+    // simple, kit-free scenery built from primitives so any palette works.
+    // a plan writes scenery as ["tree", x, z, scale]; objects with the same names work too
+    const k = Array.isArray(item) ? { kind: item[0], x: item[1], z: item[2], s: item[3] } : item;
     const { kind, x = 0, z = 0, s = 1 } = k;
+    if (!kind) return;
     if (kind === 'tree') {
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * s, 0.16 * s, 1.6 * s, 8), mat('#6b4a2f')); trunk.position.set(x, FY + 0.8 * s, z); trunk.castShadow = true; g.add(trunk);
       const crown = new THREE.Mesh(new THREE.SphereGeometry(0.85 * s, 12, 10), SR.toon('#3f7a44', { rim: 0.4 })); crown.position.set(x, FY + 2.1 * s, z); crown.castShadow = true; g.add(crown);
     } else if (kind === 'rock') {
       const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.5 * s), SR.toon(scenery.rockCol || '#8d8d88', { rim: 0.3 })); r.position.set(x, FY + 0.25 * s, z); r.scale.y = 0.7; r.castShadow = true; g.add(r);
     } else if (kind === 'bush') {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.6 * s, 10, 8), SR.toon('#4d8a4a', { rim: 0.35 })); b.position.set(x, FY + 0.45 * s, z); b.scale.set(1.2, 0.8, 1); b.castShadow = true; g.add(b);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.52 * s, 9, 7), SR.toon('#3d7a3a', { rim: 0.12 }));
+      b.position.set(x, FY + 0.3 * s, z); b.scale.set(1.25, 0.62, 1.05); b.castShadow = true; g.add(b);
     } else if (kind === 'postbox') {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.42), mat('#c0392b')); b.position.set(x, FY + 0.5, z); b.castShadow = true; g.add(b);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.3), mat('#c0392b')); box.position.set(x, FY + 0.95, z); box.castShadow = true; g.add(box);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.7, 8), mat('#4a4640')); post.position.set(x, FY + 0.35, z); post.castShadow = true; g.add(post);
     } else if (kind === 'pole') {
       const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.6, 6), mat('#5a5a5f')); p.position.set(x, FY + 1.3, z); g.add(p);
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.07, 0.07), mat('#5a5a5f')); arm.position.set(x, FY + 2.5, z); g.add(arm);

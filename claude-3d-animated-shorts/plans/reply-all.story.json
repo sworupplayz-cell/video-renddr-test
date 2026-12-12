@@ -113,7 +113,7 @@
       "who": ["r", "b"],
       "pose": "stand",
       "mood": "smug",
-      "camera": {"type": "crane", "from": [0.4, 1.7, -18.6], "to": [1.6, 3.6, -16.4], "fov": 46, "fovTo": 56, "target": [0.6, 1.2, -22.2]},
+      "camera": {"type": "crane", "from": [0.4, 1.7, -18.6], "to": [1.6, 3.7, -16.2], "fov": 44, "fovTo": 58, "target": [0.6, 1.2, -22.2]},
       "actors": [
         {"who": "r", "at": [-0.4, -22.0], "pose": "stand", "mood": "smug", "focus": true},
         {"who": "b", "at": [2.6, -22.0], "pose": "stand", "mood": "calm"}

@@ -157,6 +157,7 @@
      ],
      "pose": "type",
      "mood": "calm",
+     "focus": true,
      "say": [
       [
        0.35,
@@ -172,6 +173,7 @@
      ],
      "pose": "type",
      "mood": "calm",
+     "focus": false,
      "say": [
       [
        0.35,
@@ -187,6 +189,7 @@
      ],
      "pose": "type",
      "mood": "calm",
+     "focus": false,
      "say": [
       [
        0.35,
@@ -197,11 +200,16 @@
     {
      "who": "p",
      "at": [
-      4.1,
-      -21.0
+      0.55,
+      -21.55
      ],
      "pose": "stand",
      "mood": "calm",
+     "focus": false,
+     "face": [
+      -0.4,
+      -22.0
+     ],
      "say": [
       [
        0.35,
@@ -240,6 +248,7 @@
      ],
      "pose": "type",
      "mood": "smug",
+     "focus": true,
      "say": [
       [
        9.65,
@@ -282,6 +291,7 @@
      ],
      "pose": "stand",
      "mood": "serious",
+     "focus": true,
      "say": [
       [
        15.11,
@@ -325,6 +335,7 @@
      ],
      "pose": "stand",
      "mood": "smug",
+     "focus": true,
      "say": [
       [
        23.77,
@@ -380,6 +391,7 @@
      ],
      "pose": "stand",
      "mood": "wide",
+     "focus": true,
      "say": [
       [
        30.51,
@@ -395,6 +407,7 @@
      ],
      "pose": "stand",
      "mood": "wide",
+     "focus": false,
      "say": [
       [
        30.51,
@@ -447,6 +460,7 @@
      ],
      "pose": "stand",
      "mood": "calm",
+     "focus": true,
      "say": [
       [
        36.93,
@@ -457,11 +471,16 @@
     {
      "who": "b",
      "at": [
-      2.6,
-      -22.0
+      0.55,
+      -21.55
      ],
      "pose": "stand",
      "mood": "calm",
+     "focus": false,
+     "face": [
+      -0.4,
+      -22.0
+     ],
      "say": [
       [
        36.93,
@@ -472,11 +491,16 @@
     {
      "who": "c",
      "at": [
-      4.1,
-      -22.0
+      -1.35,
+      -21.55
      ],
      "pose": "stand",
      "mood": "sad",
+     "focus": false,
+     "face": [
+      -0.4,
+      -22.0
+     ],
      "say": [
       [
        36.93,
@@ -526,11 +550,11 @@
     ],
     "to": [
      1.6,
-     3.6,
-     -16.4
+     3.7,
+     -16.2
     ],
-    "fov": 46,
-    "fovTo": 56,
+    "fov": 44,
+    "fovTo": 58,
     "target": [
      0.6,
      1.2,
@@ -546,6 +570,7 @@
      ],
      "pose": "stand",
      "mood": "smug",
+     "focus": true,
      "say": [
       [
        53.27,
@@ -556,11 +581,16 @@
     {
      "who": "b",
      "at": [
-      2.6,
-      -22.0
+      0.55,
+      -21.55
      ],
      "pose": "stand",
      "mood": "calm",
+     "focus": false,
+     "face": [
+      -0.4,
+      -22.0
+     ],
      "say": [
       [
        53.27,
