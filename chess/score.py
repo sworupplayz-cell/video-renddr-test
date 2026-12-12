@@ -82,3 +82,11 @@ def stitch(ff,parts):
   for j in range(len(parts)):file.write(f'file part{j}.mp4\n')
  cmd=ff+['-f','concat','-safe','0','-i','list.txt','-i','mix.wav','-c:v','copy','-c:a','aac','-b:a','224k','-movflags','+faststart','GiantChess-HQ.mp4']
  sp.run(cmd,check=True)
+ # Validate the complete export, not just the first rendered part.
+ import cv2 as cv
+ capture=cv.VideoCapture('GiantChess-HQ.mp4')
+ actual=tuple(round(capture.get(p)) for p in (cv.CAP_PROP_FRAME_WIDTH,cv.CAP_PROP_FRAME_HEIGHT,cv.CAP_PROP_FPS,cv.CAP_PROP_FRAME_COUNT))
+ capture.release()
+ expected=(2560,1440,60,2*sum(n for n,_ in parts))
+ assert actual==expected,(actual,expected)
+ print('Verified QHD master:',actual)

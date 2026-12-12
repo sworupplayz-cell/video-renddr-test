@@ -17,3 +17,5 @@ Revision 2: new voice at 1.1× original take speed (pitch preserved); separately
 
 Revision 3: graded and reframed sources, timed graphic accents and original scoring. End screen starts at 04:01.133 and runs for 18 seconds; assign the suggested video and subscribe targets in YouTube Studio. The wheel illustration is schematic. The board puzzle is White to move, Qg7#.
 Revision 4: Anton (SIL Open Font License, via Fontsource) for the centered opening weight.
+
+Revision 5: 2560×1440 at 60 fps. The original edit is timed in 30 fps units. Each design element is rasterized at QHD; camera footage is upscaled and interpolated within shots using optical flow. No retiming of the narration.

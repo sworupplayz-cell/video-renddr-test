@@ -1,4 +1,4 @@
-name: Giant chess documentary
+name: Giant chess documentary 1440p60
 on:
   push:
     branches: [arena/dd6e44bb-video-renddr-test]
@@ -32,6 +32,6 @@ jobs:
       - run: cd chess && bash run.sh stitch
       - uses: actions/upload-artifact@v6
         with:
-          name: Master
+          name: GiantChess-1440p60
           path: chess/GiantChess-HQ.mp4
           compression-level: 0
