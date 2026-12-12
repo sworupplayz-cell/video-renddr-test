@@ -1,0 +1,49 @@
+name: Transfer the chess Drive copy
+on:
+  push:
+    branches: [arena/dd6e44bb-video-renddr-test]
+    paths: ['.github/workflows/chess-delivery.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48980983177
+          name: GiantChess
+      # Transport only the approved render as unattached blobs, never a commit.
+      - name: Export verified video blocks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          sha256sum GiantChess.mp4 > checksum.txt
+          split -b 12M -d GiantChess.mp4 block
+          for file in block*; do
+            python3 -c 'import base64,json,sys; print(json.dumps(dict(content=base64.b64encode(open(sys.argv[1],"rb").read()).decode(),encoding="base64")))' "$file" > payload.json
+            id=$(gh api -X POST "repos/$GITHUB_REPOSITORY/git/blobs" --input payload.json --jq .sha)
+            test "$id" = "$(git hash-object "$file")"
+            echo "$id" >> blocks.txt
+          done
+          echo "digest=$(cut -d' ' -f1 checksum.txt)" >> "$GITHUB_ENV"
+          echo "first=$(head -4 blocks.txt | paste -sd- -)" >> "$GITHUB_ENV"
+          echo "last=$(tail -n+5 blocks.txt | paste -sd- -)" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: first-${{ env.first }}
+          path: blocks.txt
+          retention-days: 1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: last-${{ env.last }}
+          path: blocks.txt
+          retention-days: 1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: sha256-${{ env.digest }}
+          path: checksum.txt
+          retention-days: 1
