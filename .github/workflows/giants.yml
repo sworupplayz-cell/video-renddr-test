@@ -33,5 +33,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: GiantChess
-          path: chess/GiantChess*.mp4
+          path: chess/GiantChess.mp4
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Master
+          path: chess/GiantChess-HQ.mp4
           compression-level: 0
