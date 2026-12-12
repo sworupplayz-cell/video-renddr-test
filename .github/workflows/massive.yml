@@ -13,10 +13,12 @@ permissions:
 jobs:
   prepare:
     name: Check B-roll and make contact prints
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Install video tools
@@ -25,14 +27,21 @@ jobs:
             sudo apt-get -qq update
             sudo apt-get install -y -qq ffmpeg
           fi
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: massive/work/stock
           key: massive-stock-${{ hashFiles('massive/stock.py') }}
       - name: Check free cutaways
         run: python3 massive/stock.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: editorial-proofs
           path: massive/work/proofs/
           retention-days: 1
+      - name: Return proof sheets to the editor
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -qj proofs.zip massive/work/proofs/*
+          python3 massive/transfer.py stage proofs.zip

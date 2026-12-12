@@ -35,7 +35,7 @@ def ingest(key):
     info = dict(credit=by, page=f'https://www.pexels.com/video/{slug}-{number}/')
     try:
         if not target.exists():
-            with urllib.request.urlopen(url, timeout=35) as src, target.with_suffix('.part').open('wb') as f:
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'GiantChessDocumentary/1.0'}), timeout=35) as src, target.with_suffix('.part').open('wb') as f:
                 shutil.copyfileobj(src, f)
             target.with_suffix('.part').replace(target)
         stream = json.loads(subprocess.check_output([
@@ -50,6 +50,7 @@ def ingest(key):
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         target.unlink(missing_ok=True)
         info['error'] = str(error)
+        print(f'::notice::{key}: {error}')
     print(key, info, flush=True)
     return key, info
 
