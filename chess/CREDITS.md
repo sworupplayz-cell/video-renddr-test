@@ -16,3 +16,4 @@ References: [Medicine Hat News](https://medicinehatnews.com/sunny-escapes/2026/0
 Revision 2: new voice at 1.1× original take speed (pitch preserved); separately retimed subtitles and dynamic music reduction during narration.
 
 Revision 3: graded and reframed sources, timed graphic accents and original scoring. End screen starts at 04:01.133 and runs for 18 seconds; assign the suggested video and subscribe targets in YouTube Studio. The wheel illustration is schematic. The board puzzle is White to move, Qg7#.
+Revision 4: Anton (SIL Open Font License, via Fontsource) for the centered opening weight.

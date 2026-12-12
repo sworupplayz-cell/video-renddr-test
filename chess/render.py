@@ -185,6 +185,47 @@ def subtitle(cap,key):
 @lru_cache(None)
 def shade(level):
  a=np.interp(np.arange(H),[0,440,830,1080],[.9,1,.55 if level else .94,.23]);return np.tile(np.uint8(a[:,None,None]*255),(1,W,3))
+@lru_cache(1)
+def hook_type():
+ # Align by the visible glyph bounds, not by the fonts' line heights.
+ def lettering(text,face,px,color):
+  f=ImageFont.truetype(face+'.ttf',px)
+  x,y,r,b=f.getbbox(text)
+  layer=Image.new('RGBA',(r-x,b-y))
+  ImageDraw.Draw(layer).text((-x,-y),text,font=f,fill=color)
+  return layer
+ number=lettering('220','anton',361,gold)
+ unit=lettering('kg','anton',202,gold)
+ question=lettering('CHESS PIECES?!','montserrat',105,'white')
+ lock=Image.new('RGBA',(1240,650))
+ x=(lock.width-number.width-unit.width-32)//2
+ lock.alpha_composite(number,(x,72))
+ lock.alpha_composite(unit,(x+number.width+32,72+number.height-unit.height))
+ lock.alpha_composite(question,((lock.width-question.width)//2,72+number.height+42))
+ shadow=Image.new('RGBA',lock.size,(5,16,21,0))
+ shadow.putalpha(lock.getchannel('A').filter(ImageFilter.GaussianBlur(13)))
+ layer=Image.new('RGBA',lock.size)
+ layer.alpha_composite(shadow,(0,10));layer.alpha_composite(lock)
+ return layer
+
+def opening(scene,seconds,cut_time):
+ # Integrate a radial zoom shutter on the footage only, before titles/subtitles.
+ strength=ease((4.8-seconds)/.28)
+ aperture=(.08+.15*(1-ease(cut_time/.35)))*strength
+ base=cv.resize(np.asarray(scene),(768,432),interpolation=cv.INTER_AREA)
+ base=cv.GaussianBlur(base,(0,0),2.6)
+ blur=np.zeros_like(base,dtype=np.float32)
+ for scale in np.linspace(1,1+aperture,14):
+  blur+=crop(base,scale,w=768,h=432)
+ blurred=cv.convertScaleAbs(blur,alpha=.49/14,beta=4)
+ bg=Image.fromarray(cv.resize(blurred,(W,H),interpolation=cv.INTER_LINEAR))
+ if strength<1:bg=Image.blend(scene,bg,strength)
+ layer=hook_type();scale=.91+.09*ease(seconds/.24)+.025*seconds/4.8
+ layer=layer.resize((round(layer.width*scale),round(layer.height*scale)),Image.Resampling.LANCZOS)
+ if strength<1:layer.putalpha(layer.getchannel('A').point(lambda a:round(a*strength)))
+ bg.paste(layer,((W-layer.width)//2,555-layer.height//2),layer)
+ return bg
+
 def frames(idx,preview=False):
  global im,d,t,e,z
  length,cues=parts[idx];shots=[(f,s) for f,s,_ in cues if s]+[(length,'')];last=None
@@ -226,14 +267,12 @@ def frames(idx,preview=False):
    if k in ['height','bike','small','child','phone','screen','compare','board','large','blunder']:
     im=im.resize((1766,994),Image.Resampling.BILINEAR); canvas=Image.new('RGB',(W,H),ink);canvas.paste(im,(77,-18));im=canvas
    d=ImageDraw.Draw(im);now=(sum(a for a,_ in parts[:idx])+start+i)/30
-   if now<5.17:
-    x=106-int(50*(1-ease(now/.22)))
-    txt(x,591,'220 kg',220,gold,0,'lm',6);txt(x,751,'CHESS PIECES?!',102,cream,0,'lm',5)
    if reminder<=now<reminder+1.7:
     x=1480+int(460*(1-ease((now-reminder)/.23)))
     d.rounded_rectangle((x,69,x+354,157),44,gold);txt(x+177,110,'SUBSCRIBE',38,ink,1)
    if previous is not None and i<6 and (not reels or k=='split' or j%4==0):im=Image.blend(previous,im,(i+1)/6)
    if i==n-1:last=im.copy()
+   if now<4.8:im=opening(im,now,t)
    if idx!=9 or start+i<caption_end:
     which=next(m for m in reversed(range(len(cues))) if cues[m][0]<=start+i)
     sub=subtitle(cues[which][2],accents[idx][which]);im.paste(sub,(960-sub.width//2,909-sub.height//2),sub)
