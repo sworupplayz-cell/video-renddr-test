@@ -1,0 +1,21 @@
+{
+  "title": "THE WORLD\u2019S LARGEST CHESS SETUPS ARE ABSOLUTELY MASSIVE!",
+  "voice": "AI-generated English voice selected by user; user approved public GitHub publication of edited clips, narration, project and render.",
+  "fact_sources": [
+    "https://www.guinnessworldrecords.com/world-records/largest-chess-set",
+    "https://mhchess.com/giant-chess-set",
+    "https://www.chessdom.com/the-largest-chess-board-in-the-world-set-in-norway/",
+    "https://www.chessdom.com/100-square-meter-chess-board-arrived-in-stavanger/"
+  ],
+  "photos": {
+    "medicine-hat.jpg": "Quintin Soloviev, Medicine Hat, Alberta; CC BY 4.0 (cropped/graded). https://commons.wikimedia.org/wiki/File:Medicine_Hat,_Alberta.jpg ; license: https://creativecommons.org/licenses/by/4.0/",
+    "stavanger.jpg": "Eloy Martinez, Stavanger. Unsplash License. https://unsplash.com/photos/5v_MXJG4A20",
+    "tyres.jpg": "engin akyurt, discarded tyres. Unsplash License. https://unsplash.com/photos/KEaZffWNhyM",
+    "fischer.jpg": "Bert Verhoeff / Dutch National Archives; CC0. https://commons.wikimedia.org/wiki/File:Bobby_Fischer_1972.jpg",
+    "spassky.jpg": "Rob Croes / Dutch National Archives; CC0, photographed 1973 (not the 1972 match). https://commons.wikimedia.org/wiki/File:Eerste_ronde_IBM-schaaktoernooi,_Boris_Spasski,_Bestanddeelnr_926-5521.jpg",
+    "chess-closeup.jpg": "Leanna Cushman, Unsplash License. https://unsplash.com/photos/a-wooden-chess-board-with-black-and-white-chess-pieces-_GF3sgGkSB0"
+  },
+  "music": "All musical material CC0 via VSCO-2-CE; selected samples arranged into an original cue.",
+  "fonts": "Anton, DM Sans, IBM Plex Mono and Source Serif 4; bundled license texts in assets/licenses/fonts/.",
+  "geodata": "Natural Earth 1:50m coastlines, rivers and administrative boundaries; public domain. https://github.com/nvkelso/natural-earth-vector"
+}

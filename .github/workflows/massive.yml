@@ -1,4 +1,5 @@
-name: Giant chess • 1080p30
+name: Produce the Chess Setups documentary
+
 on:
   push:
     branches: ['arena/f452243d-video-renddr-test']
@@ -10,38 +11,196 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: chess-film-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  prepare:
-    name: Check B-roll and make contact prints
-    permissions:
-      contents: write
+  stock:
+    name: Verify licensed B-roll and package the edit sources
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the current edit branch
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Reuse validated Pexels downloads
+        uses: actions/cache@v5
+        with:
+          path: massive/work/stock
+          key: chess-film-stock-${{ hashFiles('massive/stock.py') }}
+      - name: Check, license-log and make proof sheets
+        run: python3 massive/stock.py
+      - name: Fail safely if a selected shot is missing
+        run: python3 massive/check_inputs.py
+      - name: Keep an editor proof contact sheet
+        uses: actions/upload-artifact@v6
+        with:
+          name: chess-edit-proof-sheets
+          path: massive/work/proofs/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Share only the selected licensed cutaways with the parallel render jobs
+        uses: actions/upload-artifact@v6
+        with:
+          name: chess-production-stock
+          path: |
+            massive/work/stock/*.mp4
+            massive/work/proofs/sources.json
+          if-no-files-found: error
+          retention-days: 1
+
+  audio:
+    name: Mix the approved narration and original music
+    needs: stock
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Install video tools
-        run: |
-          if ! command -v ffmpeg >/dev/null; then
-            sudo apt-get -qq update
-            sudo apt-get install -y -qq ffmpeg
-          fi
-      - uses: actions/cache@v5
+      - name: Render the precisely timed stereo audio master
+        run: python3 massive/mix.py
+      - name: Retain a temporary audio master for stitching
+        uses: actions/upload-artifact@v6
         with:
-          path: massive/work/stock
-          key: massive-stock-${{ hashFiles('massive/stock.py') }}
-      - name: Check free cutaways
-        run: python3 massive/stock.py
-      - uses: actions/upload-artifact@v6
-        with:
-          name: editorial-proofs
-          path: massive/work/proofs/
+          name: chess-audio-master
+          path: master-audio.m4a
+          if-no-files-found: error
           retention-days: 1
-      - name: Return proof sheets to the editor
-        if: github.event_name == 'push'
+
+  render:
+    name: Render video chunk ${{ matrix.index }} of 4
+    needs: stock
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        index: [0, 1, 2, 3]
+    steps:
+      - name: Check out the complete edit project
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Retrieve the selected free B-roll for this render worker
+        uses: actions/download-artifact@v6
+        with:
+          name: chess-production-stock
+          path: massive/work
+      - name: Render two timed 1080p chapters
+        run: python3 massive/render.py --chunk '${{ matrix.index }}' --out "chunk-${{ matrix.index }}.mp4" --crf 25
+      - name: Publish temporary parallel-render chunk
+        uses: actions/upload-artifact@v6
+        with:
+          name: chess-render-chunk-${{ matrix.index }}
+          path: chunk-${{ matrix.index }}.mp4
+          if-no-files-found: error
+          retention-days: 1
+
+  stitch:
+    name: Stitch, verify and stage the finished film
+    needs: [stock, audio, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Collect parallel video and mixed-audio artifacts
+        uses: actions/download-artifact@v6
+        with:
+          pattern: chess-render-chunk-*
+          merge-multiple: true
+          path: chunks
+      - name: Collect the narration and music master
+        uses: actions/download-artifact@v6
+        with:
+          name: chess-audio-master
+          path: audio
+      - name: Collect B-roll license records for the final credit manifest
+        uses: actions/download-artifact@v6
+        with:
+          name: chess-production-stock
+          path: massive/work
+      - name: Verify chunk order, stitch and mux the master audio
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = json.loads(Path('massive/timeline.json').read_text())
+          expected = round(sum(p['chapter_durations']) * p['format']['fps'])
+          paths = [Path('chunks') / f'chess-render-chunk-{i}.mp4' for i in range(4)]
+          # download-artifact's merge mode flattens, keeping the uploaded names.
+          paths = [Path('chunks') / f'chunk-{i}.mp4' for i in range(4)]
+          for f in paths:
+              if not f.is_file() or not f.stat().st_size:
+                  raise SystemExit(f'Missing/empty parallel render chunk: {f}')
+          Path('concat.txt').write_text(''.join(f"file '{f.resolve()}'\n" for f in paths))
+          print('Planned:', expected, 'CFR frames; total', expected/30, 'seconds')
+          PY
+          mkdir -p exports
+          ffmpeg -hide_banner -loglevel warning -y -f concat -safe 0 -i concat.txt -map 0:v:0 -c copy -movflags +faststart video-only.mp4
+          ffmpeg -hide_banner -loglevel warning -y -i video-only.mp4 -i audio/master-audio.m4a \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a copy -map_metadata -1 \
+            -metadata title="THE WORLD'S LARGEST CHESS SETUPS ARE ABSOLUTELY MASSIVE!" \
+            -metadata comment="16:9 • 1920×1080 • 30 fps • Natural-phrase subtitles burned in" \
+            -movflags +faststart exports/THE_WORLDS_LARGEST_CHESS_SETUPS.mp4
+      - name: Write the source and licensing manifest alongside the export
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          f=json.loads(Path('massive/credits.json').read_text())
+          s=json.loads(Path('massive/work/proofs/sources.json').read_text())
+          f['licensed_b_roll']={k:v for k,v in s.items() if 'error' not in v}
+          Path('exports/credits-and-sources.json').write_text(json.dumps(f,indent=2)+'\n')
+          PY
+      - name: Verify 1080p30, AAC stereo, duration, and full-file decode
+        run: |
+          set -euo pipefail
+          ffprobe -v error -show_entries format=duration,size,bit_rate:stream=codec_name,width,height,r_frame_rate,sample_rate,channels -of json exports/THE_WORLDS_LARGEST_CHESS_SETUPS.mp4 | tee exports/technical-check.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          q=json.loads(Path('exports/technical-check.json').read_text())
+          v=next(s for s in q['streams'] if s['codec_type']=='video')
+          a=next(s for s in q['streams'] if s['codec_type']=='audio')
+          duration=float(q['format']['duration'])
+          assert (v['codec_name'],v['width'],v['height'],v['r_frame_rate'])==('h264',1920,1080,'30/1'),v
+          assert (a['codec_name'],a['sample_rate'],a['channels'])==('aac','48000',2),a
+          assert 282.2 <= duration <= 282.7,duration
+          print(f'PASS: H.264 1920x1080 CFR30 + 48kHz stereo AAC, {duration:.3f}s, {Path("exports/THE_WORLDS_LARGEST_CHESS_SETUPS.mp4").stat().st_size:,} bytes')
+          PY
+          ffmpeg -v error -i exports/THE_WORLDS_LARGEST_CHESS_SETUPS.mp4 -f null -
+      - name: Publish the user-approved downloadable video artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: THE_WORLDS_LARGEST_CHESS_SETUPS
+          path: |
+            exports/THE_WORLDS_LARGEST_CHESS_SETUPS.mp4
+            exports/credits-and-sources.json
+            exports/technical-check.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Stage checksum-verified output for the Drive transfer
         env:
           GH_TOKEN: ${{ github.token }}
+        run: python3 massive/transfer.py stage exports/THE_WORLDS_LARGEST_CHESS_SETUPS.mp4
+      - name: Render and download details
         run: |
-          zip -qj proofs.zip massive/work/proofs/*
-          python3 massive/transfer.py stage proofs.zip
+          {
+            echo '## Finished film'
+            echo '- Full-length **16:9, 1920×1080, 30fps** H.264 documentary, natural-phrase subtitles, eight-part synced narration and original instrumental score.'
+            echo '- All four parallel picture chunks were stitched, the complete MP4 decode-checked, and its 48 kHz stereo sound verified.'
+            echo '- Download **THE_WORLDS_LARGEST_CHESS_SETUPS** from this run’s **Artifacts** panel. A SHA-256-verified temporary transfer is staged for upload to Drive.'
+            echo '- Credits, selected Pexels clip pages and source hashes are packaged alongside the video.'
+          } >> "$GITHUB_STEP_SUMMARY"

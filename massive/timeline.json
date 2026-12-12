@@ -1,0 +1,346 @@
+{
+  "title": "THE WORLD'S LARGEST CHESS SETUPS ARE ABSOLUTELY MASSIVE!",
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "video": "H.264 yuv420p",
+    "audio": "AAC stereo"
+  },
+  "chapter_starts": [
+    0.0,
+    32.0,
+    62.0,
+    102.1,
+    125.5,
+    170.1,
+    203.0,
+    234.5
+  ],
+  "chapter_durations": [
+    32.0,
+    30.0,
+    40.1,
+    23.4,
+    44.6,
+    32.9,
+    31.5,
+    47.9
+  ],
+  "audio": {
+    "narration": "assets/voice/01.wav..08.wav",
+    "narration_peak_target_lufs": -16,
+    "music": "assets/music/score.mp3",
+    "music_cc0_source": "VSCO-2-CE (CC0); original piano, strings and bass cue"
+  },
+  "chapters": [
+    {
+      "label": "Open",
+      "scenes": [
+        [
+          "image",
+          "assets/art/01-opening.jpg",
+          7.0
+        ],
+        [
+          "video",
+          "lift",
+          0.0,
+          6.0
+        ],
+        [
+          "video",
+          "duel",
+          1.0,
+          5.0
+        ],
+        [
+          "video",
+          "move",
+          1.0,
+          5.0
+        ],
+        [
+          "video",
+          "pieces",
+          1.0,
+          5.0
+        ],
+        [
+          "video",
+          "classic",
+          1.0,
+          4.0
+        ]
+      ]
+    },
+    {
+      "label": "Medicine Hat / the record",
+      "scenes": [
+        [
+          "image",
+          "assets/art/location-canada.jpg",
+          5.0
+        ],
+        [
+          "image",
+          "assets/photos/medicine-hat.jpg",
+          5.0
+        ],
+        [
+          "video",
+          "hat",
+          0.0,
+          3.0
+        ],
+        [
+          "video",
+          "hat",
+          3.2,
+          4.0
+        ],
+        [
+          "video",
+          "hat",
+          9.4,
+          6.0
+        ],
+        [
+          "video",
+          "hat",
+          17.5,
+          7.0
+        ]
+      ]
+    },
+    {
+      "label": "Medicine Hat / the pieces",
+      "scenes": [
+        [
+          "image",
+          "assets/art/04_08_medicine-hat.jpg",
+          4
+        ],
+        [
+          "video",
+          "hat",
+          9.5,
+          4
+        ],
+        [
+          "image",
+          "assets/art/03-king-study.jpg",
+          9
+        ],
+        [
+          "video",
+          "pieces",
+          0.8,
+          5.1
+        ],
+        [
+          "image",
+          "assets/art/03-scale.jpg",
+          8
+        ],
+        [
+          "image",
+          "assets/art/04_08_medicine-hat.jpg",
+          10
+        ]
+      ]
+    },
+    {
+      "label": "Medicine Hat / community",
+      "scenes": [
+        [
+          "image",
+          "assets/photos/medicine-hat.jpg",
+          5.0
+        ],
+        [
+          "video",
+          "hat",
+          18.0,
+          7.0
+        ],
+        [
+          "video",
+          "hat",
+          25.8,
+          7.0
+        ],
+        [
+          "video",
+          "hat",
+          32.0,
+          4.4
+        ]
+      ]
+    },
+    {
+      "label": "Norway / MegaChess",
+      "scenes": [
+        [
+          "image",
+          "assets/art/location-norway.jpg",
+          6.0
+        ],
+        [
+          "video",
+          "park",
+          0.0,
+          4.0
+        ],
+        [
+          "video",
+          "park",
+          5.0,
+          8.0
+        ],
+        [
+          "image",
+          "assets/art/05-king-study.jpg",
+          6.6
+        ],
+        [
+          "image",
+          "assets/art/03-scale.jpg",
+          8.0
+        ],
+        [
+          "video",
+          "park",
+          24.0,
+          6.0
+        ],
+        [
+          "image",
+          "assets/photos/stavanger.jpg",
+          6.0
+        ]
+      ]
+    },
+    {
+      "label": "Recycled materials / chess history",
+      "scenes": [
+        [
+          "image",
+          "assets/art/06-recycled.jpg",
+          5
+        ],
+        [
+          "image",
+          "assets/photos/tyres.jpg",
+          5
+        ],
+        [
+          "video",
+          "rubber",
+          1,
+          5.5
+        ],
+        [
+          "image",
+          "assets/art/06-chess-history.jpg",
+          10
+        ],
+        [
+          "image",
+          "assets/photos/chess-closeup.jpg",
+          7.4
+        ]
+      ]
+    },
+    {
+      "label": "Opening ceremony / Carlsen & Anand",
+      "scenes": [
+        [
+          "video",
+          "park",
+          0,
+          5
+        ],
+        [
+          "video",
+          "park",
+          5,
+          6
+        ],
+        [
+          "video",
+          "park",
+          24,
+          5
+        ],
+        [
+          "video",
+          "park",
+          32,
+          6
+        ],
+        [
+          "video",
+          "park",
+          41,
+          5.7
+        ],
+        [
+          "video",
+          "park",
+          46.1,
+          2.8
+        ],
+        [
+          "image",
+          "assets/art/07_08_stavanger.jpg",
+          1
+        ]
+      ]
+    },
+    {
+      "label": "Closing",
+      "scenes": [
+        [
+          "image",
+          "assets/art/03-scale.jpg",
+          8.0
+        ],
+        [
+          "image",
+          "assets/art/07-modern-chess.jpg",
+          6.0
+        ],
+        [
+          "video",
+          "park",
+          9.0,
+          7.0
+        ],
+        [
+          "video",
+          "fall",
+          0.5,
+          5.0
+        ],
+        [
+          "image",
+          "assets/photos/medicine-hat.jpg",
+          4.0
+        ],
+        [
+          "image",
+          "assets/art/08-end.jpg",
+          17.9
+        ]
+      ]
+    }
+  ],
+  "source_truth": {
+    "medicine_hat_reference": "assets/shots/hat.mp4, silent selected cuts from Shaw TV Canada reference",
+    "stavanger_reference": "assets/shots/park.mp4, silent selected cuts from Stavanger Norway Chess reference",
+    "generic_licensed_stock": "Pexels cutaways, used as general illustrative B-roll, not identified as the record installations",
+    "cgi": "King scale cards visibly identified as illustrative 3D models, not actual site photos",
+    "stl_reference": "assets/photos/stl.jpg, not used to depict Medicine Hat or Stavanger"
+  }
+}

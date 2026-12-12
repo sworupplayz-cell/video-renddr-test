@@ -9,3 +9,8 @@ __pycache__/
 /image-search/
 /exports/
 /massive/work/
+
+# Local scratch exports; production output is retained as a GitHub Actions artifact.
+/master-audio.m4a
+/video-only.mp4
+/concat.txt

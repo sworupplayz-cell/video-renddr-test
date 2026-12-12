@@ -18,19 +18,12 @@ PROOFS = WORK / 'proofs'
 # key: (Pexels video number, photographer, original page slug)
 REEL = {
     'move': (6689582, 'Tima Miroshnichenko', 'people-playing-chess'),
-    'opening': (8469091, 'Ivan S', 'close-up-video-of-people-playing-chess'),
-    'game': (6600356, 'Tima Miroshnichenko', 'close-up-footage-of-a-person-doing-chess-move'),
     'pieces': (7688808, 'KoolShooters', 'close-up-view-of-people-playing-chess'),
-    'craft': (5972110, 'Ono Kosuki', 'wood-shaving-using-power-tools'),
     'rubber': (5302701, 'Enis Yavuz', 'close-up-video-of-a-tire-tread'),
-    'street': (5207053, 'cottonbro studio', 'close-up-view-of-people-riding-a-motorcycle'),
-    'studio': (6688641, 'Tima Miroshnichenko', 'people-playing-giant-chess-game'),
     'duel': (6689094, 'Tima Miroshnichenko', 'man-and-woman-standing-on-a-giant-chess-board'),
     'lift': (6688627, 'Tima Miroshnichenko', 'man-moving-giant-chess-piece'),
-    'phone': (6688372, 'Tima Miroshnichenko', 'chess-game'),
     'classic': (855387, 'Pixabay', 'chess-game'),
     'fall': (7688879, 'KoolShooters', 'chess-pieces-falling-from-a-wooden-table'),
-    'home': (6058365, 'Vlada Karpovich', 'two-men-playing-chess'),
 }
 
 

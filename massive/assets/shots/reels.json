@@ -1,0 +1,94 @@
+{
+  "hat": {
+    "edited_file": "hat.mp4",
+    "source_filename": "The-Worlds-Largest-SnapYT.App.mp4",
+    "source_kind": "silent edited excerpt from user-provided reference footage",
+    "source_fps": 29,
+    "source_width": 854,
+    "source_height": 470,
+    "source_duration_seconds": 148.068,
+    "original_md5": "b431a4e69262171e3a8fc717cb8f6b74",
+    "excerpt_is_a_reel_of": "zero-based source-frame ranges below",
+    "fps": 29,
+    "cuts": [
+      [
+        423,
+        494
+      ],
+      [
+        766,
+        931
+      ],
+      [
+        964,
+        1230
+      ],
+      [
+        1661,
+        1834
+      ],
+      [
+        2920,
+        2981
+      ],
+      [
+        3027,
+        3413
+      ],
+      [
+        3609,
+        4291
+      ]
+    ]
+  },
+  "park": {
+    "edited_file": "park.mp4",
+    "source_filename": "The-Worlds-largest-SnapYT.App.mp4",
+    "source_kind": "silent edited excerpt from user-provided reference footage",
+    "source_fps": 30,
+    "source_width": 1920,
+    "source_height": 1080,
+    "source_duration_seconds": 59.999,
+    "original_md5": "5a5a29943d6128a7f1210023e2efe02b",
+    "excerpt_is_a_reel_of": "zero-based source-frame ranges below",
+    "fps": 30,
+    "cuts": [
+      [
+        0,
+        105
+      ],
+      [
+        158,
+        202
+      ],
+      [
+        229,
+        800
+      ],
+      [
+        831,
+        946
+      ],
+      [
+        968,
+        1086
+      ],
+      [
+        1140,
+        1239
+      ],
+      [
+        1267,
+        1439
+      ],
+      [
+        1445,
+        1604
+      ],
+      [
+        1639,
+        1724
+      ]
+    ]
+  }
+}
