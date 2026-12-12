@@ -1,3 +1,10 @@
 __pycache__/
 *.py[cod]
 .DS_Store
+
+.venv/
+google_drive/
+sources.jpg
+chess/media/
+chess/*.mp4
+chess/*.wav

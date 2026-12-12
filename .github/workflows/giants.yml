@@ -1,0 +1,37 @@
+name: Giant chess documentary
+on:
+  push:
+    branches: [arena/dd6e44bb-video-renddr-test]
+    paths: ['chess/render.py']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        part: [0,1,2,3,4,5,6,7,8,9]
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd chess && bash run.sh ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: chess/part*.mp4
+          retention-days: 1
+  stitch:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          merge-multiple: true
+          path: chess
+      - run: cd chess && bash run.sh stitch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GiantChess
+          path: chess/GiantChess.mp4
+          compression-level: 0
