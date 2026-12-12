@@ -1,41 +1,42 @@
-# Why Humans Have a Tailbone — 3D CGI short
+# Why Humans Have a Tailbone — vertical 3D CGI short
 
-A 38.9-second English explainer made from the supplied narration, with a stylized low-poly 3D primate, tree-climbing scene, evolutionary progression, and highlighted human coccyx. Phrase-level captions are burned into the video; `subtitles.srt` is also included as a sidecar.
+A 38.9-second portrait explainer built from the supplied narration. Unlike a slideshow or a sequence of still shots, every rendered frame advances an articulated character, a swaying tail, the environment, particles, and the camera. The video moves continuously from a tree-climbing primate, through an upright evolutionary transition, into a close-up of the human coccyx. Smoothly shaded 3D meshes are rendered in Three.js using headless Chromium/SwiftShader.
 
 ## Deliverable settings
 
-- 1920 × 1080, 16:9
-- 30 fps, H.264 MP4
-- 38.92 seconds (1,168 frames)
-- English synthesized narration + quiet background bed
-- Burned-in captions and matching SRT
-- 8 independent video chunks concatenated before the narration/music is muxed
+- **1080 × 1920 portrait (9:16)**
+- **30 fps**, H.264 MP4
+- **38.92 seconds** (1,168 frames)
+- English synthesized narration with quiet background music
+- Burned-in phrase captions and a matching `subtitles.srt` sidecar
+- Eight independently rendered frame chunks, stitched before audio is muxed
 
 ## Render locally
 
-Python 3.11+ and a working FFmpeg executable are required. The helper uses the FFmpeg binary bundled by `imageio-ffmpeg`.
+Node.js 22+, Python 3.11+, and the bundled FFmpeg dependency are used. Chromium and SwiftShader are provided by the npm dependency, so no system Blender install or external 3D asset downloads are needed.
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r video_projects/tailbone/requirements.txt
+npm ci --prefix video_projects/tailbone
 video_projects/tailbone/render_local.sh
 ```
 
-The final file is written to `video_projects/tailbone/rendered/why-humans-have-a-tailbone.mp4`. Chunk count and parallel workers can be adjusted:
+The final file is written to `video_projects/tailbone/rendered/why-humans-have-a-tailbone-vertical.mp4`. Chunk count and local parallel workers can be adjusted:
 
 ```bash
-CHUNKS=8 WORKERS=4 video_projects/tailbone/render_local.sh
+CHUNKS=8 WORKERS=2 video_projects/tailbone/render_local.sh
 ```
 
-To render a single section/chunk manually, use half-open frame ranges:
+To render one chunk manually:
 
 ```bash
-.venv/bin/python video_projects/tailbone/render.py \
+PYTHON="$PWD/.venv/bin/python" node video_projects/tailbone/render_3d.mjs \
   --start-frame 0 --end-frame 146 --out chunk-000.mp4
 ```
 
 ## Render on GitHub Actions
 
-The manual workflow `.github/workflows/render-tailbone.yml` uses a planning job, a parallel matrix of frame-range jobs, and a final chunk-stitch/audio-mux job. Run **Actions → Render Tailbone CGI Short → Run workflow**. The stitched MP4, SRT, and project sources are stored in the workflow artifact.
+The manual workflow `.github/workflows/render-tailbone.yml` plans frame ranges, renders them as a parallel matrix, then stitches the chunks and muxes the master audio. Run **Actions → Render Tailbone CGI Short → Run workflow**. The final MP4, SRT, and project source are stored in the workflow artifact.
 
-All meshes, camera projection, color, and subtitle timings are generated from this folder; no external 3D models or stock footage are required. Update `script.txt`, narration audio, `DURATION` in `render.py`, and the workflow planner together for a different episode.
+The animated meshes, rig motions, camera path, scene lighting, and caption timing are generated from this folder; no external 3D models or stock footage are required. Update `script.txt`, the voiceover, `DURATION` in `render_3d.mjs` and `scene.js`, `subtitles.srt`, and the workflow planner together for a different episode.

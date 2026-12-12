@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=1080, height=1920, initial-scale=1, maximum-scale=1" />
+  <title>Why Humans Have a Tailbone — vertical 3D short</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width:1080px; height:1920px; margin:0; overflow:hidden; background:#07121d; }
+    body { position:relative; color:#fff9e8; font-family:Arial, Helvetica, sans-serif; }
+    canvas { position:absolute; inset:0; width:1080px; height:1920px; display:block; z-index:0; }
+    #overlay { position:absolute; inset:0; pointer-events:none; z-index:2; }
+    #header { position:absolute; left:74px; top:86px; width:930px; opacity:1; transition:none; text-shadow:0 4px 22px rgba(0,0,0,.8); }
+    #kicker { color:#65e2df; font-size:24px; font-weight:700; letter-spacing:5px; }
+    #title { margin-top:13px; color:#fff7e4; font-size:64px; font-weight:900; letter-spacing:1px; }
+    #scene-label { position:absolute; left:76px; top:294px; color:#89d6d7; font-size:21px; font-weight:700; letter-spacing:3px; text-shadow:0 2px 14px #07121d; }
+    #subtitle { position:absolute; left:64px; bottom:184px; width:952px; min-height:76px; padding:22px 26px 23px; border:2px solid rgba(115,219,223,.46); border-radius:20px; background:rgba(3,10,19,.82); color:#fff8e7; text-align:center; font-size:43px; font-weight:800; line-height:1.22; letter-spacing:.1px; -webkit-text-stroke:.45px #1b1d1b; text-shadow:0 3px 0 #05080d, 0 0 15px rgba(0,0,0,.9); }
+    #callout-line { position:absolute; inset:0; width:1080px; height:1920px; overflow:visible; }
+    #callout { position:absolute; width:270px; padding:14px 18px; border:1px solid rgba(255,201,121,.8); border-radius:14px; background:rgba(15,17,23,.85); color:#ffe1a9; font-size:23px; font-weight:800; letter-spacing:1px; opacity:0; text-align:center; box-shadow:0 0 30px rgba(255,166,69,.23); }
+  </style>
+</head>
+<body>
+  <div id="overlay">
+    <header id="header">
+      <div id="kicker">A 3D FIELD STUDY · HUMAN EVOLUTION</div>
+      <div id="title">THE TAILBONE</div>
+    </header>
+    <div id="scene-label">TREE-CLIMBING PRIMATES</div>
+    <svg id="callout-line" viewBox="0 0 1080 1920" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" stroke="rgba(255,199,114,.92)" stroke-width="3"/><circle cx="0" cy="0" r="7" fill="#ffca77"/></svg>
+    <div id="callout">COCCYX · TAILBONE</div>
+    <div id="subtitle"></div>
+  </div>
+  <script src="/bundle.js"></script>
+  <script>
+    window.addEventListener('load', async () => {
+      try { await window.TailboneScene.createScene(); }
+      catch (e) { console.error(e); document.body.dataset.error = String(e); }
+    });
+  </script>
+</body>
+</html>

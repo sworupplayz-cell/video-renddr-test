@@ -1,0 +1,17 @@
+{
+  "name": "tailbone-vertical-cgi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild scene.js --bundle --format=iife --global-name=TailboneScene --outfile=rendered/bundle.js"
+  },
+  "dependencies": {
+    "@sparticuz/chromium": "158.0.1",
+    "puppeteer-core": "26.1.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

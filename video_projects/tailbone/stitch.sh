@@ -5,7 +5,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 PYTHON="${PYTHON:-$REPO/.venv/bin/python}"
 CHUNK_DIR="${1:-$HERE/rendered/chunks}"
-OUT="${2:-$HERE/rendered/why-humans-have-a-tailbone.mp4}"
+OUT="${2:-$HERE/rendered/why-humans-have-a-tailbone-vertical.mp4}"
 DURATION="38.92"
 FFMPEG="$($PYTHON -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
 mkdir -p "$(dirname "$OUT")"
@@ -26,7 +26,7 @@ VIDEO_ONLY="${OUT%.mp4}.video-only.mp4"
   -i "$VIDEO_ONLY" -map 2:v:0 -map "[a]" \
   -c:v copy -c:a aac -b:a 192k -movflags +faststart -t "$DURATION" \
   -metadata title="Why Humans Have a Tailbone" \
-  -metadata comment="1080p 30fps chunk-rendered 3D CGI explainer with burned-in English captions" \
+  -metadata comment="1080x1920 9:16 at 30fps; continuous 3D CGI animation with burned-in English captions" \
   "$OUT"
 
 "$FFMPEG" -hide_banner -loglevel error -i "$OUT" -f null -

@@ -1,4 +1,4 @@
-name: Render Tailbone CGI Short
+name: Render Tailbone Vertical CGI Short
 
 on:
   workflow_dispatch:
@@ -28,9 +28,6 @@ jobs:
       duration: ${{ steps.plan.outputs.duration }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
       - id: plan
         env:
           CHUNKS: ${{ inputs.chunks }}
@@ -59,23 +56,32 @@ jobs:
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: video_projects/tailbone/package-lock.json
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - name: Install renderer dependencies
-        run: python -m pip install -r video_projects/tailbone/requirements.txt
-      - name: Render frame range
+        run: |
+          npm ci --prefix video_projects/tailbone
+          python -m pip install -r video_projects/tailbone/requirements.txt
+      - name: Render portrait 3D frame range
         env:
           CRF: ${{ inputs.crf }}
           PRESET: ${{ inputs.preset }}
+          PYTHON: python
+          AWS_EXECUTION_ENV: AWS_Lambda_nodejs22.x
         run: |
-          python video_projects/tailbone/render.py \
+          node video_projects/tailbone/render_3d.mjs \
             --start-frame '${{ matrix.start }}' --end-frame '${{ matrix.end }}' \
             --crf "$CRF" --preset "$PRESET" \
             --out "chunk-$(printf '%03d' '${{ matrix.index }}').mp4"
       - uses: actions/upload-artifact@v4
         with:
-          name: tailbone-chunk-${{ matrix.index }}
+          name: tailbone-vertical-chunk-${{ matrix.index }}
           path: chunk-*.mp4
           retention-days: 1
 
@@ -87,38 +93,37 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install renderer dependencies
+      - name: Install muxing dependency
         run: python -m pip install -r video_projects/tailbone/requirements.txt
       - uses: actions/download-artifact@v4
         with:
-          pattern: tailbone-chunk-*
+          pattern: tailbone-vertical-chunk-*
           merge-multiple: true
           path: video_projects/tailbone/rendered/chunks
-      - name: Stitch video chunks and mux narration/music
+      - name: Stitch frame chunks and mux narration/music
         env:
           PYTHON: python
-          DURATION: ${{ needs.plan.outputs.duration }}
         run: |
           video_projects/tailbone/stitch.sh \
             video_projects/tailbone/rendered/chunks \
-            video_projects/tailbone/rendered/why-humans-have-a-tailbone.mp4
+            video_projects/tailbone/rendered/why-humans-have-a-tailbone-vertical.mp4
           cp video_projects/tailbone/subtitles.srt video_projects/tailbone/rendered/
-      - name: Verify final MP4
+      - name: Verify final portrait MP4
         run: |
           python - <<'PY'
           import imageio_ffmpeg, subprocess
           p = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-hide_banner', '-i',
-                              'video_projects/tailbone/rendered/why-humans-have-a-tailbone.mp4'],
+                              'video_projects/tailbone/rendered/why-humans-have-a-tailbone-vertical.mp4'],
                              text=True, capture_output=True)
           print(p.stderr)
-          if p.returncode not in (0, 1) or '1920x1080' not in p.stderr or '30 fps' not in p.stderr:
-              raise SystemExit('Final MP4 did not pass the expected format check')
+          if p.returncode not in (0, 1) or '1080x1920' not in p.stderr or '30 fps' not in p.stderr:
+              raise SystemExit('Final MP4 did not pass the expected 9:16 / 30fps format check')
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: tailbone-cgi-final
+          name: tailbone-vertical-cgi-final
           path: |
-            video_projects/tailbone/rendered/why-humans-have-a-tailbone.mp4
+            video_projects/tailbone/rendered/why-humans-have-a-tailbone-vertical.mp4
             video_projects/tailbone/rendered/subtitles.srt
             video_projects/tailbone/script.txt
             video_projects/tailbone/README.md

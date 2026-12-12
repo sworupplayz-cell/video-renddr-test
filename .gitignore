@@ -4,3 +4,4 @@ __pycache__/
 .venv/
 output/
 video_projects/tailbone/rendered/
+node_modules/
