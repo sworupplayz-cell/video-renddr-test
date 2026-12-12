@@ -1,3 +1,11 @@
 __pycache__/
 *.py[cod]
 .DS_Store
+
+# Local media and renders. Do not publish Drive originals.
+/.venv/
+/.cache/
+/google_drive/
+/image-search/
+/exports/
+/massive/work/

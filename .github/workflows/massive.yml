@@ -1,0 +1,38 @@
+name: Giant chess • 1080p30
+on:
+  push:
+    branches: ['arena/f452243d-video-renddr-test']
+    paths:
+      - 'massive/**'
+      - '.github/workflows/massive.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Check B-roll and make contact prints
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install video tools
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get install -y -qq ffmpeg
+          fi
+      - uses: actions/cache@v4
+        with:
+          path: massive/work/stock
+          key: massive-stock-${{ hashFiles('massive/stock.py') }}
+      - name: Check free cutaways
+        run: python3 massive/stock.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editorial-proofs
+          path: massive/work/proofs/
+          retention-days: 1
