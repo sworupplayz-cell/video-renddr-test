@@ -1,0 +1,114 @@
+name: Render Ricks-Clips Short (Parallel 1080p 30fps)
+
+# Renders a ricks-clips video (Remotion/Three.js engine in ./kit) on GitHub-hosted
+# runners, split into 8 parallel chunks, then stitches and muxes the voice track.
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: 'Video id under kit/src/videos/ (sets the VIDEO env the engine reads)'
+        required: true
+        default: '03_goldegg'
+      composition:
+        description: 'Remotion composition ID'
+        required: true
+        default: 'Video'
+      scale:
+        description: 'Render scale (1 = 1080x1920, 0.5 = 540x960)'
+        required: true
+        default: '1'
+
+jobs:
+  render_chunks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Chromium system deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libnss3 libnspr4 libgbm1 libasound2
+
+      - name: Install kit dependencies
+        working-directory: kit
+        run: npm install
+
+      - name: Render chunk ${{ matrix.chunk }}
+        working-directory: kit
+        env:
+          VIDEO: ${{ inputs.video }}
+        run: |
+          TOTAL_CHUNKS=8
+          TOTAL_FRAMES=$(npx remotion compositions --json | python3 -c "import sys,json; d=json.load(sys.stdin); c=[x for x in d if x['id']=='${{ inputs.composition }}'] or [{'durationInFrames':1588}]; print(c[0]['durationInFrames'])")
+          CHUNK_SIZE=$(( (TOTAL_FRAMES + TOTAL_CHUNKS - 1) / TOTAL_CHUNKS ))
+          START=$(( ${{ matrix.chunk }} * CHUNK_SIZE ))
+          END=$(( START + CHUNK_SIZE - 1 ))
+          if [ "$END" -ge "$TOTAL_FRAMES" ]; then END=$(( TOTAL_FRAMES - 1 )); fi
+          echo "Rendering frames ${START}-${END} of ${TOTAL_FRAMES} (scale=${{ inputs.scale }}, video=${{ inputs.video }})"
+          npx remotion render "${{ inputs.composition }}" "chunk-${{ matrix.chunk }}.mp4" \
+            --frames="${START}-${END}" \
+            --scale="${{ inputs.scale }}" \
+            --props='{"voice":false,"audio":false}' \
+            --gl=swangle \
+            --concurrency=1 \
+            --timeout=600000
+
+      - name: Upload chunk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: kit/chunk-${{ matrix.chunk }}.mp4
+          retention-days: 1
+
+  stitch:
+    needs: render_chunks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+
+      - name: Download all chunks
+        uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          merge-multiple: true
+          path: chunks
+
+      - name: Stitch video & mux voice
+        run: |
+          : > list.txt
+          for i in 0 1 2 3 4 5 6 7; do
+            echo "file '$(pwd)/chunks/chunk-${i}.mp4'" >> list.txt
+          done
+          ffmpeg -y -v warning -f concat -safe 0 -i list.txt -c copy video_only.mp4
+          VOICE="kit/public/${{ inputs.video }}/voice.mp3"
+          OUT="${{ inputs.composition }}-1080p-30fps.mp4"
+          if [ -f "$VOICE" ]; then
+            echo "Muxing voice track: $VOICE"
+            ffmpeg -y -v warning -i video_only.mp4 -i "$VOICE" \
+              -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -shortest "$OUT"
+          else
+            echo "No voice file at $VOICE; delivering video-only"
+            mv video_only.mp4 "$OUT"
+          fi
+          ls -lh "$OUT"
+
+      - name: Upload final MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.composition }}-1080p-30fps
+          path: ${{ inputs.composition }}-1080p-30fps.mp4
+          retention-days: 7
