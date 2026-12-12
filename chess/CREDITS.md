@@ -1,0 +1,14 @@
+# The world's largest chess setups are absolutely massive!
+
+Footage excerpts: supplied Medicine Hat report (Shaw TV) and Norway Chess opening video. Confirm clearance from the original rights holders before distribution. No original clip audio used.
+
+Additional photography (Wikimedia Commons; framing, grading and pan/zoom edits to the respective stills retain their listed licences):
+
+- [Stavanger Sentrum-Airphoto-modf](https://commons.wikimedia.org/wiki/File:Stavanger_Sentrum-Airphoto-modf.jpg) — Godztian / Aqwis, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
+- [Chess pieces close up](https://commons.wikimedia.org/wiki/File:Chess_pieces_close_up.jpg) — Aaaatu / Aatu Dorochenko, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- [Tire piles waiting for recycling](https://commons.wikimedia.org/wiki/File:Tire_piles_waiting_for_recycling.jpg) — Spielvogel, CC0. Illustrative, not the specific tyres used.
+- Coastline: Natural Earth via world-atlas, public domain. Route is illustrative.
+- Barlow Condensed and Montserrat via Fontsource (OFL); DejaVu Sans chess glyphs.
+- Original procedural music and effects. Narration synthesized from the supplied script, correcting the imperial conversion and noting the wheels.
+
+References: [Medicine Hat News](https://medicinehatnews.com/sunny-escapes/2026/05/18/icymi-big-pieces-big-fun-discover-medicine-hats-giant-outdoor-chess-game/), [Chessdom: construction](https://www.chessdom.com/100-square-meter-chess-board-arrived-in-stavanger/), [opening](https://www.chessdom.com/the-largest-chess-board-in-the-world-set-in-norway/).
