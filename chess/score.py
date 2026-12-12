@@ -18,13 +18,14 @@ def soundtrack(ff,parts):
   t=time(.19);a=np.sin(t*tone*6.28)+.48*np.sin(t*tone*10.3)+.19*rng.normal(size=len(t));add(pos,v*a*np.exp(-42*t))
  def sweep(pos,v):
   t=time(.68);a=np.convolve(rng.normal(size=len(t)),np.ones(33)/6,'same');add(max(0,pos-.51),v*a*np.sin(np.pi*t/.68)**3)
- offset=0; breaks=[]
+ offset=0; breaks=[];quiet_cues=[]
  for i,(frames,cues) in enumerate(parts):
-  a=np.frombuffer(sp.check_output(ff+['-i',f'{i}.mp3','-ar','48000','-ac','1','-f','f32le','-']),'<f4');assert len(a)<=frames*1600
+  a=np.frombuffer(sp.check_output(ff+['-i',f'{i}.flac','-ar','48000','-ac','1','-f','f32le','-']),'<f4');assert len(a)<=frames*1600
   voice[offset:offset+len(a)]=a*(.117/np.sqrt(np.mean(a*a)))
   for f,s,_ in cues:
    if not s:continue
    pos=offset/R+f/30;k=s.split(':')[0]
+   if k in ('map','blunder'):quiet_cues.append(pos)
    if k in ('map','title','history','split','air','subscribe','blunder','end'):
     sweep(pos,.025);kick(pos,.142);breaks.append(pos)
    if ':' in s or k in ('height','compare','board','large','child','small','tyres','bike','phone'):
@@ -35,7 +36,7 @@ def soundtrack(ff,parts):
  # 120 bpm, eight-bar cycles with a quieter middle eight
  chords=[(38,53,57,64,65),(34,53,58,62,69),(41,53,60,65,69),(36,52,55,62,67)]
  for bar,start in enumerate(np.arange(0,length/R-1.8,2.)):
-  root,*notes=chords[bar//2%4];quiet=bar%16 in [7,14,15] or 132<start<141 or 310<start<318
+  root,*notes=chords[bar//2%4];quiet=bar%16 in [7,14,15] or any(pos-2<start<pos+3 for pos in quiet_cues)
   for j,m in enumerate(notes):note(start,m,.0065,2.45,(-1)**j*.38,True)
   for j in ([0,5] if quiet else [0,3,4,7]):note(start+.25*j,root+(12 if j==7 else 0),.035,1.18)
   for j in ([0,3,6] if bar%4<2 else [0,2,3,5,6,7]):
@@ -48,7 +49,14 @@ def soundtrack(ff,parts):
  for pos in breaks:
   i=int(pos*R);music[max(0,i-12000):i]*=np.linspace(1,.33,min(i,12000))[:,None]
  music[-2*R:]*=np.linspace(1,0,2*R)[:,None]
- mix=np.tanh(1.21*(voice[:,None]+music))*.94
+ # Smooth 10 ms speech detector: duck the score by up to 5 dB,
+ # with look-ahead and a gradual release across breaths.
+ blocks=np.pad(voice,(0,(-length)%480)).reshape(-1,480)
+ active=(np.mean(blocks**2,axis=1)>.00035).astype(float)
+ envelope=np.convolve(active,np.ones(35)/35,mode='same')
+ gain=1-.44*np.minimum(1,3*envelope)
+ music*=np.interp(np.arange(length),np.arange(len(gain))*480,gain)[:,None]
+ mix=np.tanh(1.26*(voice[:,None]+music))*.94
  with wave.open('mix.wav','wb') as out:
   out.setparams((2,2,R,0,'NONE',''));out.writeframes((mix*32767).astype('<i2').tobytes())
 def stitch(ff,parts):
@@ -57,4 +65,4 @@ def stitch(ff,parts):
   for j in range(len(parts)):file.write(f'file part{j}.mp4\n')
  cmd=ff+['-f','concat','-safe','0','-i','list.txt','-i','mix.wav','-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart','GiantChess-HQ.mp4']
  sp.run(cmd,check=True)
- sp.run(ff+['-i','GiantChess-HQ.mp4','-c:v','libx264','-preset','fast','-b:v','2090k','-maxrate','3600k','-bufsize','6000k','-c:a','aac','-b:a','144k','-movflags','+faststart','GiantChess.mp4'],check=True)
+ sp.run(ff+['-i','GiantChess-HQ.mp4','-c:v','libx264','-preset','veryfast','-b:v','2750k','-maxrate','4900k','-bufsize','8000k','-c:a','copy','-movflags','+faststart','GiantChess.mp4'],check=True)
