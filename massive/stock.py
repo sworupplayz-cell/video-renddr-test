@@ -24,6 +24,12 @@ REEL = {
     'craft': (5972110, 'Ono Kosuki', 'wood-shaving-using-power-tools'),
     'rubber': (5302701, 'Enis Yavuz', 'close-up-video-of-a-tire-tread'),
     'street': (5207053, 'cottonbro studio', 'close-up-view-of-people-riding-a-motorcycle'),
+    'studio': (6688641, 'Tima Miroshnichenko', 'people-playing-giant-chess-game'),
+    'duel': (6689094, 'Tima Miroshnichenko', 'man-and-woman-standing-on-a-giant-chess-board'),
+    'lift': (6688627, 'Tima Miroshnichenko', 'man-moving-giant-chess-piece'),
+    'phone': (6688372, 'Tima Miroshnichenko', 'chess-game'),
+    'classic': (855387, 'Pixabay', 'chess-game'),
+    'fall': (7688879, 'KoolShooters', 'chess-pieces-falling-from-a-wooden-table'),
     'home': (6058365, 'Vlada Karpovich', 'two-men-playing-chess'),
 }
 
@@ -41,10 +47,10 @@ def ingest(key):
         stream = json.loads(subprocess.check_output([
             'ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
             'stream=width,height,duration,r_frame_rate', '-of', 'json', target]))['streams'][0]
-        if stream['width'] != 1920 or stream['height'] != 1080:
+        if stream['width'] < 560 or stream['height'] < 640:
             raise ValueError(stream)
         subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-threads', '2',
-                        '-i', target, '-vf', 'fps=1,scale=320:180,tile=4x4', '-frames:v',
+                        '-i', target, '-vf', 'fps=1,scale=320:180:force_original_aspect_ratio=decrease,pad=320:180:(ow-iw)/2:(oh-ih)/2,tile=4x4', '-frames:v',
                         '1', '-q:v', '3', PROOFS / (key + '.jpg')], check=True)
         info.update(stream, sha256=hashlib.sha256(target.read_bytes()).hexdigest())
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
