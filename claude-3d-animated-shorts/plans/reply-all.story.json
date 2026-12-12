@@ -102,9 +102,9 @@
         {"who": "c", "at": [4.1, -22.0], "pose": "stand", "mood": "sad"}
       ],
       "cards": [
-        {"text": "300 × 300", "at": 0.8, "for": 3.0, "y": 210, "sz": 106},
-        {"text": "= 90,000", "at": 4.6, "for": 3.8, "y": 210, "sz": 122, "color": "#ffd24a"},
-        {"text": "A PHOTOCOPIER", "at": 9.6, "for": 4.2, "y": 210, "sz": 82, "color": "#9ee7c3"}
+        {"text": "300 × 300", "at": 1.2, "for": 3.4, "y": 210, "sz": 106},
+        {"text": "= 90,000", "at": 7.4, "for": 4.4, "y": 210, "sz": 122, "color": "#ffd24a"},
+        {"text": "A PHOTOCOPIER", "at": 14.6, "for": 4.9, "y": 210, "sz": 82, "color": "#9ee7c3"}
       ]
     },
     {
