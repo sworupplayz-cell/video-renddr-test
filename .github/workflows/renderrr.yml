@@ -36,7 +36,7 @@ jobs:
       - name: Install Chromium system deps
         run: |
           sudo apt-get update -qq || true
-          sudo apt-get install -y -qq libnss3 libnspr4 libgbm1
+          sudo apt-get install -y -qq libnss3 libnspr4 libgbm1 libasound2t64 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libpango-1.0-0 libcairo2 libatspi2.0-0 libxshmfence1 libx11-xcb1 2>&1 | tail -5 || true
 
       - name: Install kit dependencies
         working-directory: kit
@@ -48,6 +48,7 @@ jobs:
           VIDEO: ${{ inputs.video }}
         run: |
           set -o pipefail
+          exec > >(tee /tmp/render-${{ matrix.chunk }}.log) 2>&1
           TOTAL_CHUNKS=8
           TOTAL_FRAMES=$(npx remotion compositions --quiet | awk -v comp="${{ inputs.composition }}" '$1 == comp {print $NF; exit}')
           if [ -z "$TOTAL_FRAMES" ]; then TOTAL_FRAMES=1588; fi
@@ -79,6 +80,14 @@ jobs:
           name: render-log-${{ matrix.chunk }}
           path: /tmp/render-${{ matrix.chunk }}.log
           retention-days: 1
+
+      - name: Report render error
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          { echo "Run ${{ github.run_id }} chunk ${{ matrix.chunk }} (video=${{ inputs.video }})"; echo '```'; tail -250 /tmp/render-${{ matrix.chunk }}.log 2>/dev/null; echo '```'; } > /tmp/issue_body.txt
+          gh issue create --repo sworupplayz-cell/video-renddr-test --title "render-debug ${{ github.run_id }} c${{ matrix.chunk }}" --body-file /tmp/issue_body.txt || true
 
   stitch:
     needs: render_chunks
