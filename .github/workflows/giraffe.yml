@@ -357,10 +357,10 @@ jobs:
       - name: Who this chunk is
         env:
           INDEX: ${{ matrix.index }}
+          CHUNKS: ${{ inputs.chunks }}
         run: |
           # one out of eight, by default; inputs only exist on workflow_dispatch
-          CHUNKS=$(jq -r '.chunks // 8' <<< '${{ toJSON(inputs) }}')
-          python - "$INDEX" "$CHUNKS" <<'PY'
+          python - "${INDEX}" "${CHUNKS:-8}" <<'PY'
           import json, sys
           i, n = int(sys.argv[1]), int(sys.argv[2])
           t = json.load(open('tools/timing.json'))
@@ -369,10 +369,11 @@ jobs:
           f1 = total * (i + 1) // n
           print(f'chunk {i}: frames {f0}..{f1} of {total}')
           open('chunk.txt', 'w').write(f'{f0/30:.3f} {f1/30:.3f}')
-          print(f'{f0/30:.3f} {f1/30:.3f}')
+          print(f'::notice::chunk {i}: {f0}..{f1} of {total} frames')
           PY
           read FROM TO < chunk.txt
           echo "FROM=$FROM TO=$TO" >> "$GITHUB_ENV"
+          echo "this chunk renders ${FROM}s to ${TO}s"
       - name: Render frames (GPU, falling back to the software renderer)
         env:
           SUBS: ${{ inputs.subs == true && '1' || '0' }}
