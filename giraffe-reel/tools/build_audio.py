@@ -316,7 +316,8 @@ def reverb(x, decay=0.55, mix=0.25):
 def main():
     lines = load_lines()
     meta = None
-    if not (AUDIO / 'vo.wav').exists() or os.environ.get('VOICE_FORCE'):
+    mix_only = os.environ.get('MIX_ONLY') == '1'
+    if not mix_only and (not (AUDIO / 'vo.wav').exists() or os.environ.get('VOICE_FORCE')):
         meta = kokoro_voice(lines)
     if meta is None:
         meta = json.load(open(AUDIO / 'lines.json'))

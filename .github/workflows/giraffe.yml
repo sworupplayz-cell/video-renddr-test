@@ -90,22 +90,40 @@ jobs:
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$P.tar.bz2"
           tar xjf /tmp/p.tar.bz2 -C models/
 
-      - name: Voice -> timings -> music and effects
+      # Each part is its own step with continue-on-error, so the end of the log is what fails
+      # the job: a traceback then shows up in the run's annotations, not buried in a log tab.
+      - name: Voice (Kokoro)
+        id: voice
+        continue-on-error: true
         working-directory: giraffe-reel
         env:
           VOICE: ${{ inputs.voice || 'am_michael' }}
-        run: |
-          python tools/build_audio.py
-          python tools/build_timing.py
-      - name: Show the audio log on failure
-        if: failure()
+          TARGET: '30'
+        run: python tools/build_audio.py
+      - name: Word timings, music and effects
+        id: mix
+        continue-on-error: true
+        working-directory: giraffe-reel
+        env:
+          MIX_ONLY: '1'
+        run: python tools/build_audio.py
+      - name: The edit (shot boundaries and captions)
+        id: timing
+        continue-on-error: true
+        working-directory: giraffe-reel
+        run: python tools/build_timing.py
+      - name: Stop if the audio failed, and say why
+        if: steps.voice.outcome == 'failure' || steps.mix.outcome == 'failure' || steps.timing.outcome == 'failure'
         working-directory: giraffe-reel
         run: |
           LOG=audio/audio.log
-          [ -f "$LOG" ] || LOG=../audio.log
-          echo "--- tail of $LOG ---"
-          tail -60 "$LOG" || true
-          tail -c 7000 "$LOG" | while IFS= read -r line; do echo "::error::$line"; done
+          echo "voice: ${{ steps.voice.outcome }}  mix: ${{ steps.mix.outcome }}  timing: ${{ steps.timing.outcome }}"
+          [ -f "$LOG" ] || { echo "::error::no audio log was written"; exit 1; }
+          tail -40 "$LOG"
+          tail -c 6000 "$LOG" | while IFS= read -r line; do
+            case "$line" in *"::error::"*) echo "$line";; *) echo "::error::$line";; esac
+          done
+          exit 1
 
       - name: Upload the audio and the edit
         uses: actions/upload-artifact@v4
