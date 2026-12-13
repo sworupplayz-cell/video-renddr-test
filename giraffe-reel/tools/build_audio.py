@@ -83,7 +83,10 @@ def kokoro_engine():
 
 
 def speak(k, line, voice, speed):
-    samples, sr = k.create(line, voice=voice, speed=speed, lang='en-us')
+    try:
+        samples, sr = k.create(line, voice=voice, speed=speed, lang='en-us')
+    except Exception as e:                        # noqa: BLE001  name the line and keep the cause
+        raise RuntimeError(f'kokoro refused the line at speed {speed}: {line!r}: {e}') from e
     samples = np.asarray(samples, dtype=np.float32)
     a = np.abs(samples)
     idx = np.where(a > 0.012)[0]
