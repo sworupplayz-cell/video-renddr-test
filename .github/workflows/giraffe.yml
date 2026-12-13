@@ -95,8 +95,16 @@ jobs:
         env:
           VOICE: ${{ inputs.voice || 'am_michael' }}
         run: |
-          python tools/build_audio.py
-          python tools/build_timing.py
+          python tools/build_audio.py 2>&1 | tee audio.log
+          python tools/build_timing.py 2>&1 | tee -a audio.log
+      - name: Show the audio log on failure
+        if: failure()
+        working-directory: giraffe-reel
+        run: |
+          echo '::group::audio log'
+          tail -80 audio.log || true
+          echo '::endgroup::'
+          tail -c 6000 audio.log | while IFS= read -r line; do echo "::error::$line"; done
 
       - name: Upload the audio and the edit
         uses: actions/upload-artifact@v4
@@ -146,8 +154,11 @@ jobs:
           bash tools/setup.sh
       - name: Render stills from every shot
         run: |
-          node tools/render.mjs shots 0.35,0.8 "" stills
-          ls stills
+          node tools/render.mjs shots 0.35,0.8 "" stills 2>&1 | tee stills.log
+          ls -la stills | tee -a stills.log
+      - name: Show the stills log on failure
+        if: failure()
+        run: tail -c 6000 stills.log | while IFS= read -r line; do echo "::error::$line"; done || true
       - name: Contact sheet
         run: |
           # four across, one row per shot's two stills (labels in the filename)
