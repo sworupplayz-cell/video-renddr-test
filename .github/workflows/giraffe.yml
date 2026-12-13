@@ -23,6 +23,10 @@ on:
       voice:
         description: 'Voice (Kokoro): am_michael, am_adam, bm_george, af_heart, bf_emma'
         default: 'am_michael'
+      publish_release:
+        description: 'Also put the QA sheet and preview clip on the public release page'
+        type: boolean
+        default: false
   push:
     paths:
       - 'giraffe-reel/**'
@@ -215,6 +219,26 @@ jobs:
           grep -E "pageerror|page\]|requestfailed|Error|error" stills.log | grep -v "Material: parameter" \
             | tail -12 | while IFS= read -r line; do echo "::error title=stills::$line"; done
           tail -25 stills.log
+      - name: Quick preview clip (a few seconds, small, for a look at the motion)
+        run: |
+          mkdir -p out
+          python - <<'PY'
+          import json, subprocess
+          t = json.load(open('tools/timing.json'))
+          shots = t['shots']
+          picks = [shots[0], shots[5]] if len(shots) > 5 else shots[:2]
+          for i, s in enumerate(picks):
+              a = round(s['start'], 2)
+              b = round(min(s['end'], s['start'] + 2.0), 2)
+              subprocess.run(['node', 'tools/render.mjs', 'video', f'out/part{i}.mp4', '30', str(a), str(b)], check=True)
+          with open('out/list.txt', 'w') as f:
+              for i in range(len(picks)):
+                  f.write(f"file '{__import__('os').getcwd()}/out/part{i}.mp4'\n")
+          subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', 'out/list.txt',
+                          '-c', 'copy', 'out/preview.mp4'], check=True)
+          PY
+          ls -la out/preview.mp4 || true
+
       - name: Contact sheet
         run: |
           # one inline-friendly image: five across, four rows, small enough for a run summary
@@ -245,6 +269,20 @@ jobs:
           name: giraffe-stills
           path: giraffe-reel/stills/
           retention-days: 14
+
+      # Public copies on the release page: a plain <img> and a direct mp4 link anyone can open,
+      # which is what makes it easy to review the render from anywhere (and from the chat).
+      - name: Publish the QA sheet and clip to the release page
+        if: ${{ inputs.publish_release || github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: giraffe-preview
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Giraffe reel: preview" \
+                 --notes "Preview images and clips from the giraffe reel workflow. Each run replaces these."
+          gh release upload "$TAG" giraffe-reel/stills/sheet.jpg --repo "$GITHUB_REPOSITORY" --clobber || true
+          gh release upload "$TAG" giraffe-reel/out/preview.mp4 --repo "$GITHUB_REPOSITORY" --clobber || true
 
       # A still can also be written into the run's summary as a data URI, which needs no download
       # and no GitHub-hosted image: handy when artifacts are hard to reach.
