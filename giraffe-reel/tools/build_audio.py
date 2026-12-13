@@ -27,8 +27,8 @@ ROOT = Path(__file__).resolve().parents[1]
 AUDIO = ROOT / 'audio'
 SR = 44100
 def find_kit():
-    for c in (ROOT / '_kit' / 'kit', ROOT.parent / 'claude-animation-skills' / 'kit'):
-        if (c / 'node_modules' / 'three').exists() or (c / 'models').exists():
+    for c in (ROOT / '_kit' / 'kit', ROOT.parent / 'claude-animation-skills' / 'kit', ROOT / 'kit'):
+        if c.is_dir() and ((c / 'node_modules' / 'three').exists() or (c / 'models').exists() or (c / 'package.json').exists()):
             return c
     return ROOT / '_kit' / 'kit'
 
@@ -341,9 +341,9 @@ def main():
     mus *= duck[:, None]
 
     bed = np.zeros((len(mus), 2), dtype=np.float32)
-    wind = fx(np.zeros(int(total * SR)), 'wind') * 0.05
+    wind = fx(np.zeros(int(total * SR)), 'wind') * 0.028
     add(bed, wind, 0)
-    add(bed, fx(np.zeros(int(total * SR)), 'rumble') * 0.05, 0)
+    add(bed, fx(np.zeros(int(total * SR)), 'rumble') * 0.03, 0)
     # per-shot effects, keyed to the beats in the script
     for i, m in enumerate(meta):
         at = m['start']
@@ -367,12 +367,12 @@ def main():
     sfx.append({'t': round(meta[5]['start'] + meta[5]['dur'] * 0.56, 3), 'kind': 'neck crack'})
     sfx.append({'t': round(meta[3]['start'] + 0.4, 3), 'kind': 'hooves / water'})
 
-    master = vo_d[:, None] * 0.95 + mus * 0.30 + bed * 1.2
+    master = vo_d[:, None] * 1.1 + mus * 0.30 + bed * 1.2
     # a simple limiter, then -14 LUFS-ish normalisation by RMS
     master = np.tanh(master * 1.15)
     rms = np.sqrt(np.mean(master ** 2))
-    master *= 0.11 / (rms + 1e-9)
-    master = np.tanh(master) * 0.94
+    master *= 0.17 / (rms + 1e-9)                     # about -16 dBFS RMS: a social-video level
+    master = np.tanh(master * 1.35) * 0.94            # and a limiter that is only there when it peaks
     wav_write(AUDIO / 'soundtrack.wav', master)
     wav_write(AUDIO / 'vo_clean.wav', vo_d, SR)       # a clean narration copy
     wav_write(ROOT / 'audio_preview.wav', master, SR)  # what index.html plays in the live preview

@@ -31,10 +31,12 @@ if (!server.listening) await new Promise((ok, fail) => { server.once('listening'
 const port = server.address().port;
 
 // GL=swiftshader forces software WebGL; GL=egl tries the GPU (GitHub runners can use it)
+const HEADLESS = process.env.HEADED ? false : true;
 const GL = process.env.GL === 'swiftshader'
   ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
   : process.env.GL === 'egl' ? ['--use-gl=angle', '--use-angle=gl-egl'] : ['--enable-gpu'];
-const browser = await chromium.launch({ args: [...GL, '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
+// HEADED=1 runs the full Chromium (not the headless shell): some GPU/driver paths only exist there
+const browser = await chromium.launch({ headless: HEADLESS, args: [...GL, '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
 const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.text()); });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
