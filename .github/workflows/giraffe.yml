@@ -112,13 +112,28 @@ jobs:
         working-directory: giraffe-reel
         env:
           MIX_ONLY: '1'
-        run: python tools/build_audio.py
+        run: |
+          set +e
+          python -u tools/build_audio.py 2>&1 | tee /tmp/mix.out
+          CODE=${PIPESTATUS[0]}
+          if [ "$CODE" -ne 0 ]; then
+            tail -6 /tmp/mix.out | while IFS= read -r line; do echo "::error title=build_audio (mix)::$line"; done
+          fi
+          exit "$CODE"
       - name: The edit (shot boundaries and captions)
         id: timing
         continue-on-error: true
         working-directory: giraffe-reel
         run: |
-          python -u tools/build_timing.py
+          # Every line of a traceback becomes its own annotation: the readable copy this
+          # workflow's own logs have never given us.
+          set +e
+          python -u tools/build_timing.py 2>&1 | tee /tmp/timing.out
+          CODE=${PIPESTATUS[0]}
+          if [ "$CODE" -ne 0 ]; then
+            tail -6 /tmp/timing.out | while IFS= read -r line; do echo "::error title=build_timing::$line"; done
+          fi
+          exit "$CODE"
       - name: Stop if the audio failed
         if: ${{ steps.voice.outcome == 'failure' || steps.mix.outcome == 'failure' || steps.timing.outcome == 'failure' }}
         working-directory: giraffe-reel
