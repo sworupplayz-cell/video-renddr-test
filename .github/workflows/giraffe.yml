@@ -356,7 +356,10 @@ jobs:
           bash tools/setup.sh
       - name: Who this chunk is
         run: |
-          python - "${{ matrix.index }}" "${{ inputs.chunks || '8' }}" <<'PY'
+          # one out of eight, by default; inputs only exist on workflow_dispatch
+          CHUNKS="${{ inputs.chunks }}"
+          [ -n "$CHUNKS" ] || CHUNKS=8
+          python - "${{ matrix.index }}" "$CHUNKS" <<'PY'
           import json, sys
           i, n = int(sys.argv[1]), int(sys.argv[2])
           t = json.load(open('tools/timing.json'))
@@ -370,9 +373,10 @@ jobs:
           echo "FROM=$FROM TO=$TO" >> "$GITHUB_ENV"
       - name: Render frames (GPU, falling back to the software renderer)
         env:
-          SUBS: ${{ inputs.subs && '1' || '0' }}
+          SUBS: ${{ inputs.subs == true && '1' || '0' }}
         run: |
-          if GL=egl node tools/render.mjs frames 30 "$FROM" "$TO"; then echo "gl=egl" > gl.txt; else
+          # HEADED=1: the full Chromium has the EGL path; the headless shell falls back to software
+          if HEADED=1 GL=egl node tools/render.mjs frames 30 "$FROM" "$TO"; then echo "gl=egl" > gl.txt; else
             echo 'GPU render failed: retrying this chunk on the software renderer'
             rm -rf tmp/frames
             GL=swiftshader node tools/render.mjs frames 30 "$FROM" "$TO"
