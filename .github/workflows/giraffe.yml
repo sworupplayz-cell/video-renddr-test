@@ -122,6 +122,7 @@ jobs:
       - name: Stop if the audio failed
         if: ${{ steps.voice.outcome == 'failure' || steps.mix.outcome == 'failure' || steps.timing.outcome == 'failure' }}
         working-directory: giraffe-reel
+        shell: bash
         run: |
           echo "voice: ${{ steps.voice.outcome }}  mix: ${{ steps.mix.outcome }}  timing: ${{ steps.timing.outcome }}"
           LOG=audio/audio.log
