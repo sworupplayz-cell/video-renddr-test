@@ -126,9 +126,10 @@ jobs:
             tail -60 "$LOG" 2>/dev/null || echo 'no audio log was written'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          # the last lines also become the failure message on the run's page
+          if [ -f audio/failed.md ]; then cat audio/failed.md >> "$GITHUB_STEP_SUMMARY"; fi
+          # the exception line also becomes the failure message on the run's page
           MSG=$(tail -c 4000 "$LOG" 2>/dev/null | tr '\r' ' ' | awk 'NF' | tail -10 | paste -sd ' | ' - | cut -c1-800)
-          echo "::error title=The audio step failed::$MSG"
+          echo "::error title=The audio step failed::${MSG:-the audio step failed, see the job summary}"
           exit 1
 
       - name: Show how the read went

@@ -417,8 +417,9 @@ def run():
         import traceback
         ok = False
         traceback.print_exc()
-        tail = ''.join(traceback.format_exc().splitlines(keepends=True)[-12:])
-        print(f'::error title=build_audio failed::{tail.replace(chr(10), " | ")[:900]}')
+        tb = traceback.format_exc().splitlines()
+        print(f'::error title=build_audio failed::{(" | ".join(tb[-8:]))[:850]}')
+        Path(AUDIO / 'failed.md').write_text('```\n' + traceback.format_exc() + '\n```\n')
         raise
     finally:
         log.close()
