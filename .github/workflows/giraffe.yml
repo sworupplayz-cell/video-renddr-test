@@ -274,8 +274,9 @@ jobs:
       # which is what makes it easy to review the render from anywhere (and from the chat).
       - name: Publish the QA sheet and clip to the release page
         if: ${{ inputs.publish_release || github.event_name == 'push' }}
+        continue-on-error: true
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: giraffe-preview
         run: |
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
