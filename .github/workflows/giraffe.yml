@@ -118,9 +118,16 @@ jobs:
         run: |
           echo "voice: ${{ steps.voice.outcome }}  mix: ${{ steps.mix.outcome }}  timing: ${{ steps.timing.outcome }}"
           LOG=audio/audio.log
-          [ -f "$LOG" ] && tail -60 "$LOG" || echo "no audio log was written"
-          # the last lines become the failure message, so the reason is on the run's summary page
-          MSG=$(tail -c 4000 "$LOG" | tr '\r' ' ' | awk 'NF' | tail -12 | paste -sd ' | ' - | cut -c1-900)
+          {
+            echo '## The audio step failed'
+            echo ''
+            echo 'Log tail:'
+            echo '```'
+            tail -60 "$LOG" 2>/dev/null || echo 'no audio log was written'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          # the last lines also become the failure message on the run's page
+          MSG=$(tail -c 4000 "$LOG" 2>/dev/null | tr '\r' ' ' | awk 'NF' | tail -10 | paste -sd ' | ' - | cut -c1-800)
           echo "::error title=The audio step failed::$MSG"
           exit 1
 
@@ -128,13 +135,7 @@ jobs:
         working-directory: giraffe-reel
         run: |
           head -3 audio/audio.log || true
-          python - <<'PY'
-          import json
-          m = json.load(open('audio/lines.json'))
-          print(f"{len(m)} lines, last word ends at {m[-1]['start'] + m[-1]['dur']:.2f} s")
-          for x in m:
-              print(f"  {x['start']:5.2f}  {x['dur']:4.2f}  {x['text']}")
-          PY
+          { echo '## The read'; echo '```'; cat audio/report.md; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the audio and the edit
         uses: actions/upload-artifact@v4

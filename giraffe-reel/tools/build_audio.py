@@ -405,12 +405,32 @@ def main():
 
 
 def run():
+    AUDIO.mkdir(exist_ok=True)
     log = open(AUDIO / 'audio.log', 'w')
+    ok = True
     try:
         with _Tee(sys.stdout, log):
             main()
+    except SystemExit:
+        raise
+    except Exception:                             # noqa: BLE001
+        import traceback
+        ok = False
+        traceback.print_exc()
+        tail = ''.join(traceback.format_exc().splitlines(keepends=True)[-12:])
+        print(f'::error title=build_audio failed::{tail.replace(chr(10), " | ")[:900]}')
+        raise
     finally:
         log.close()
+        # a short report next to the log, for the workflow summary
+        try:
+            import json as _json
+            meta = _json.load(open(AUDIO / 'lines.json'))
+            report = [f'{len(meta)} lines, film {meta[-1]["start"] + meta[-1]["dur"] + 0.45:.2f} s']
+            report += [f'  {m["start"]:6.2f}  {m["dur"]:4.2f}  {m["text"]}' for m in meta]
+            Path(AUDIO / 'report.md').write_text('\n'.join(report))
+        except Exception:                          # noqa: BLE001
+            pass
 
 
 class _Tee:
