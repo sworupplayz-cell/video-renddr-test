@@ -118,24 +118,21 @@ jobs:
         continue-on-error: true
         working-directory: giraffe-reel
         run: |
-          # On failure the traceback is the one line that has to survive into an annotation.
-          python tools/build_timing.py || {
-              CODE=$?
-              TB=$(python tools/build_timing.py 2>&1 | tail -6 | tr '\n' '|' | cut -c1-850)
-              echo "::error title=build_timing failed::$TB"
-              exit $CODE
-          }
+          python -u tools/build_timing.py
       - name: Stop if the audio failed
         if: ${{ steps.voice.outcome == 'failure' || steps.mix.outcome == 'failure' || steps.timing.outcome == 'failure' }}
         working-directory: giraffe-reel
         run: |
           echo "voice: ${{ steps.voice.outcome }}  mix: ${{ steps.mix.outcome }}  timing: ${{ steps.timing.outcome }}"
           LOG=audio/audio.log
-          # a failing command must not abort the reporting, so collect first and copy it after
+          # collect first, print after: a failing command inside the collection must not matter
+          set +e
           REPORT=$( { echo '## The audio stage failed'; echo;
-                      [ -f audio/failed.md ] && cat audio/failed.md
-                      echo '```'; tail -60 "$LOG" 2>/dev/null || echo 'no audio log was written'; echo '```'; } 2>&1 )
+                      if [ -f audio/failed.md ]; then cat audio/failed.md; fi
+                      echo '```'; if [ -f "$LOG" ]; then tail -60 "$LOG"; else echo 'no audio log was written'; fi; echo '```'; } 2>&1 )
+          set -e
           printf '%s\n' "$REPORT" | tee -a "$GITHUB_STEP_SUMMARY" | tail -40
+          # the plain-text log tab stays tiny on purpose; the summary above is the readable copy
           exit 1
 
       - name: Show how the read went
