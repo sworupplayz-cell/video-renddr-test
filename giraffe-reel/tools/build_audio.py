@@ -160,21 +160,23 @@ def parakeet_words():
     rec.decode_stream(st)
     r = st.result
     toks, times = list(r.tokens), list(r.timestamps)
-    words = []
+    raw = []
     for w, ts in zip(toks, times):
-        if w.startswith('▁') or not words:
-            words.append([w.replace('▁', ''), ts, ts])
+        if w.startswith('▁') or not raw:
+            raw.append([w.replace('▁', ''), ts, ts])
         else:
-            words[-1][0] += w
-            words[-1][2] = ts
-    return words
+            raw[-1][0] += w
+            raw[-1][2] = ts
+    # {"w", "s", "e"}, the same shape the estimator writes, so every reader sees one format
+    out = [{'w': w, 's': round(float(a), 3), 'e': round(float(b), 3)} for w, a, b in raw if w.strip()]
+    return out or None
 
 
 def estimate_words(meta, lines):
     """Spread the words of a line over the time the line takes, weighted by syllable count."""
     words = []
-    for m in meta:
-        toks = m['text'].split()
+    for m, script_line in zip(meta, lines):
+        toks = script_line.split()          # the script's spelling, never the recognizer's
         weights = []
         for w in toks:
             vowels = sum(c in 'aeiouyAEIOUY' for c in w)
@@ -329,6 +331,12 @@ def main():
     total = meta[-1]['start'] + meta[-1]['dur'] + 0.55
 
     words = parakeet_words() if os.environ.get('USE_PARAKEET', '1') == '1' else None
+    if words is not None:
+        script_words = sum(len(l.split()) for l in lines)
+        if abs(len(words) - script_words) > max(3, script_words * 0.12):
+            print(f'the recognizer returned {len(words)} words for a {script_words}-word script: '
+                  'using estimated timings instead')
+            words = None
     if words is None:
         words = estimate_words(meta, lines)
         print(f'word timings estimated from the line lengths ({len(words)} words)')
