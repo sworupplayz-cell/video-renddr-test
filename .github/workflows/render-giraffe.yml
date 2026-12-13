@@ -82,10 +82,17 @@ jobs:
           retention-days: 3
 
       - name: Summary
-        if: success()
+        if: always()
         run: |
-          echo "### Giraffe reel rendered" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Output: \`giraffe.mp4\` (1080x1920, 30fps, ~30s)" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Download it from the **Artifacts** section of this run (retained 14 days)." >> "$GITHUB_STEP_SUMMARY"
-          ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate \
-            -of default=noprint_wrappers=1 "$ANIM/skills/low-poly/giraffe.mp4" || true
+          if [ -f "$ANIM/skills/low-poly/giraffe.mp4" ]; then
+            echo "### Giraffe reel rendered" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Output: giraffe.mp4 (1080x1920, 30fps, ~30s)" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Download it from the Artifacts section of this run (retained 14 days)." >> "$GITHUB_STEP_SUMMARY"
+            ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate \
+              -of default=noprint_wrappers=1 "$ANIM/skills/low-poly/giraffe.mp4" >> "$GITHUB_STEP_SUMMARY" || true
+          else
+            echo "### Giraffe render failed — diagnostics" >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            if [ -f "$ANIM/render.log" ]; then tail -100 "$ANIM/render.log" >> "$GITHUB_STEP_SUMMARY"; else echo 'render.log was not produced' >> "$GITHUB_STEP_SUMMARY"; fi
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
