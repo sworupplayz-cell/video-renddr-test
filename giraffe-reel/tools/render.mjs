@@ -38,8 +38,15 @@ const GL = process.env.GL === 'swiftshader'
 // HEADED=1 runs the full Chromium (not the headless shell): some GPU/driver paths only exist there
 const browser = await chromium.launch({ headless: HEADLESS, args: [...GL, '--ignore-gpu-blocklist', '--disable-dev-shm-usage'] });
 const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
-page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.text()); });
-page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+const pageErrors = [];
+page.on('console', (m) => {
+  if (m.type() === 'error' || m.type() === 'warning') {
+    const loc = m.location();
+    console.log('[page]', m.text(), loc && loc.url ? `(${loc.url.split('/').pop()}:${loc.lineNumber})` : '');
+  }
+});
+page.on('pageerror', (e) => { pageErrors.push(e); console.log('[pageerror]', e.message, '\n', e.stack || ''); });
+page.on('requestfailed', (r) => console.log('[requestfailed]', r.url(), r.failure()?.errorText));
 await page.goto(`http://127.0.0.1:${port}/index.html?render=1`);
 await page.waitForFunction(() => window.renderAt && window.ready);
 await page.evaluate(() => window.ready);
@@ -113,3 +120,7 @@ if (mode === 'stills') {
 }
 await browser.close();
 server.close();
+if (pageErrors.length) {
+  console.log(`${pageErrors.length} page error(s)`);
+  process.exit(1);
+}

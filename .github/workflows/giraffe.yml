@@ -209,7 +209,12 @@ jobs:
           ls -la stills | tee -a stills.log
       - name: Show the stills log on failure
         if: failure()
-        run: tail -c 6000 stills.log | while IFS= read -r line; do echo "::error::$line"; done || true
+        run: |
+          set +e
+          # the lines that explain a render failure, each one its own annotation
+          grep -E "pageerror|page\]|requestfailed|Error|error" stills.log | grep -v "Material: parameter" \
+            | tail -12 | while IFS= read -r line; do echo "::error title=stills::$line"; done
+          tail -25 stills.log
       - name: Contact sheet
         run: |
           # four across, one row per shot's two stills (labels in the filename)
