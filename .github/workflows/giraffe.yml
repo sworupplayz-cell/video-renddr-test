@@ -32,6 +32,10 @@ on:
       - 'giraffe-reel/**'
       - '.github/workflows/giraffe.yml'
 
+# the QA sheet + preview clip go on a release page each run, which needs write access
+permissions:
+  contents: write
+
 concurrency:
   group: giraffe-${{ github.ref }}
   cancel-in-progress: true
