@@ -39,9 +39,11 @@ const camera = new THREE.PerspectiveCamera(52, RW / RH, 0.08, 120);
 
 // ------------------------------------------------------------ PS1 shader patch (verbatim from the skill)
 const SNX = (RW / 2).toFixed(1), SNY = (RH / 2).toFixed(1);
-function ps1(m) {
+function ps1(m, snap = true) {
   m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    // Keep the PS1 vertex snap on props, but not the vast ground plane: moving a
+    // camera over many snapped ground vertices makes the entire horizon shimmer.
+    if (snap) sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       if (gl_Position.w > 0.0) { vec2 sn = vec2(${SNX}, ${SNY});
         gl_Position.xy = floor(gl_Position.xy / gl_Position.w * sn + 0.5) / sn * gl_Position.w; }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
@@ -53,7 +55,7 @@ function ps1(m) {
   m.customProgramCacheKey = () => 'ps1';
   return m;
 }
-const lam = (o) => ps1(new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)));
+const lam = (o, snap = true) => ps1(new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)), snap);
 const basic = (o) => ps1(new THREE.MeshBasicMaterial(o));
 
 // ------------------------------------------------------------ pixel textures
@@ -92,7 +94,7 @@ T.canopy = tex(32, 32, (g) => {
 
 // ------------------------------------------------------------ materials
 const M = {
-  ground: lam({ map: T.ground }),
+  ground: lam({ map: T.ground }, false),
   body: lam({ map: T.spot }),
   neck: lam({ map: T.spot }),
   head: lam({ map: T.spot }),
@@ -172,11 +174,13 @@ const CAPS = SPEC.caps || [];
 const caps = CAPS.map((txt) => { const d = document.createElement('div'); d.className = 'cap'; d.textContent = txt; d.style.visibility = 'hidden'; document.getElementById('root').appendChild(d); return d; });
 
 // ------------------------------------------------------------ time
-const CAM0 = new THREE.Vector3(4.6, 3.6, 9.6), CAM1 = new THREE.Vector3(2.6, 3.2, 7.0), CAM2 = new THREE.Vector3(1.1, 4.5, 5.6);
-const TGT0 = new THREE.Vector3(0, 2.4, 0), TGT1 = new THREE.Vector3(0, 3.0, 0), TGT2 = new THREE.Vector3(0, 3.7, 0);
+// A fixed camera avoids pixel-grid crawl over the wide textured floor. The
+// neck/head animation carries the story while keeping the PS1 look steady.
+const CAM0 = new THREE.Vector3(4.0, 3.7, 9.0), CAM1 = CAM0.clone(), CAM2 = CAM0.clone();
+const TGT0 = new THREE.Vector3(0, 2.8, 0), TGT1 = TGT0.clone(), TGT2 = TGT0.clone();
 const cp = new THREE.Vector3(), ct = new THREE.Vector3();
 function renderAt(t) {
-  // camera: slow settle, then a push-in that tilts up to show the height
+  // fixed framing: avoids subpixel camera motion crawling across the pixel-grid floor
   const a = smooth(0, 12, t), b = smooth(14, 30, t);
   cp.lerpVectors(CAM0, CAM1, a).lerp(CAM2, b);
   ct.lerpVectors(TGT0, TGT1, a).lerp(TGT2, b);
