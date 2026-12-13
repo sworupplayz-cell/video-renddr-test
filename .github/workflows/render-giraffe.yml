@@ -58,7 +58,9 @@ jobs:
 
       - name: Render (giraffe.json -> giraffe.mp4)
         working-directory: ${{ env.ANIM }}
-        run: python3 skills/low-poly/giraffe_build.py skills/low-poly/giraffe.json
+        run: |
+          set -o pipefail
+          python3 -u skills/low-poly/giraffe_build.py skills/low-poly/giraffe.json 2>&1 | tee render.log
 
       - name: Upload MP4
         if: success()
@@ -67,6 +69,17 @@ jobs:
           name: giraffe-mp4
           path: ${{ env.ANIM }}/skills/low-poly/giraffe.mp4
           retention-days: 14
+
+      - name: Upload render diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: giraffe-render-diagnostics
+          path: |
+            ${{ env.ANIM }}/render.log
+            ${{ env.ANIM }}/skills/low-poly/.work/giraffe/index.html
+          if-no-files-found: warn
+          retention-days: 3
 
       - name: Summary
         if: success()
