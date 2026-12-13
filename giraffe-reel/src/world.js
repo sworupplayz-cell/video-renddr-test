@@ -85,6 +85,7 @@ export function makeStage(T, M, { sun = [10, 3.2, -18], sunSize = 6.5 } = {}) {
 
   // keep the sky centred on the camera
   const skyFollow = (cam) => { sky.position.copy(cam.position); };
+  scene.userData.sky = sky;                    // main.js keeps the dome centred on the camera
   return { scene, sky, light, dome, sun, sunDir, skyFollow, ground };
 }
 

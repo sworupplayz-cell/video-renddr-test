@@ -73,7 +73,7 @@ window.renderAt = (t) => {
   const r = shot.update(t - def.start, t) || {};
   const cam = shot.camera;
   // the sky follows the camera; its sun and stars were placed in the stage's own frame
-  shot.scene.userData.sky.position.copy(cam.position);
+  shot.scene.userData.sky?.position.copy(cam.position);
   cam.aspect = RW / RH;
   cam.updateProjectionMatrix();
   renderer.render(shot.scene, cam);
