@@ -119,7 +119,7 @@ jobs:
         working-directory: giraffe-reel
         run: python tools/build_timing.py
       - name: Stop if the audio failed
-        if: steps.voice.outcome == 'failure' || steps.mix.outcome == 'failure' || steps.timing.outcome == 'failure'
+        if: ${{ steps.voice.outcome == 'failure' || steps.mix.outcome == 'failure' || steps.timing.outcome == 'failure' }}
         working-directory: giraffe-reel
         run: |
           echo "voice: ${{ steps.voice.outcome }}  mix: ${{ steps.mix.outcome }}  timing: ${{ steps.timing.outcome }}"
