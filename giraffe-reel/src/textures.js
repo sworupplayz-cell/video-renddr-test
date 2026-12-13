@@ -89,6 +89,11 @@ export function makeTextures() {
   T.hoof = tex(8, 8, (g) => noise(g, 0, 0, 8, 8, 0x3b302a, 0.14));
   T.horn = tex(8, 8, (g) => noise(g, 0, 0, 8, 8, 0x8c7a5c, 0.1));
 
+  T.fur = tex(16, 16, (g) => {                       // cream ground fur (muzzle bridge, ears, tail)
+    noise(g, 0, 0, 16, 16, 0xefd39a, 0.05);
+    for (let k = 0; k < 18; k++) px(g, rnd() * 16 | 0, rnd() * 16 | 0, col(0xe3c284, 0.96 + rnd() * 0.08));
+  });
+
   T.grass = tex(32, 32, (g) => {                     // dry savanna grass
     for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
       const r = rnd();
