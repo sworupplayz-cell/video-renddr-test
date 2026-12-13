@@ -55,6 +55,12 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Check the project parses
+        working-directory: giraffe-reel
+        run: |
+          python -c "import json; json.load(open('script.json')); print('script.json ok')"
+          for f in src/*.js tools/*.mjs; do node --check "$f" && echo "ok $f"; done
+
       - name: Install tools
         run: |
           sudo apt-get update -qq
@@ -112,7 +118,7 @@ jobs:
         continue-on-error: true
         working-directory: giraffe-reel
         run: python tools/build_timing.py
-      - name: Stop if the audio failed, and say why
+      - name: Stop if the audio failed
         if: steps.voice.outcome == 'failure' || steps.mix.outcome == 'failure' || steps.timing.outcome == 'failure'
         working-directory: giraffe-reel
         run: |
@@ -120,16 +126,10 @@ jobs:
           LOG=audio/audio.log
           {
             echo '## The audio step failed'
-            echo ''
-            echo 'Log tail:'
             echo '```'
-            tail -60 "$LOG" 2>/dev/null || echo 'no audio log was written'
+            tail -50 "$LOG" 2>/dev/null || echo 'no audio log was written'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ -f audio/failed.md ]; then cat audio/failed.md >> "$GITHUB_STEP_SUMMARY"; fi
-          # the exception line also becomes the failure message on the run's page
-          MSG=$(tail -c 4000 "$LOG" 2>/dev/null | tr '\r' ' ' | awk 'NF' | tail -10 | paste -sd ' | ' - | cut -c1-800)
-          echo "::error title=The audio step failed::${MSG:-the audio step failed, see the job summary}"
           exit 1
 
       - name: Show how the read went
