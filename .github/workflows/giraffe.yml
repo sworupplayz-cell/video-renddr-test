@@ -437,3 +437,20 @@ jobs:
             giraffe-reel/out/*.mp4
             giraffe-reel/out/contact.jpg
           retention-days: 14
+
+      - name: Publish the film and its contact sheet
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: giraffe-film
+        run: |
+          set +e
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Giraffes are tall (30 s, 1080x1920)" \
+                 --notes "The finished low-poly giraffe reel, with its soundtrack. Each run replaces these files."
+          for f in giraffe-reel/out/giraffes-tall-1080p30.mp4 giraffe-reel/out/contact.jpg giraffe-reel/audio/soundtrack.wav; do
+            if [ -f "$f" ]; then
+              gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --clobber && echo "uploaded $f" || echo "could not upload $f"
+            fi
+          done
+          ls -lh giraffe-reel/out/ || true
