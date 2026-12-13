@@ -432,7 +432,8 @@ def run():
             meta = _json.load(open(AUDIO / 'lines.json'))
             report = [f'{len(meta)} lines, film {meta[-1]["start"] + meta[-1]["dur"] + 0.45:.2f} s']
             report += [f'  {m["start"]:6.2f}  {m["dur"]:4.2f}  {m["text"]}' for m in meta]
-            Path(AUDIO / 'report.md').write_text('\n'.join(report))
+            if not (AUDIO / 'report.md').exists():
+                Path(AUDIO / 'report.md').write_text('\n'.join(report))
         except Exception:                          # noqa: BLE001
             pass
 

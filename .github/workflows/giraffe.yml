@@ -124,26 +124,12 @@ jobs:
         run: |
           echo "voice: ${{ steps.voice.outcome }}  mix: ${{ steps.mix.outcome }}  timing: ${{ steps.timing.outcome }}"
           LOG=audio/audio.log
-          {
-            echo '## The audio step failed'
-            echo '```'
-            tail -50 "$LOG" 2>/dev/null || echo 'no audio log was written'
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          # a failing command must not abort the reporting, so collect first and copy it after
+          REPORT=$( { echo '## The audio stage failed'; echo;
+                      [ -f audio/failed.md ] && cat audio/failed.md
+                      echo '```'; tail -60 "$LOG" 2>/dev/null || echo 'no audio log was written'; echo '```'; } 2>&1 )
+          printf '%s\n' "$REPORT" | tee -a "$GITHUB_STEP_SUMMARY" | tail -40
           exit 1
-
-      - name: Why it failed (job summary)
-        if: failure()
-        working-directory: giraffe-reel
-        run: |
-          {
-            echo '## giraffe-reel: the audio stage failed'
-            echo ''
-            [ -f audio/failed.md ] && cat audio/failed.md
-            echo '```'
-            tail -40 audio/audio.log 2>/dev/null || echo 'no audio log'
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Show how the read went
         working-directory: giraffe-reel
