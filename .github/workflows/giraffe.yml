@@ -280,13 +280,23 @@ jobs:
         # a PR from a fork cannot push a release; that must not fail the run's review artifacts
         continue-on-error: true
         run: |
-          set -x
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
-            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Giraffe reel: preview" \
-                 --notes "Preview images and clips from the giraffe reel workflow. Each run replaces these."
-          for f in giraffe-reel/stills/sheet.jpg giraffe-reel/out/preview.mp4; do
-            [ -f "$f" ] && gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --clobber || echo "skip $f"
-          done
+          set -euo pipefail
+          {
+            echo "permissions of a release: $(gh api "repos/$GITHUB_REPOSITORY" --jq '.permissions.push' 2>&1 || true)"
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" 2>&1 | head -3 || true
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Giraffe reel: preview" \
+              --notes "Preview images and clips from the giraffe reel workflow. Each run replaces these." 2>&1 || true
+            for f in giraffe-reel/stills/sheet.jpg giraffe-reel/out/preview.mp4; do
+              if [ -f "$f" ]; then
+                echo "uploading $f"
+                gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --clobber 2>&1 || true
+              else
+                echo "missing $f"
+              fi
+            done
+          } > /tmp/publish.log 2>&1 || true
+          cat /tmp/publish.log
+          echo "::error title=release publish::$(paste -sd '|' /tmp/publish.log | cut -c1-700)"
 
       # A still can also be written into the run's summary as a data URI, which needs no download
       # and no GitHub-hosted image: handy when artifacts are hard to reach.
