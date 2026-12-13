@@ -117,7 +117,14 @@ jobs:
         id: timing
         continue-on-error: true
         working-directory: giraffe-reel
-        run: python tools/build_timing.py
+        run: |
+          # On failure the traceback is the one line that has to survive into an annotation.
+          python tools/build_timing.py || {
+              CODE=$?
+              TB=$(python tools/build_timing.py 2>&1 | tail -6 | tr '\n' '|' | cut -c1-850)
+              echo "::error title=build_timing failed::$TB"
+              exit $CODE
+          }
       - name: Stop if the audio failed
         if: ${{ steps.voice.outcome == 'failure' || steps.mix.outcome == 'failure' || steps.timing.outcome == 'failure' }}
         working-directory: giraffe-reel
