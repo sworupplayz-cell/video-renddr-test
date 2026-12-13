@@ -426,8 +426,8 @@ jobs:
       - name: Stitch
         run: |
           mkdir -p out
-          ls tmp/frames | wc -l
-          python tools/stitch.py
+          echo "frames: $(ls tmp/frames | wc -l)"
+          python -u tools/stitch.py
           ls -lh out
       - name: Upload the finished film
         uses: actions/upload-artifact@v4
