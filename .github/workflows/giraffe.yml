@@ -371,8 +371,9 @@ jobs:
           open('chunk.txt', 'w').write(f'{f0/30:.3f} {f1/30:.3f}')
           print(f'::notice::chunk {i}: {f0}..{f1} of {total} frames')
           PY
-          read FROM TO < chunk.txt
-          echo "FROM=$FROM TO=$TO" >> "$GITHUB_ENV"
+          read -r FROM TO < chunk.txt || true
+          echo "FROM=$FROM" >> "$GITHUB_ENV"
+          echo "TO=$TO" >> "$GITHUB_ENV"
           echo "this chunk renders ${FROM}s to ${TO}s"
       - name: Render frames (GPU, falling back to the software renderer)
         env:
