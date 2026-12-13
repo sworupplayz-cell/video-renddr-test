@@ -116,14 +116,25 @@ jobs:
         if: steps.voice.outcome == 'failure' || steps.mix.outcome == 'failure' || steps.timing.outcome == 'failure'
         working-directory: giraffe-reel
         run: |
-          LOG=audio/audio.log
           echo "voice: ${{ steps.voice.outcome }}  mix: ${{ steps.mix.outcome }}  timing: ${{ steps.timing.outcome }}"
-          [ -f "$LOG" ] || { echo "::error::no audio log was written"; exit 1; }
-          tail -40 "$LOG"
-          tail -c 6000 "$LOG" | while IFS= read -r line; do
-            case "$line" in *"::error::"*) echo "$line";; *) echo "::error::$line";; esac
-          done
+          LOG=audio/audio.log
+          [ -f "$LOG" ] && tail -60 "$LOG" || echo "no audio log was written"
+          # the last lines become the failure message, so the reason is on the run's summary page
+          MSG=$(tail -c 4000 "$LOG" | tr '\r' ' ' | awk 'NF' | tail -12 | paste -sd ' | ' - | cut -c1-900)
+          echo "::error title=The audio step failed::$MSG"
           exit 1
+
+      - name: Show how the read went
+        working-directory: giraffe-reel
+        run: |
+          head -3 audio/audio.log || true
+          python - <<'PY'
+          import json
+          m = json.load(open('audio/lines.json'))
+          print(f"{len(m)} lines, last word ends at {m[-1]['start'] + m[-1]['dur']:.2f} s")
+          for x in m:
+              print(f"  {x['start']:5.2f}  {x['dur']:4.2f}  {x['text']}")
+          PY
 
       - name: Upload the audio and the edit
         uses: actions/upload-artifact@v4
