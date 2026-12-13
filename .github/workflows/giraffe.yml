@@ -445,6 +445,7 @@ jobs:
           TAG: giraffe-film
         run: |
           set +e
+          echo "whoami: $(gh api user --jq .login 2>&1)"; echo "push perm: $(gh api "repos/$GITHUB_REPOSITORY" --jq .permissions.push 2>&1)"
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Giraffes are tall (30 s, 1080x1920)" \
                  --notes "The finished low-poly giraffe reel, with its soundtrack. Each run replaces these files."
