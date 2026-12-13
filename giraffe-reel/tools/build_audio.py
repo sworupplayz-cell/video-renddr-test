@@ -69,19 +69,38 @@ def load_lines():
 
 
 # ---------------------------------------------------------------- 1. voice
-def kokoro_voice(lines):
+def kokoro_engine():
     if not (KIT / 'models' / 'kokoro-v1.0.onnx').exists():
         print('kokoro models not found under', KIT / 'models')
         return None
-    sys.path.insert(0, str(KIT))
     try:
         from kokoro_onnx import Kokoro, EspeakConfig  # noqa: F401
         import espeakng_loader  # noqa: F401
     except Exception as e:                       # noqa: BLE001
         print('kokoro-onnx is not importable:', e)
         return None
-    from kokoro_onnx import Kokoro, EspeakConfig
-    import espeakng_loader
+    return Kokoro, EspeakConfig, espeakng_loader
+
+
+def speak(k, line, voice, speed):
+    samples, sr = k.create(line, voice=voice, speed=speed, lang='en-us')
+    samples = np.asarray(samples, dtype=np.float32)
+    a = np.abs(samples)
+    idx = np.where(a > 0.012)[0]
+    if len(idx):
+        samples = samples[max(0, idx[0] - int(0.02 * sr)): idx[-1] + int(0.12 * sr)]
+    return samples, sr
+
+
+def target_seconds(lines, wps):
+    return sum(len(l.split()) for l in lines) / wps + 3.4
+
+
+def kokoro_voice(lines):
+    mod = kokoro_engine()
+    if mod is None:
+        return None
+    Kokoro, EspeakConfig, espeakng_loader = mod
     data = espeakng_loader.get_data_path()
     espeak = EspeakConfig(lib_path=espeakng_loader.get_library_path(), data_path=data)
     # a deeper, slower read: this is a nature-short narrator, not a news reader
@@ -90,15 +109,19 @@ def kokoro_voice(lines):
     k = Kokoro(str(KIT / 'models/kokoro-v1.0.onnx'), str(KIT / 'models/voices-v1.0.bin'), espeak_config=espeak)
     AUDIO.mkdir(exist_ok=True)
     meta, out, t = [], [], 0.0
-    gap_before = [0.0, 0.22, 0.22, 0.28, 0.24, 0.24, 0.26, 0.30]
-    gap_after = [0.42, 0.16, 0.16, 0.18, 0.16, 0.16, 0.16, 0.55]   # 0.42 s after the question
+    gap_before = [0.0] + [0.22] * (len(lines) - 1)
+    gap_before[3] = 0.30 if len(lines) > 3 else 0.22
+    gap_after = [0.42] + [0.16] * (len(lines) - 2) + [0.60]      # 0.42 s after the question, a beat at the end
+    # 30 seconds is the brief: fit the read to it. Kokoro's speed is a soft control (it rounds
+    # towards the tempo the sentence wants), so measure a dry run and scale to land on target.
+    target = float(os.environ.get('TARGET', '30'))
+    wps = sum(len(l.split()) for l in lines) / max(1.0, target - 3.4)
+    dry = [speak(k, l, voice, speed)[0].shape[0] / SR for l in lines]
+    scale = (target - 3.4) / max(0.5, sum(dry))
+    speed = round(min(1.5, max(0.8, speed * scale)), 3)
+    print(f'read at {wps:.2f} words/s: {sum(dry):.1f} s dry -> voice speed {speed}')
     for i, line in enumerate(lines):
-        samples, sr = k.create(line, voice=voice, speed=speed, lang='en-us')
-        samples = np.asarray(samples, dtype=np.float32)
-        a = np.abs(samples)
-        idx = np.where(a > 0.012)[0]
-        if len(idx):
-            samples = samples[max(0, idx[0] - int(0.02 * sr)): idx[-1] + int(0.12 * sr)]
+        samples, sr = speak(k, line, voice, speed)
         wav_write(AUDIO / f'line_{i:02d}.wav', samples, sr)
         if sr != SR:
             samples = np.interp(np.linspace(0, len(samples) - 1, int(len(samples) * SR / sr)),
@@ -309,18 +332,18 @@ def main():
         print(f'word timings from the recognizer ({len(words)} words)')
     json.dump(words, open(AUDIO / 'words.json', 'w'), indent=0)
 
-    # sections: one chord per shot, matching the beats in build_timing.py
+    # sections: one chord per shot, matching the beats in build_timing.py.
+    # I-V-vi-iii-IV-I-ii-V over the eight shots, so each act has its own colour.
     s = [m['start'] for m in meta]
     d = [m['dur'] for m in meta]
+    chords = [(50, 'M'), (55, 'M'), (57, 'm'), (52, 'm'), (45, 'M'), (50, 'M'), (47, 'm'), (43, 'M')]
+    bounds = [0.0] + [s[i] + d[i] + 0.11 for i in range(len(meta) - 1)] + [total]
     sec = []
-    sec.append((0.0, s[1] + d[1] + 0.1, 50, 'M'))
-    sec.append((sec[-1][1], s[2] + d[2] + 0.12, 55, 'm'))
-    sec.append((sec[-1][1], s[3] + d[3] + 0.12, 43, 'M'))
-    sec.append((sec[-1][1], s[4] + d[4] + 0.12, 48, 'm'))
-    sec.append((sec[-1][1], s[5] + d[5] + 0.12, 53, 'M'))
-    sec.append((sec[-1][1], s[6] + d[6] + 0.15, 57, 'm'))
-    sec.append((sec[-1][1], total, 45, 'M'))
-    sec = [list(x) for x in sec]
+    for i in range(len(meta)):
+        a, b = bounds[i], bounds[i + 1]
+        root, mode = chords[i % len(chords)]
+        sec.append([a, b, root, mode])
+    sec = [tuple(x) for x in sec]
 
     vo = wav_read(AUDIO / 'vo.wav')
     vo = np.pad(vo, (0, int(total * SR) - len(vo)))
@@ -344,28 +367,28 @@ def main():
     wind = fx(np.zeros(int(total * SR)), 'wind') * 0.028
     add(bed, wind, 0)
     add(bed, fx(np.zeros(int(total * SR)), 'rumble') * 0.03, 0)
-    # per-shot effects, keyed to the beats in the script
+    # per-line effects, keyed to the beats in the script (only for the lines that exist)
     for i, m in enumerate(meta):
         at = m['start']
-        if i == 1:
-            add(bed, fx(np.zeros(int(1.2 * SR)), 'whoosh') * 0.12, at - 0.15)
-        if i == 2:
+        if i == 0:
+            add(bed, fx(np.zeros(int(1.2 * SR)), 'whoosh') * 0.10, at + 0.05)
+        elif i == 1:
             add(bed, fx(np.zeros(int(0.9 * SR)), 'chirp') * 0.6, at + 0.2)
-        if i == 3:
-            add(bed, fx(np.zeros(int(1.0 * SR)), 'thump') * 0.16, at + m['dur'] - 0.2)
-        if i == 4:
-            for b_ in np.arange(m['start'], m['start'] + m['dur'] + 0.1, 0.62):
-                add(bed, fx(np.zeros(int(0.45 * SR)), 'heart') * 0.20, b_)
-        if i == 5:
-            add(bed, fx(np.zeros(int(1.6 * SR)), 'crack') * 0.42, m['start'] + m['dur'] * 0.56)
-        if i == 6:
-            add(bed, fx(np.zeros(int(1.0 * SR)), 'thump') * 0.12, m['start'] + 0.25)
-            add(bed, fx(np.zeros(int(1.0 * SR)), 'thump') * 0.08, m['start'] + 1.1)
-        if i == 7:
-            add(bed, fx(np.zeros(int(1.6 * SR)), 'sparkle') * 0.16, m['start'] + 0.2)
-    sfx = []   # the same cues, in film time, so the edit can use them too
-    sfx.append({'t': round(meta[5]['start'] + meta[5]['dur'] * 0.56, 3), 'kind': 'neck crack'})
-    sfx.append({'t': round(meta[3]['start'] + 0.4, 3), 'kind': 'hooves / water'})
+        elif i == 2:
+            add(bed, fx(np.zeros(int(1.4 * SR)), 'wind') * 0.06, at)
+        elif i == 3:
+            add(bed, fx(np.zeros(int(1.0 * SR)), 'thump') * 0.16, at + m['dur'] * 0.6)
+        elif i == 4:
+            for b_ in np.arange(at, at + m['dur'] + 0.1, 0.62):
+                add(bed, fx(np.zeros(int(0.45 * SR)), 'heart') * 0.22, b_)
+        elif i == 5:
+            add(bed, fx(np.zeros(int(1.6 * SR)), 'crack') * 0.42, at + m['dur'] * 0.56)
+        elif i == 6:
+            add(bed, fx(np.zeros(int(1.0 * SR)), 'thump') * 0.12, at + 0.25)
+            add(bed, fx(np.zeros(int(1.0 * SR)), 'thump') * 0.08, at + 1.1)
+        elif i == 7:
+            add(bed, fx(np.zeros(int(1.6 * SR)), 'sparkle') * 0.16, at + 0.2)
+    sfx = [{'t': round(m['start'], 3), 'kind': k} for m, k in zip(meta, ['hook', 'up there', 'neck', 'price', 'heart', 'hammers', 'calf', 'payoff'])]
 
     master = vo_d[:, None] * 1.1 + mus * 0.30 + bed * 1.2
     # a simple limiter, then -14 LUFS-ish normalisation by RMS
@@ -380,5 +403,38 @@ def main():
     print(f'soundtrack {len(master) / SR:.2f} s -> audio/soundtrack.wav')
 
 
+def run():
+    log = open(AUDIO / 'audio.log', 'w')
+    try:
+        with _Tee(sys.stdout, log):
+            main()
+    finally:
+        log.close()
+
+
+class _Tee:
+    def __init__(self, *streams):
+        self.streams = streams
+
+    def write(self, s):
+        for x in self.streams:
+            try:
+                x.write(s); x.flush()
+            except Exception:                     # noqa: BLE001
+                pass
+        return len(s)
+
+    def flush(self):
+        for x in self.streams:
+            x.flush()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.flush()
+
+
 if __name__ == '__main__':
-    main()
+    AUDIO.mkdir(exist_ok=True)
+    run()
