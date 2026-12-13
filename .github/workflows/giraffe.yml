@@ -132,6 +132,19 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
+      - name: Why it failed (job summary)
+        if: failure()
+        working-directory: giraffe-reel
+        run: |
+          {
+            echo '## giraffe-reel: the audio stage failed'
+            echo ''
+            [ -f audio/failed.md ] && cat audio/failed.md
+            echo '```'
+            tail -40 audio/audio.log 2>/dev/null || echo 'no audio log'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" || true
+
       - name: Show how the read went
         working-directory: giraffe-reel
         run: |
