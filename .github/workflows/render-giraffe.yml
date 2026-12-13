@@ -1,0 +1,78 @@
+name: Render giraffe reel (low-poly 3D)
+
+# Renders the 30s low-poly 3D "why are giraffes so tall" reel on GitHub-hosted
+# runners (full internet + ffmpeg + Node, which the chat sandbox lacks) using the
+# claude-animation-skills pipeline (three.js -> HyperFrames/Playwright -> ffmpeg).
+# The scene lives in giraffe-scene/; this workflow clones the upstream skills repo,
+# drops the scene in, runs the one-time kit setup, renders, and uploads giraffe.mp4.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["arena/3c65b6f7-video-renddr-test"]
+    paths:
+      - "giraffe-scene/**"
+      - ".github/workflows/render-giraffe.yml"
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANIM: /opt/anim
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -version | head -1
+
+      - name: Clone animation-skills
+        run: git clone --depth 1 https://github.com/artemnovitckii/claude-animation-skills.git "$ANIM"
+
+      - name: Copy giraffe scene into the skill
+        run: |
+          cp giraffe-scene/giraffe.html "$ANIM/skills/low-poly/"
+          cp giraffe-scene/giraffe.json "$ANIM/skills/low-poly/"
+          cp giraffe-scene/giraffe_build.py "$ANIM/skills/low-poly/"
+          ls -la "$ANIM/skills/low-poly/" | grep giraffe
+
+      - name: Install Playwright Chromium + OS deps
+        working-directory: ${{ env.ANIM }}/kit
+        run: npx --yes playwright install --with-deps chromium
+
+      - name: Kit setup (three.js, GSAP, HyperFrames)
+        working-directory: ${{ env.ANIM }}
+        run: ./install.sh
+
+      - name: Render (giraffe.json -> giraffe.mp4)
+        working-directory: ${{ env.ANIM }}
+        run: python3 skills/low-poly/giraffe_build.py skills/low-poly/giraffe.json
+
+      - name: Upload MP4
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: giraffe-mp4
+          path: ${{ env.ANIM }}/skills/low-poly/giraffe.mp4
+          retention-days: 14
+
+      - name: Summary
+        if: success()
+        run: |
+          echo "### Giraffe reel rendered" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Output: \`giraffe.mp4\` (1080x1920, 30fps, ~30s)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Download it from the **Artifacts** section of this run (retained 14 days)." >> "$GITHUB_STEP_SUMMARY"
+          ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate \
+            -of default=noprint_wrappers=1 "$ANIM/skills/low-poly/giraffe.mp4" || true

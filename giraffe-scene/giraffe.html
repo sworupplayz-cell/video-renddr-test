@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'Inter';font-weight:700;src:url(fonts/inter-700-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#bfe0ef}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:#bfe0ef;font-family:'Inter',sans-serif}
+#c{position:absolute;left:0;top:0;width:1080px;height:1920px;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.cap{position:absolute;left:60px;width:880px;top:1272px;text-align:center;font:700 46px/1.1 'Inter';color:#fff21a;letter-spacing:.04em;
+  visibility:hidden;white-space:nowrap;
+  text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,0 -3px 0 #000,0 3px 0 #000,-3px 0 0 #000,3px 0 0 #000,0 4px 0 #000}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-fps="30" data-width="1080" data-height="1920">
+<canvas id="c" width="360" height="640"></canvas>
+<script type="module">
+import * as THREE from "three";
+
+// Low-poly (PS1/N64) savanna: a giraffe under an acacia, telling why it is so tall.
+// Internal render 360x640, shown 3x with nearest-neighbour; vertex snapping + 15-bit dither in every material.
+const SPEC = __SPEC__;
+const RW = 360, RH = 640, DUR = Number(document.getElementById('root').dataset.duration);
+
+let seed = 1972;
+const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a, b, k) => a + (b - a) * k;
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: false });
+renderer.setPixelRatio(1); renderer.setSize(RW, RH, false);
+const scene = new THREE.Scene();
+const FOG = 0xbfe0ef;
+scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.Fog(FOG, 18, 64);
+const camera = new THREE.PerspectiveCamera(52, RW / RH, 0.08, 120);
+
+// ------------------------------------------------------------ PS1 shader patch (verbatim from the skill)
+const SNX = (RW / 2).toFixed(1), SNY = (RH / 2).toFixed(1);
+function ps1(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      if (gl_Position.w > 0.0) { vec2 sn = vec2(${SNX}, ${SNY});
+        gl_Position.xy = floor(gl_Position.xy / gl_Position.w * sn + 0.5) / sn * gl_Position.w; }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      { const float BY[16] = float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+        ivec2 q = ivec2(mod(gl_FragCoord.xy, 4.0));
+        float th = (BY[q.x + q.y * 4] + 0.5) / 16.0 - 0.5;
+        gl_FragColor.rgb = clamp(floor(gl_FragColor.rgb * 31.0 + th + 0.5) / 31.0, 0.0, 1.0); }`);
+  };
+  m.customProgramCacheKey = () => 'ps1';
+  return m;
+}
+const lam = (o) => ps1(new THREE.MeshLambertMaterial(Object.assign({ flatShading: true }, o)));
+const basic = (o) => ps1(new THREE.MeshBasicMaterial(o));
+
+// ------------------------------------------------------------ pixel textures
+function tex(w, h, draw) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; draw(g, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const rgbOf = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255];
+const col = (h, k = 1) => { const [r, g, b] = rgbOf(h); return `rgb(${clamp(r * k, 0, 255) | 0},${clamp(g * k, 0, 255) | 0},${clamp(b * k, 0, 255) | 0})`; };
+const px = (g, x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+const noise = (g, x0, y0, w, h, base, j) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) px(g, x, y, col(base, 1 + (rnd() * 2 - 1) * j)); };
+function uvs(geo, sx, sy) { const a = geo.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * sx, a.getY(i) * sy); return geo; }
+
+const T = {};
+T.ground = tex(32, 32, (g) => {
+  noise(g, 0, 0, 32, 32, 0xb39a5e, .08);
+  for (let k = 0; k < 60; k++) { const x = rnd() * 32 | 0, y = rnd() * 32 | 0; px(g, x, y, col(rnd() < 0.5 ? 0x9c8a4e : 0x8a9a4a)); }
+});
+T.spot = tex(32, 32, (g) => {
+  noise(g, 0, 0, 32, 32, 0xe8c389, .05);
+  for (let k = 0; k < 9; k++) { const x = rnd() * 26 | 0, y = rnd() * 26 | 0, w = 3 + (rnd() * 4 | 0), h = 3 + (rnd() * 4 | 0); px(g, x, y, col(0x9c6b3a), w, h); px(g, x + 1, y + 1, col(0x8a5a2c), w - 2, h - 2); }
+});
+T.trunk = tex(16, 32, (g) => {
+  noise(g, 0, 0, 16, 32, 0x6e4a28, .06);
+  for (let y = 0; y < 32; y++) { px(g, 3, y, col(0x5a3a1e)); px(g, 12, y, col(0x5a3a1e)); }
+  for (let k = 0; k < 14; k++) px(g, rnd() * 16 | 0, rnd() * 32 | 0, col(0x7e5630), 1, 2);
+});
+T.canopy = tex(32, 32, (g) => {
+  noise(g, 0, 0, 32, 32, 0x5f9e34, .07);
+  for (let k = 0; k < 40; k++) { const x = rnd() * 32 | 0, y = rnd() * 32 | 0; px(g, x, y, col(rnd() < 0.5 ? 0x6fae3e : 0x4f8a2c)); }
+});
+
+// ------------------------------------------------------------ materials
+const M = {
+  ground: lam({ map: T.ground }),
+  body: lam({ map: T.spot }),
+  neck: lam({ map: T.spot }),
+  head: lam({ map: T.spot }),
+  horn: lam({ color: 0x6b4a2a }),
+  hoof: lam({ color: 0x2a2118 }),
+  tail: lam({ color: 0x6b4a2a }),
+  trunk: lam({ map: T.trunk }),
+  canopy: lam({ map: T.canopy }),
+  hill: lam({ color: 0x6a7a3e }),
+  sun: basic({ color: 0xffe9a8 }),
+  dark: lam({ color: 0x161009 }),
+};
+
+// ------------------------------------------------------------ helpers
+const box = (parent, w, h, d, mat, x, y, z, rx = 0, ry = 0, rz = 0, seg = [1, 1, 1]) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, ...seg), mat);
+  m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m;
+};
+const plane = (parent, w, h, mat, x, y, z, rx = 0, ry = 0, sx = 1, sy = 1, segX = 1, segY = 1) => {
+  const m = new THREE.Mesh(uvs(new THREE.PlaneGeometry(w, h, segX, segY), sx, sy), mat);
+  m.position.set(x, y, z); m.rotation.set(rx, ry, 0); parent.add(m); return m;
+};
+const frustum = (parent, wt, wb, h, dz, mat, x, y, z, rx = 0) => {
+  const geo = new THREE.CylinderGeometry(wt / Math.SQRT2, wb / Math.SQRT2, h, 4, 1); geo.rotateY(Math.PI / 4); geo.scale(1, 1, dz);
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; parent.add(m); return m;
+};
+
+// ------------------------------------------------------------ lights
+scene.add(new THREE.HemisphereLight(0xfff1d6, 0x6b5a3a, 1.5));
+const key = new THREE.DirectionalLight(0xffe0a8, 1.5); key.position.set(5, 8, 6); scene.add(key);
+const fill = new THREE.DirectionalLight(0xbcd4ff, 0.35); fill.position.set(-6, 4, 4); scene.add(fill);
+
+// ------------------------------------------------------------ world: ground, sun, distant hills
+plane(scene, 90, 90, M.ground, 0, 0, 0, -Math.PI / 2, 0, 22, 22, 60, 60);
+const sun = new THREE.Mesh(new THREE.CircleGeometry(1.6, 12), M.sun); sun.position.set(-3.5, 7.5, -16); scene.add(sun);
+for (const [x, z, w] of [[-10, -14, 16], [12, -15, 20], [0, -18, 30]]) box(scene, w, 3.2, 2, M.hill, x, 1.4, z);
+
+// ------------------------------------------------------------ acacia tree (to the side)
+const TREE = new THREE.Group(); TREE.position.set(-3.8, 0, -1.4); scene.add(TREE);
+frustum(TREE, 0.24, 0.55, 4.0, 1.0, M.trunk, 0, 2.0, 0);
+box(TREE, 0.14, 0.14, 1.6, M.trunk, 0.6, 3.7, 0.1, 0, 0, 0.5);
+box(TREE, 0.14, 0.14, 1.4, M.trunk, -0.5, 3.5, -0.1, 0, 0, -0.5);
+box(TREE, 3.6, 0.5, 3.0, M.canopy, 0, 4.25, 0);
+box(TREE, 2.2, 0.45, 2.2, M.canopy, 0.5, 4.55, -0.3);
+box(TREE, 2.0, 0.4, 2.0, M.canopy, -0.5, 4.45, 0.35);
+
+// ------------------------------------------------------------ the giraffe (faces +z, stands on the ground)
+const G = new THREE.Group(); G.position.set(0.4, 0, 0.6); scene.add(G);
+const shadow = new THREE.Mesh(new THREE.CircleGeometry(1.5, 10), basic({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, 0.02, 0); G.add(shadow);
+// legs + hooves
+for (const s of [-1, 1]) for (const z of [0.95, -0.95]) {
+  frustum(G, 0.16, 0.2, 2.1, 1.0, M.body, s * 0.42, 1.05, z);
+  box(G, 0.2, 0.12, 0.26, M.hoof, s * 0.42, 0.06, z + 0.02);
+}
+const body = box(G, 0.98, 1.05, 2.5, M.body, 0, 2.5, 0);
+box(G, 0.9, 0.7, 0.7, M.body, 0, 2.7, 1.05);                                  // chest
+// neck on a pivot at the shoulders
+const neckPivot = new THREE.Group(); neckPivot.position.set(0, 2.6, 0.95); G.add(neckPivot);
+frustum(neckPivot, 0.22, 0.36, 2.0, 1.0, M.neck, 0, 1.0, 0.18, -0.15);
+const head = new THREE.Group(); head.position.set(0, 2.05, 0.5); neckPivot.add(head);
+box(head, 0.44, 0.38, 0.52, M.head, 0, 0, 0);
+box(head, 0.27, 0.22, 0.42, M.head, 0, -0.02, 0.44);                          // snout
+box(head, 0.05, 0.05, 0.05, M.dark, -0.07, -0.02, 0.66); box(head, 0.05, 0.05, 0.05, M.dark, 0.07, -0.02, 0.66); // nostrils
+for (const s of [-1, 1]) {
+  const ear = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 4), M.head); ear.position.set(s * 0.24, 0.12, 0.02); ear.rotation.z = s * 0.5; ear.rotation.y = Math.PI / 4; head.add(ear);
+  const horn = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.2, 4), M.horn); horn.position.set(s * 0.1, 0.24, -0.02); horn.rotation.y = Math.PI / 4; head.add(horn);
+  box(head, 0.05, 0.05, 0.04, M.dark, s * 0.18, 0.04, 0.25);                  // eye
+}
+// tail
+const tailPivot = new THREE.Group(); tailPivot.position.set(0, 2.5, -1.2); G.add(tailPivot);
+box(tailPivot, 0.08, 1.2, 0.08, M.tail, 0, -0.6, -0.05, 0.3);
+box(tailPivot, 0.16, 0.2, 0.16, M.hoof, 0, -1.2, -0.12);
+
+// ------------------------------------------------------------ captions (from SPEC.caps, one per 5s segment)
+const CAPS = SPEC.caps || [];
+const caps = CAPS.map((txt) => { const d = document.createElement('div'); d.className = 'cap'; d.textContent = txt; d.style.visibility = 'hidden'; document.getElementById('root').appendChild(d); return d; });
+
+// ------------------------------------------------------------ time
+const CAM0 = new THREE.Vector3(4.6, 3.6, 9.6), CAM1 = new THREE.Vector3(2.6, 3.2, 7.0), CAM2 = new THREE.Vector3(1.1, 4.5, 5.6);
+const TGT0 = new THREE.Vector3(0, 2.4, 0), TGT1 = new THREE.Vector3(0, 3.0, 0), TGT2 = new THREE.Vector3(0, 3.7, 0);
+const cp = new THREE.Vector3(), ct = new THREE.Vector3();
+function renderAt(t) {
+  // camera: slow settle, then a push-in that tilts up to show the height
+  const a = smooth(0, 12, t), b = smooth(14, 30, t);
+  cp.lerpVectors(CAM0, CAM1, a).lerp(CAM2, b);
+  ct.lerpVectors(TGT0, TGT1, a).lerp(TGT2, b);
+  camera.position.copy(cp); camera.lookAt(ct);
+
+  // neck reach: r = 0 head down at the ground, r = 1 head up at the canopy
+  const up = smooth(5, 8, t) - smooth(10, 11, t);     // reaches up to the high leaves (5-10s)
+  const down = smooth(10, 13, t) - smooth(15, 16, t); // lowers to the ground (10-15s)
+  let r = 0.4 + 0.6 * up - 0.3 * down + 0.05 * Math.sin(t * 0.8);
+  r = clamp(r, 0, 1);
+  neckPivot.rotation.x = lerp(2.0, -0.3, r);
+  head.rotation.x = 0.08 * Math.sin(t * 1.3) - 0.05 * up;
+  body.scale.y = 1 + 0.02 * Math.sin(t * 2.1);
+  tailPivot.rotation.z = 0.18 * Math.sin(t * 1.9);
+  G.position.x = 0.4 + 0.02 * Math.sin(t * 0.6);
+
+  camera.updateMatrixWorld();
+  renderer.render(scene, camera);
+
+  const idx = Math.floor(t / 5);
+  caps.forEach((d, i) => { d.style.visibility = (i === idx && t < DUR - 0.15) ? 'visible' : 'hidden'; });
+}
+window.addEventListener('hf-seek', (e) => renderAt(e.detail.time));
+renderAt(window.__hfThreeTime || 0);
+</script>
+</div>
+</body></html>
