@@ -355,11 +355,12 @@ jobs:
           git clone --depth 1 https://github.com/artemnovitckii/claude-animation-skills.git _kit
           bash tools/setup.sh
       - name: Who this chunk is
+        env:
+          INDEX: ${{ matrix.index }}
         run: |
           # one out of eight, by default; inputs only exist on workflow_dispatch
-          CHUNKS="${{ inputs.chunks }}"
-          [ -n "$CHUNKS" ] || CHUNKS=8
-          python - "${{ matrix.index }}" "$CHUNKS" <<'PY'
+          CHUNKS=$(jq -r '.chunks // 8' <<< '${{ toJSON(inputs) }}')
+          python - "$INDEX" "$CHUNKS" <<'PY'
           import json, sys
           i, n = int(sys.argv[1]), int(sys.argv[2])
           t = json.load(open('tools/timing.json'))
@@ -368,6 +369,7 @@ jobs:
           f1 = total * (i + 1) // n
           print(f'chunk {i}: frames {f0}..{f1} of {total}')
           open('chunk.txt', 'w').write(f'{f0/30:.3f} {f1/30:.3f}')
+          print(f'{f0/30:.3f} {f1/30:.3f}')
           PY
           read FROM TO < chunk.txt
           echo "FROM=$FROM TO=$TO" >> "$GITHUB_ENV"
