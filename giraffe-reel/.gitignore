@@ -1,0 +1,15 @@
+# build output and downloads, not source
+node_modules/
+vendor/
+_kit/
+tmp/
+stills/
+out/
+audio/line_*.wav
+audio/vo.wav
+audio/vo_clean.wav
+audio/soundtrack.wav
+audio/words.json
+audio/lines.json
+audio/mix.json
+audio_preview.wav

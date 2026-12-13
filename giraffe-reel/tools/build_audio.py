@@ -1,0 +1,384 @@
+#!/usr/bin/env python3
+"""Voiceover + word timings + music + sound effects for the giraffe reel.
+
+    python3 tools/build_audio.py            # from the project root
+
+1. Voice: the repo's free Kokoro engine (kit/models). Writes audio/vo.wav, one file per line,
+   and audio/lines.json with each line's start and length.
+2. Word timings: audio/words.json with {"w": word, "s": start, "e": end} for every word. When the
+   repo's Parakeet model (kit/models, ~1 GB, downloaded by kit/setup.sh --voice) is there it is
+   used; otherwise the timings are estimated from how long the line takes to say. Either way the
+   words are the script's own, so the captions always read exactly like the script.
+3. Music: a dusk pad + strings + shaker, changed up per shot, ducked under the voice.
+4. Sound effects from a small synth kit: wind, rumble, whoosh, crack, heartbeat, thump, sparkle.
+5. Mixes audio/soundtrack.wav (music + voice + effects) and audio/vo.wav.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import wave
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+AUDIO = ROOT / 'audio'
+SR = 44100
+def find_kit():
+    for c in (ROOT / '_kit' / 'kit', ROOT.parent / 'claude-animation-skills' / 'kit'):
+        if (c / 'node_modules' / 'three').exists() or (c / 'models').exists():
+            return c
+    return ROOT / '_kit' / 'kit'
+
+
+KIT = find_kit()
+
+
+def wav_write(path, x, sr=SR):
+    x = np.asarray(x, dtype=np.float32)
+    if x.ndim == 1:
+        x = x[:, None]
+    x = np.clip(x, -1.0, 1.0)
+    with wave.open(str(path), 'wb') as w:
+        w.setnchannels(x.shape[1])
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes((x * 32767).astype('<i2').tobytes())
+
+
+def wav_read(path, sr=None):
+    with wave.open(str(path), 'rb') as w:
+        n = w.getnframes()
+        ch = w.getnchannels()
+        sw = w.getsampwidth()
+        r = w.getframerate()
+        raw = w.readframes(n)
+    dt = {1: np.int8, 2: '<i2', 4: '<i4'}[sw]
+    x = np.frombuffer(raw, dtype=dt).astype(np.float32) / (2 ** (8 * sw - 1))
+    x = x.reshape(-1, ch).mean(axis=1)
+    if sr and sr != r:
+        idx = np.linspace(0, len(x) - 1, int(len(x) * sr / r))
+        x = np.interp(idx, np.arange(len(x)), x).astype(np.float32)
+    return x
+
+
+def load_lines():
+    return json.loads((ROOT / 'script.json').read_text())
+
+
+# ---------------------------------------------------------------- 1. voice
+def kokoro_voice(lines):
+    if not (KIT / 'models' / 'kokoro-v1.0.onnx').exists():
+        print('kokoro models not found under', KIT / 'models')
+        return None
+    sys.path.insert(0, str(KIT))
+    try:
+        from kokoro_onnx import Kokoro, EspeakConfig  # noqa: F401
+        import espeakng_loader  # noqa: F401
+    except Exception as e:                       # noqa: BLE001
+        print('kokoro-onnx is not importable:', e)
+        return None
+    from kokoro_onnx import Kokoro, EspeakConfig
+    import espeakng_loader
+    data = espeakng_loader.get_data_path()
+    espeak = EspeakConfig(lib_path=espeakng_loader.get_library_path(), data_path=data)
+    # a deeper, slower read: this is a nature-short narrator, not a news reader
+    voice = os.environ.get('VOICE', 'am_michael')
+    speed = float(os.environ.get('VOICE_SPEED', '0.97'))
+    k = Kokoro(str(KIT / 'models/kokoro-v1.0.onnx'), str(KIT / 'models/voices-v1.0.bin'), espeak_config=espeak)
+    AUDIO.mkdir(exist_ok=True)
+    meta, out, t = [], [], 0.0
+    gap_before = [0.0, 0.22, 0.22, 0.28, 0.24, 0.24, 0.26, 0.30]
+    gap_after = [0.42, 0.16, 0.16, 0.18, 0.16, 0.16, 0.16, 0.55]   # 0.42 s after the question
+    for i, line in enumerate(lines):
+        samples, sr = k.create(line, voice=voice, speed=speed, lang='en-us')
+        samples = np.asarray(samples, dtype=np.float32)
+        a = np.abs(samples)
+        idx = np.where(a > 0.012)[0]
+        if len(idx):
+            samples = samples[max(0, idx[0] - int(0.02 * sr)): idx[-1] + int(0.12 * sr)]
+        wav_write(AUDIO / f'line_{i:02d}.wav', samples, sr)
+        if sr != SR:
+            samples = np.interp(np.linspace(0, len(samples) - 1, int(len(samples) * SR / sr)),
+                                np.arange(len(samples)), samples).astype(np.float32)
+        t += gap_before[i]
+        meta.append({'i': i, 'text': line, 'start': round(t, 3), 'dur': round(len(samples) / SR, 3)})
+        out.append(samples)
+        t += len(samples) / SR + gap_after[i]
+        print(f'line {i}: {len(samples) / SR:5.2f} s  {line}')
+    vo = np.concatenate(out)
+    wav_write(AUDIO / 'vo.wav', vo)
+    json.dump(meta, open(AUDIO / 'lines.json', 'w'), indent=1)
+    print(f'voice total {len(vo) / SR:.2f} s')
+    return meta
+
+
+# ---------------------------------------------------------------- 2. word timings
+def parakeet_words():
+    try:
+        import sherpa_onnx  # noqa: F401
+    except Exception:                            # noqa: BLE001
+        return None
+    import glob
+    d = glob.glob(str(KIT / 'models' / 'sherpa-onnx-nemo-parakeet*'))
+    if not d:
+        return None
+    import sherpa_onnx
+    rec = sherpa_onnx.OfflineRecognizer.from_transducer(
+        encoder=f'{d[0]}/encoder.int8.onnx', decoder=f'{d[0]}/decoder.int8.onnx',
+        joiner=f'{d[0]}/joiner.int8.onnx', tokens=f'{d[0]}/tokens.txt', model_type='nemo_transducer')
+    st = rec.create_stream()
+    st.accept_waveform(16000, wav_read(AUDIO / 'vo.wav', 16000).astype(np.float32))
+    rec.decode_stream(st)
+    r = st.result
+    toks, times = list(r.tokens), list(r.timestamps)
+    words = []
+    for w, ts in zip(toks, times):
+        if w.startswith('▁') or not words:
+            words.append([w.replace('▁', ''), ts, ts])
+        else:
+            words[-1][0] += w
+            words[-1][2] = ts
+    return words
+
+
+def estimate_words(meta, lines):
+    """Spread the words of a line over the time the line takes, weighted by syllable count."""
+    words = []
+    for m in meta:
+        toks = m['text'].split()
+        weights = []
+        for w in toks:
+            vowels = sum(c in 'aeiouyAEIOUY' for c in w)
+            weights.append(max(1, vowels) + (0.8 if w.endswith(('.', ',', '?', '!')) else 0))
+        weights = np.array(weights, dtype=np.float64)
+        durs = weights / weights.sum() * m['dur']
+        t = m['start']
+        for w, d in zip(toks, durs):
+            words.append({'w': w, 's': round(t, 3), 'e': round(t + d, 3)})
+            t += d
+    return words
+
+
+# ---------------------------------------------------------------- 3/4. music and effects
+def note(n):                                     # midi -> Hz
+    return 440.0 * 2 ** ((n - 69) / 12)
+
+
+def env_adsr(n, sr, a=0.02, d=0.2, s=0.6, r=0.4):
+    a_n, d_n, r_n = int(a * sr), int(d * sr), int(r * sr)
+    s_n = max(0, n - a_n - d_n - r_n)
+    e = np.concatenate([np.linspace(0, 1, a_n), np.linspace(1, s, d_n),
+                        np.full(s_n, s), np.linspace(s, 0, r_n)])
+    return e[:n] if len(e) >= n else np.pad(e, (0, n - len(e)))
+
+
+def add(buf, sig, at, gain=1.0, pan=0.0):
+    i = int(at * SR)
+    if i >= len(buf):
+        return
+    j = min(len(buf), i + len(sig))
+    seg = sig[: j - i] * gain
+    if seg.ndim == 1:
+        seg = np.stack([seg, seg], 1)
+    if pan:
+        l, r = math.sqrt(0.5 * (1 - pan)), math.sqrt(0.5 * (1 + pan))
+        seg = seg * np.array([l * 1.4, r * 1.4], dtype=np.float32)
+    buf[i:j] += seg
+
+
+def music_track(total, chords):
+    """A slow pad + light strings + a dry shaker, one chord per section."""
+    out = np.zeros((int(total * SR) + SR, 2), dtype=np.float32)
+    rngm = np.random.default_rng(1)
+    # pad: 3 detuned sines per chord tone, crossfaded between sections
+    for ci, (start, end, root, mode) in enumerate(chords):
+        n = int((end - start) * SR)
+        t = np.arange(n) / SR
+        semis = [0, 3, 7, 10] if mode == 'm' else [0, 4, 7, 11]
+        sig = np.zeros(n, dtype=np.float32)
+        for k, sm in enumerate(semis):
+            f = note(root + sm)
+            for det in (-0.08, 0.0, 0.08):
+                ph = rngm.random() * 6.28
+                sig += (0.12 / (k + 1)) * np.sin(2 * math.pi * (f + det) * t + ph)
+        breath = 0.9 + 0.1 * np.sin(2 * math.pi * 0.12 * t + ci)
+        e = env_adsr(n, SR, a=1.2, d=1.0, s=1.0, r=1.2)
+        pad = sig * breath * e
+        # stereo width: the pad drifts between the speakers
+        w = 0.5 + 0.35 * np.sin(2 * math.pi * 0.03 * t + ci)
+        add(out, np.stack([pad * (1 - w * 0.4), pad * (0.6 + w * 0.4)], 1) * 0.55, start)
+        # strings: a soft pulsing high note
+        st = np.sin(2 * math.pi * note(root + 24) * t) * (0.5 + 0.5 * np.sin(2 * math.pi * 2 * t))
+        st *= env_adsr(n, SR, a=2.0, d=0.6, s=0.35, r=2.0) * 0.035
+        add(out, st, start, pan=0.3)
+    # shaker / hand percussion: 1/8 notes, gentle swing, accent on the 1
+    rnd = np.random.default_rng(4)
+    step = 0.25
+    tpos = 0.0
+    while tpos < total - 0.2:
+        sec = next((c for c in chords if c[0] <= tpos < c[1]), None)
+        accent = 1.0 if abs((tpos % 1.0)) < 0.02 else 0.55
+        dens = 1.0 if (sec and sec[3] == 'M') else 0.7
+        nn = int(0.09 * SR)
+        noise = rnd.standard_normal(nn).astype(np.float32)
+        noise = np.diff(np.concatenate([[0], noise]))          # cheap high-pass
+        sh = noise * np.exp(-np.linspace(0, 9, nn)) * 0.055 * accent * dens
+        add(out, sh, tpos, pan=0.25 * math.sin(tpos * 0.7))
+        tpos += step
+    return out[: int(total * SR)]
+
+
+def fx(samples, kind):
+    n = len(samples)
+    t = np.arange(n) / SR
+    rnd = np.random.default_rng(7)
+    if kind == 'wind':
+        noise = rnd.standard_normal(n).astype(np.float32)
+        dec = np.convolve(noise, np.ones(64) / 64, mode='same')      # low-pass a bit
+        lfo = 0.6 + 0.4 * np.sin(2 * math.pi * 0.09 * t + 1.1)
+        return dec * lfo * env_adsr(n, SR, a=1.5, d=1.0, s=1.0, r=1.5)
+    if kind == 'rumble':
+        f = 42 + 3 * np.sin(2 * math.pi * 0.4 * t)
+        return np.sin(2 * math.pi * np.cumsum(f) / SR) * env_adsr(n, SR, a=0.6, d=0.5, s=0.5, r=1.2)
+    if kind == 'crack':
+        boom = np.sin(2 * math.pi * np.cumsum(55 + 90 * np.exp(-t * 18)) / SR) * np.exp(-t * 4.5)
+        nz = rnd.standard_normal(n).astype(np.float32) * np.exp(-t * 22) * 0.7
+        return boom + nz
+    if kind == 'thump':
+        return np.sin(2 * math.pi * np.cumsum(70 + 40 * np.exp(-t * 25)) / SR) * np.exp(-t * 9)
+    if kind == 'whoosh':
+        noise = rnd.standard_normal(n).astype(np.float32)
+        k = int(0.02 * SR)
+        noise = np.convolve(noise, np.ones(k) / k, mode='same')
+        e = np.exp(-((t - n / SR * 0.55) ** 2) / (2 * (0.05) ** 2))
+        return noise * e
+    if kind == 'heart':
+        b = np.sin(2 * math.pi * 48 * t) * np.exp(-t * 14)
+        b2 = np.sin(2 * math.pi * 42 * (t - 0.16)) * np.exp(-(t - 0.16) * 16) * (t > 0.16)
+        return b + b2 * 0.8
+    if kind == 'sparkle':
+        notes = [88, 91, 95, 100]
+        s = np.zeros(n, dtype=np.float32)
+        for i, m in enumerate(notes):
+            at = int(i * 0.07 * SR)
+            nn = min(n - at, int(0.6 * SR))
+            tt = np.arange(nn) / SR
+            s[at:at + nn] += np.sin(2 * math.pi * note(m) * tt) * np.exp(-tt * 5) * 0.4
+        return s
+    if kind == 'chirp':
+        s = np.zeros(n, dtype=np.float32)
+        for i in range(3):
+            at = int(i * 0.13 * SR)
+            nn = min(n - at, int(0.1 * SR))
+            tt = np.arange(nn) / SR
+            f = 2300 + 900 * np.sin(math.pi * tt / 0.1)
+            s[at:at + nn] += np.sin(2 * math.pi * np.cumsum(f) / SR) * env_adsr(nn, SR, 0.01, 0.02, 0.7, 0.04) * 0.18
+        return s
+    raise ValueError(kind)
+
+
+def reverb(x, decay=0.55, mix=0.25):
+    n = int(1.4 * SR)
+    t = np.arange(n) / SR
+    ir = np.random.default_rng(3).standard_normal(n).astype(np.float32) * np.exp(-t * 3.2)
+    ir[0] *= 0.2
+    wet = np.convolve(x, ir)[: len(x)]
+    wet /= max(1e-6, np.max(np.abs(wet)))
+    return (1 - mix) * x + mix * wet * np.max(np.abs(x))
+
+
+def main():
+    lines = load_lines()
+    meta = None
+    if not (AUDIO / 'vo.wav').exists() or os.environ.get('VOICE_FORCE'):
+        meta = kokoro_voice(lines)
+    if meta is None:
+        meta = json.load(open(AUDIO / 'lines.json'))
+    if meta is None:
+        sys.exit('no voice: install the kit models or put audio/vo.wav in place')
+    total = meta[-1]['start'] + meta[-1]['dur'] + 0.55
+
+    words = parakeet_words() if os.environ.get('USE_PARAKEET', '1') == '1' else None
+    if words is None:
+        words = estimate_words(meta, lines)
+        print(f'word timings estimated from the line lengths ({len(words)} words)')
+    else:
+        print(f'word timings from the recognizer ({len(words)} words)')
+    json.dump(words, open(AUDIO / 'words.json', 'w'), indent=0)
+
+    # sections: one chord per shot, matching the beats in build_timing.py
+    s = [m['start'] for m in meta]
+    d = [m['dur'] for m in meta]
+    sec = []
+    sec.append((0.0, s[1] + d[1] + 0.1, 50, 'M'))
+    sec.append((sec[-1][1], s[2] + d[2] + 0.12, 55, 'm'))
+    sec.append((sec[-1][1], s[3] + d[3] + 0.12, 43, 'M'))
+    sec.append((sec[-1][1], s[4] + d[4] + 0.12, 48, 'm'))
+    sec.append((sec[-1][1], s[5] + d[5] + 0.12, 53, 'M'))
+    sec.append((sec[-1][1], s[6] + d[6] + 0.15, 57, 'm'))
+    sec.append((sec[-1][1], total, 45, 'M'))
+    sec = [list(x) for x in sec]
+
+    vo = wav_read(AUDIO / 'vo.wav')
+    vo = np.pad(vo, (0, int(total * SR) - len(vo)))
+    # clean the voice: gentle high-pass, a little compression, a touch of air
+    b = [0.98, -0.98]
+    vo_hp = np.copy(vo)
+    vo_hp[1:] = b[0] * vo[1:] + b[1] * vo[:-1]
+    rms = np.sqrt(np.mean(vo_hp ** 2) + 1e-9)
+    vo_n = np.tanh(vo_hp / (rms * 2.2)) * 0.5
+    vo_d = reverb(vo_n.astype(np.float32), mix=0.06)
+
+    mus = music_track(total, [tuple(x) for x in sec]) * 0.75
+    # duck the music under the voice with a slow envelope
+    envv = np.abs(vo_d)
+    k = int(0.25 * SR)
+    duck = np.convolve(envv, np.ones(k) / k, mode='same')
+    duck = 1.0 - 0.62 * np.clip(duck / (np.max(duck) + 1e-9) * 2.0, 0, 1)
+    mus *= duck[:, None]
+
+    bed = np.zeros((len(mus), 2), dtype=np.float32)
+    wind = fx(np.zeros(int(total * SR)), 'wind') * 0.05
+    add(bed, wind, 0)
+    add(bed, fx(np.zeros(int(total * SR)), 'rumble') * 0.05, 0)
+    # per-shot effects, keyed to the beats in the script
+    for i, m in enumerate(meta):
+        at = m['start']
+        if i == 1:
+            add(bed, fx(np.zeros(int(1.2 * SR)), 'whoosh') * 0.12, at - 0.15)
+        if i == 2:
+            add(bed, fx(np.zeros(int(0.9 * SR)), 'chirp') * 0.6, at + 0.2)
+        if i == 3:
+            add(bed, fx(np.zeros(int(1.0 * SR)), 'thump') * 0.16, at + m['dur'] - 0.2)
+        if i == 4:
+            for b_ in np.arange(m['start'], m['start'] + m['dur'] + 0.1, 0.62):
+                add(bed, fx(np.zeros(int(0.45 * SR)), 'heart') * 0.20, b_)
+        if i == 5:
+            add(bed, fx(np.zeros(int(1.6 * SR)), 'crack') * 0.42, m['start'] + m['dur'] * 0.56)
+        if i == 6:
+            add(bed, fx(np.zeros(int(1.0 * SR)), 'thump') * 0.12, m['start'] + 0.25)
+            add(bed, fx(np.zeros(int(1.0 * SR)), 'thump') * 0.08, m['start'] + 1.1)
+        if i == 7:
+            add(bed, fx(np.zeros(int(1.6 * SR)), 'sparkle') * 0.16, m['start'] + 0.2)
+    sfx = []   # the same cues, in film time, so the edit can use them too
+    sfx.append({'t': round(meta[5]['start'] + meta[5]['dur'] * 0.56, 3), 'kind': 'neck crack'})
+    sfx.append({'t': round(meta[3]['start'] + 0.4, 3), 'kind': 'hooves / water'})
+
+    master = vo_d[:, None] * 0.95 + mus * 0.30 + bed * 1.2
+    # a simple limiter, then -14 LUFS-ish normalisation by RMS
+    master = np.tanh(master * 1.15)
+    rms = np.sqrt(np.mean(master ** 2))
+    master *= 0.11 / (rms + 1e-9)
+    master = np.tanh(master) * 0.94
+    wav_write(AUDIO / 'soundtrack.wav', master)
+    wav_write(AUDIO / 'vo_clean.wav', vo_d, SR)       # a clean narration copy
+    wav_write(ROOT / 'audio_preview.wav', master, SR)  # what index.html plays in the live preview
+    json.dump({'sfx': sfx, 'duration': round(total, 3)}, open(AUDIO / 'mix.json', 'w'), indent=1)
+    print(f'soundtrack {len(master) / SR:.2f} s -> audio/soundtrack.wav')
+
+
+if __name__ == '__main__':
+    main()

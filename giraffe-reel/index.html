@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Why are giraffes so tall? (low-poly)</title>
+<style>
+  @font-face { font-family: 'Inter'; font-weight: 700; src: url(fonts/inter-700-normal.woff2) format('woff2'); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #120d12; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #120d12; font-family: 'Inter', sans-serif; }
+  #c { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  /* small yellow caption with a thin black outline, about two thirds down like the reference */
+  #cap {
+    position: absolute; left: 70px; width: 940px; top: 1178px; text-align: center;
+    font: 700 62px/1.12 'Inter'; color: #ffe81f; letter-spacing: 0.01em; white-space: pre;
+    text-shadow:
+      -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000,
+      0 -3px 0 #000, 0 3px 0 #000, -3px 0 0 #000, 3px 0 0 #000, 0 5px 0 #000;
+  }
+  /* the same caption pre-drawn in the bottom third for YouTube; hidden while rendering frames */
+  #sub {
+    position: absolute; left: 70px; width: 940px; top: 1490px; text-align: center;
+    font: 700 56px/1.12 'Inter'; color: #ffe81f; letter-spacing: 0.01em; white-space: pre;
+    text-shadow:
+      -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000,
+      0 -3px 0 #000, 0 3px 0 #000, -3px 0 0 #000, 3px 0 0 #000, 0 5px 0 #000;
+    opacity: 0; transition: opacity 0.2s;
+  }
+  body.subs #sub { opacity: 1; }
+  #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+  #hud { position: fixed; left: 1100px; top: 10px; color: #888; font: 13px monospace; }
+</style>
+<script src="timing.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="360" height="640"></canvas><div id="fade"></div><div id="cap"></div><div id="sub"></div></div>
+<div id="hud"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
