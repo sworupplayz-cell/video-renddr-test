@@ -24,9 +24,9 @@ on:
         description: 'Voice (Kokoro): am_michael, am_adam, bm_george, af_heart, bf_emma'
         default: 'am_michael'
       publish_release:
-        description: 'Also put the QA sheet and preview clip on the public release page'
+        description: 'Put the preview clip, QA sheet and finished film on the release page'
         type: boolean
-        default: false
+        default: true
   push:
     paths:
       - 'giraffe-reel/**'
@@ -277,7 +277,7 @@ jobs:
       # Public copies on the release page: a plain <img> and a direct mp4 link anyone can open,
       # which is what makes it easy to review the render from anywhere (and from the chat).
       - name: Publish the QA sheet and clip to the release page
-        if: ${{ inputs.publish_release || github.event_name == 'push' }}
+        if: ${{ inputs.publish_release == false && github.event_name == 'workflow_dispatch' && false || inputs.publish_release || github.event_name == 'push' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: giraffe-preview
