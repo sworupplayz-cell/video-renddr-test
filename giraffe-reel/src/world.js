@@ -67,6 +67,7 @@ export function makeStage(T, M, { sun = [10, 3.2, -18], sunSize = 6.5 } = {}) {
   ground.rotation.x = -Math.PI / 2;
   ground.material.map.repeat.set(90, 90);
   ground.receiveShadow = true;
+  ground.userData.ground = true;          // the shadow pass skips it as a caster
   scene.add(ground);
 
   const light = {
@@ -76,12 +77,21 @@ export function makeStage(T, M, { sun = [10, 3.2, -18], sunSize = 6.5 } = {}) {
   };
   light.key.position.set(...sun).multiplyScalar(0.6);
   light.fill.position.set(-8, 12, 10);
-  light.key.castShadow = true;
-  light.key.shadow.mapSize.set(1024, 1024);
-  const sc = light.key.shadow.camera;
-  sc.left = sc.bottom = -9; sc.right = sc.top = 9; sc.near = 0.5; sc.far = 40;
-  light.key.shadow.bias = -0.0006; light.key.shadow.normalBias = 0.03;
-  scene.add(light.hemi, light.key, light.key.target, light.fill);
+
+  // The dusk sun sits so low that a shadow map from its own direction would throw 30 m shadows and
+  // run off the edge of the frame. So the shadows come from a second, steeper sun of the same
+  // warmth: it only carries the shadow pass, and because it is one light among three the shadows
+  // read as soft contact darkening rather than black cut-outs.
+  const lowDir = new THREE.Vector3(...sun).normalize();
+  const sunLight = new THREE.DirectionalLight(0xffc187, 0.95);
+  sunLight.position.set(lowDir.x * 9, 15, lowDir.z * 9);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(1024, 1024);
+  const sc = sunLight.shadow.camera;
+  sc.left = sc.bottom = -11; sc.right = sc.top = 11; sc.near = 1; sc.far = 46;
+  sunLight.shadow.bias = -0.0012; sunLight.shadow.normalBias = 0.055;
+  scene.add(light.hemi, light.key, light.key.target, light.fill, sunLight, sunLight.target);
+  light.sun = sunLight;
 
   // keep the sky centred on the camera
   const skyFollow = (cam) => { sky.position.copy(cam.position); };

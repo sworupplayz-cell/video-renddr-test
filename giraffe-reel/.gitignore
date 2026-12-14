@@ -13,3 +13,5 @@ audio/words.json
 audio/lines.json
 audio/mix.json
 audio_preview.wav
+
+timing.js

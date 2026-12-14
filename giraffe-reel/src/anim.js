@@ -47,3 +47,23 @@ export function dolly(c, t, path, look, fov) {
   if (fov != null) { c.fov = fov; c.updateProjectionMatrix(); }
   place(c, p, l);
 }
+
+// Frame a subject by its full height instead of a guessed look-at point. Given the subject's
+// foot/base point, its height in metres, and how far into the frame it should sit (0 = centre),
+// this returns the look-at point and pulls the camera back if the subject would not fit the
+// 9:16 frame at that distance. Stops heads being cropped off the top of the shot.
+export function frame(c, base, height, { fill = 0.78, bias = 0.0 } = {}) {
+  const mid = [base[0], base[1] + height * 0.5, base[2]];
+  const d = new THREE.Vector3(c.position.x - mid[0], c.position.y - mid[1], c.position.z - mid[2]);
+  const dist = d.length();
+  // vertical half-frame at that distance, in metres
+  const half = Math.tan((c.fov * Math.PI) / 360) * dist;
+  const need = (height * 0.5) / fill;
+  if (need > half && half > 1e-4) {
+    d.multiplyScalar(need / half);
+    c.position.set(mid[0] + d.x, mid[1] + d.y, mid[2] + d.z);
+  }
+  const look = [mid[0], mid[1] + height * bias, mid[2]];
+  c.lookAt(look[0], look[1], look[2]);
+  return look;
+}

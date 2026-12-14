@@ -12,6 +12,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDra
 renderer.setPixelRatio(1);
 renderer.setSize(RW, RH, false);          // internal resolution
 renderer.toneMapping = THREE.NoToneMapping;
+renderer.shadowMap.enabled = true;         // the key light casts; without this every animal floats
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 canvas.style.width = W + 'px';
 canvas.style.height = H + 'px';
@@ -42,9 +44,16 @@ function applyCaption(t) {
   else if (next && t >= next[0] - 0.12) op = (next[0] - t) / 0.12;      // hand over to the next caption
   const text = op > 0 ? c[1] : '';
   capEl.textContent = text;
-  subEl.textContent = text;
   capEl.style.opacity = op;
-  subEl.style.opacity = op;
+  // the second copy is opt-in through body.subs: it is a still-frame overlay for the page, never
+  // part of the render, and it must not inherit #cap's opacity
+  if (document.body.classList.contains('subs')) {
+    subEl.textContent = text;
+    subEl.style.opacity = op;
+  } else {
+    subEl.textContent = '';
+    subEl.style.opacity = 0;
+  }
 }
 
 // the caption state for a time, so other surfaces (the Colab page) can draw the same caption
@@ -82,8 +91,22 @@ window.renderAt = (t) => {
   return idx;
 };
 
+// every solid surface takes part in the shadow pass: the sky and the glow sprites (basic
+// materials) stay out of it, and so does the plain, which would only shadow itself
+function shadowify(scene) {
+  scene.traverse((o) => {
+    if (!o.isMesh || !o.material || o.material.isMeshBasicMaterial) return;
+    if (o.userData.ground) return;
+    o.castShadow = true;
+    o.receiveShadow = true;
+  });
+}
+
 // pre-build every shot once, so a mid-film frame renders as fast as the first
-for (let i = 0; i < film.shots.length; i++) getShot(i);
+for (let i = 0; i < film.shots.length; i++) {
+  const shot = getShot(i);
+  shadowify(shot.scene);
+}
 
 window.ready = Promise.race([
   document.fonts.ready.then(() => true),

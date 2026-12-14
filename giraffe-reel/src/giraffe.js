@@ -68,7 +68,7 @@ export function makeGiraffe(T, M, { legLen = 1.62, bodyLen = 1.0, tall = 0, mane
 
   // ---------- neck (a 2-part chain hanging off the shoulders) ----------
   const shoulder = new THREE.Group();
-  shoulder.position.set(0, 0.42 + legLen, 0.44 * bodyLen);
+  shoulder.position.set(0, 0.30, 0.44 * bodyLen);      // sits on the barrel, not legLen above it
   const neckA = new THREE.Group(); shoulder.add(neckA); j.neck = neckA;
   {
     const a = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 0.95, 5, 1), mats.neck);
@@ -88,7 +88,7 @@ export function makeGiraffe(T, M, { legLen = 1.62, bodyLen = 1.0, tall = 0, mane
   neckB.add(headG);
 
   // ---------- body ----------
-  const body = new THREE.Group(); body.position.set(0, 0.62 + legLen, -0.15 * bodyLen); root.add(body); j.body = body;
+  const body = new THREE.Group(); body.position.set(0, legLen + 0.09, -0.15 * bodyLen); root.add(body); j.body = body;
   const barrel = frustum(0.52, 0.46, 1.05 * bodyLen, 0.62, mats.body);
   barrel.rotation.z = Math.PI / 2; barrel.scale.z = 1.0; barrel.position.set(0, 0.10, 0);
   body.add(barrel);
@@ -151,6 +151,12 @@ export function makeGiraffe(T, M, { legLen = 1.62, bodyLen = 1.0, tall = 0, mane
   };
   g.setPose = setPose;
   setPose();
+
+  // the height of the horn tips, in the model's own frame: a shot frames on this, not a guess
+  g.topY = () => {
+    root.updateMatrixWorld(true);
+    return headG.localToWorld(new THREE.Vector3(0, 0.34, -0.02)).y - root.position.y;
+  };
 
   // world-space head position (for framing checks and camera targets)
   g.headWorld = (v = new THREE.Vector3()) => {

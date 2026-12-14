@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { makeGiraffe, makePerson, makeAcacia, makeRock, makeTuft, makeAntelope } from './giraffe.js';
 import { makeStage, makeTreeline, scatter, FOG } from './world.js';
-import { ramp, easeInOut, easeOut, lerp, clamp, V, cam, place, drift, kf } from './anim.js';
+import { ramp, easeInOut, easeOut, lerp, clamp, V, cam, place, drift, kf, frame } from './anim.js';
 
 // ---------- small props ----------
 function waterhole(T, M, { r = 2.4 } = {}) {
@@ -81,8 +81,8 @@ export function buildShots({ T, M, timing }) {
       update(t) {
         const k = easeInOut(ramp(t, 0, dur));
         const dz = drift(t, 1, 2);
-        place(c, [lerp(-2.1, -1.55, k) + dz[0], lerp(0.95, 1.35, k) + dz[1], lerp(4.6, 3.5, k) + dz[2]],
-          [lerp(0.1, 0.0, k), head.y - 0.15 * k, 0]);
+        place(c, [lerp(-3.0, -2.2, k) + dz[0], lerp(1.15, 1.5, k) + dz[1], lerp(6.4, 5.4, k) + dz[2]], [0, 2, 0]);
+        frame(c, [0, 0, 0], g.topY(), { fill: 0.74 });     // the whole animal, head to hoof
         // ears flick, tail swishes, a slow breath
         g.j.earL.rotation.z = 0.2 + 0.25 * Math.max(0, Math.sin(t * 2.2));
         g.j.earR.rotation.z = -0.2 - 0.25 * Math.max(0, Math.sin(t * 2.2 + 1.6));
@@ -118,8 +118,10 @@ export function buildShots({ T, M, timing }) {
         g.j.head.rotation.x = -0.55 + 0.07 * Math.sin(t * 3.2);      // chewing
         const dz = drift(t, 1, 4);
         const hp = g.headWorld();
-        place(c, [lerp(5.4, 4.1, k) + dz[0], lerp(4.4, 4.9, k) + dz[1], lerp(5.2, 3.6, k) + dz[2]],
-          [lerp(2.2, hp.x * 0.5 + 0.9, k), lerp(4.3, 5.2, k), lerp(0.4, 0.6, k)]);
+        place(c, [lerp(6.6, 5.2, k) + dz[0], lerp(3.4, 3.9, k) + dz[1], lerp(6.2, 4.6, k) + dz[2]],
+          [1.2, 3.4, 0.6]);
+        // aim between the crown it is eating and its own shoulders: leaves on top, animal below
+        frame(c, [1.2, 0, 0.6], 7.4, { fill: 0.8 });
         for (const b of leafBits) {                                    // leaves knocked loose
           const tt = (t * 0.55 + b.ph) % 1;
           const vis = t > 0.25 * dur;
@@ -141,6 +143,8 @@ export function buildShots({ T, M, timing }) {
     const gS = giraffe({ legLen: 1.42 }); gS.root.position.set(-4.6, 0, -0.5); gS.root.rotation.y = 1.9; scene.add(gS.root);
     const a = acacia({ h: 7.6, spread: 3.6, seed: 8 }); a.position.set(0.3, 0, -0.4); scene.add(a);
     const an = antelope(); an.position.set(3.4, 0, 1.5); an.rotation.y = 2.6; scene.add(an);
+    // the man, standing right beside the tall giraffe so the comparison is the picture
+    const man = makePerson(T, M, { hat: 0xb9975a }); man.position.set(1.25, 0, 0.9); man.rotation.y = -2.5; scene.add(man);
     const c = cam(44);
     return {
       scene, camera: c,
@@ -151,9 +155,17 @@ export function buildShots({ T, M, timing }) {
         gS.setPose({ neck: [0.16 - 0.15, 0, 0.1], neck2: [-0.15, 0, 0.05], head: [-0.3, 0.35, 0], tail: [0.4, 0, 0] });
         gS.j.head.rotation.x = -0.3 + 0.08 * Math.sin(t * 2.4);
         an.head.rotation.x = -0.5 + 0.1 * Math.sin(t * 3);
+        // the man looks up at the head, and raises an arm to point at it
+        man.head.rotation.x = -0.42 + 0.05 * Math.sin(t * 1.3);
+        const point = ramp(t, 0.15 * dur, 0.45 * dur);
+        man.armL.rotation.z = 0.12 + point * 2.05;
+        man.armL.rotation.x = -point * 0.5;
         const dz = drift(t, 1, 6);
-        place(c, [lerp(7.2, 5.9, k) + dz[0], lerp(2.1, 2.5, k) + dz[1], lerp(8.4, 7.0, k) + dz[2]],
-          [lerp(-1.2, -0.9, k), lerp(3.1, 3.4, k), 0.2]);
+        // low and close on the man, then tilt up the neck to the head: the reveal is the scale
+        const lift = easeInOut(ramp(t, 0.12 * dur, 0.8 * dur));
+        place(c, [lerp(-2.2, -1.7, k) + dz[0], lerp(0.75, 2.15, lift) + dz[1], lerp(6.4, 5.6, k) + dz[2]],
+          [lerp(1.0, 2.1, lift), lerp(1.5, 3.1, lift), 0.4]);
+        frame(c, [0.2, 0, 0.4], lerp(2.3, 4.6, lift), { fill: 0.82, bias: 0.05 });
         return { exposure: 1.0 };
       },
     };
@@ -209,16 +221,32 @@ export function buildShots({ T, M, timing }) {
     scene.add(heart);
 
     // a red pipe that follows the neck, with bright slugs of "blood" marching up it
+    // the pipe is drawn neck-segment by neck-segment, so it lies along the animal's neck instead
+    // of cutting a straight chord through the air beside it
     const pipe = new THREE.Group(); scene.add(pipe);
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 1, 5), M.basic({ color: 0x7a1a20, transparent: true, opacity: 0.85 }));
-    pipe.add(tube);
+    const tubeMat = M.basic({ color: 0x8f1f26, transparent: true, opacity: 0.9 });
+    const segs = [];
+    for (let i = 0; i < 2; i++) {
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 1, 5), tubeMat);
+      pipe.add(t); segs.push(t);
+    }
     const slugs = [];
-    for (let i = 0; i < 5; i++) {
-      const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.16, 5), M.basic({ color: 0xff5a4a }));
+    for (let i = 0; i < 6; i++) {
+      const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.13, 5), M.basic({ color: 0xff6a52 }));
       sl.visible = false; pipe.add(sl); slugs.push(sl);
     }
     const c = cam(40);
     const chestW = new THREE.Vector3(), headW = new THREE.Vector3();
+    const nA = new THREE.Vector3(), nB = new THREE.Vector3(), nC = new THREE.Vector3();
+    const UP = V(0, 1, 0);
+    // one cylinder stretched between two points
+    const span = (mesh, a, b2) => {
+      const d = b2.clone().sub(a);
+      mesh.position.copy(a).addScaledVector(d, 0.5);
+      mesh.scale.set(1, Math.max(0.001, d.length()), 1);
+      mesh.quaternion.setFromUnitVectors(UP, d.clone().normalize());
+      return d;
+    };
     return {
       scene, camera: c,
       update(t) {
@@ -226,37 +254,50 @@ export function buildShots({ T, M, timing }) {
         // the animal breathes, and the beat gets harder as the camera climbs
         const beatT = t * (1.6 + 1.6 * p);
         const beat = Math.pow(Math.max(0, Math.sin(beatT * Math.PI * 2)), 6);
-        g.setPose({ neck: [0.2, 0, 0.06], neck2: [-0.2, 0, 0], head: [-0.1, 0.1, 0], tail: [0.32, 0, 0] });
+        // a slow neck swing, so the shot has a moving silhouette as well as the diagram
+        const sway = 0.10 * Math.sin(t * 0.9);
+        g.setPose({ neck: [0.2 + sway, 0, 0.06], neck2: [-0.2 - sway * 0.7, 0, 0], head: [-0.1, 0.1, 0], tail: [0.32, 0, 0] });
         g.j.head.rotation.x = -0.1 + 0.02 * Math.sin(t);
         g.root.updateMatrixWorld(true);
-        chestW.copy(g.j.body.localToWorld(V(0, 0.15, 0.14)));
-        headW.copy(g.j.head.localToWorld(V(0, 0.05, 0.12)));
+        chestW.copy(g.j.body.localToWorld(V(0, 0.12, 0.30)));
+        headW.copy(g.j.head.localToWorld(V(0, 0.02, 0.10)));
+        // the neck's own joints: shoulder -> neckB -> head. The pipe rides these.
+        nA.copy(g.j.neck.localToWorld(V(0, 0.04, -0.02)));
+        nB.copy(g.j.neck2.localToWorld(V(0, 0.02, -0.01)));
+        nC.copy(g.j.head.localToWorld(V(0, -0.10, -0.02)));
         heart.position.copy(chestW);
-        heart.scale.setScalar(0.75 + 0.35 * beat);
-        glow.scale.setScalar(0.9 + 0.6 * beat);
-        glow.material.opacity = 0.35 + 0.4 * beat;
-        // pipe from the heart up the neck to the head
-        const dir = headW.clone().sub(chestW);
-        const len = dir.length();
-        tube.position.copy(chestW).add(dir.clone().multiplyScalar(0.5));
-        tube.scale.set(1, len, 1);
-        tube.quaternion.setFromUnitVectors(V(0, 1, 0), dir.clone().normalize());
-        const side = V(1, 0, 0.2).normalize().multiplyScalar(0.16);
+        heart.scale.setScalar(0.55 + 0.3 * beat);
+        glow.scale.setScalar(0.55 + 0.3 * beat);
+        glow.material.opacity = 0.3 + 0.4 * beat;
+        // the two segments of the pipe, up the neck
+        span(segs[0], nA, nB);
+        span(segs[1], nB, nC);
+        // slugs march shoulder -> head along the two segments
+        const path = [nA, nB, nC];
+        const segLen = [nA.distanceTo(nB), nB.distanceTo(nC)];
+        const total = segLen[0] + segLen[1];
         for (let i = 0; i < slugs.length; i++) {
-          const u = (beatT * 0.55 + i / slugs.length) % 1;
-          slugs[i].visible = p > 0.18;
-          slugs[i].position.copy(chestW).addScaledVector(dir, u).add(side);
-          slugs[i].quaternion.copy(tube.quaternion);
-          slugs[i].scale.setScalar(0.6 + 0.6 * Math.sin(u * Math.PI));
+          const u = ((beatT * 0.42 + i / slugs.length) % 1) * total;
+          slugs[i].visible = p > 0.14;
+          const a = u <= segLen[0] ? nA : nB;
+          const b2 = u <= segLen[0] ? nB : nC;
+          const f = (u <= segLen[0] ? u : u - segLen[0]) / Math.max(0.001, u <= segLen[0] ? segLen[0] : segLen[1]);
+          // a small outward offset so the blood reads against the fur, not inside it
+          const side = V(0.055, 0, 0.055);
+          slugs[i].position.copy(a).lerp(b2, f).add(side);
+          slugs[i].quaternion.copy(segs[u <= segLen[0] ? 0 : 1].quaternion);
+          slugs[i].scale.setScalar(0.65 + 0.5 * Math.sin(Math.min(1, f) * Math.PI));
         }
-        // camera: chest first, then a crane up the neck to the head as the second line lands
-        const k1 = easeInOut(ramp(t, 0.42 * dur, 0.75 * dur));
-        const k2 = easeInOut(ramp(t, 0, 0.35 * dur));
+        // camera: low on the chest, then a crane up the neck for the second line
+        const k1 = easeInOut(ramp(t, 0.42 * dur, 0.8 * dur));
+        const k2 = easeInOut(ramp(t, 0, 0.4 * dur));
         const dz = drift(t, 0.6, 7);
-        const chestCam = V(2.6, 2.0, 2.2), headCamA = V(2.0, 3.4, 2.0), headCamB = V(1.6, 3.9, 1.7);
+        const chestCam = V(3.5, 1.55, 3.2), headCamA = V(3.1, 2.7, 2.9), headCamB = V(2.6, 3.5, 2.4);
         const pos = [0, 1, 2].map((i) => lerp(lerp(chestCam.getComponent(i), headCamA.getComponent(i), k2), headCamB.getComponent(i), k1));
-        const tgt = chestW.clone().lerp(headW, 0.25 + 0.55 * k1);
-        place(c, [pos[0] + dz[0], pos[1] + dz[1], pos[2] + dz[2]], [tgt.x, tgt.y, tgt.z]);
+        place(c, [pos[0] + dz[0], pos[1] + dz[1], pos[2] + dz[2]], [chestW.x, chestW.y, chestW.z]);
+        // then keep chest and head both inside the top and bottom of the frame
+        const mid = chestW.clone().lerp(headW, 0.5);
+        frame(c, [mid.x, Math.min(chestW.y, headW.y) - 0.25, mid.z], Math.abs(headW.y - chestW.y) + 0.9, { fill: 0.9 });
         return { exposure: 0.95 + 0.05 * beat };
       },
     };
@@ -266,8 +307,9 @@ export function buildShots({ T, M, timing }) {
   function shot6({ dur }) {
     const s = stage({ sun: [-14, 2.6, -12] }); const scene = s.scene;
     scene.add(treeline(23));
-    const A = giraffe({ legLen: 1.8 }); A.root.position.set(-1.35, 0, 0); A.root.rotation.y = 1.45; scene.add(A.root);
-    const B = giraffe({ legLen: 1.72 }); B.root.position.set(0.35, 0, 0.15); B.root.rotation.y = -1.7; scene.add(B.root);
+    // a wider pair, both turned side-on to the camera, so the neck arcs read across the frame
+    const A = giraffe({ legLen: 1.8 }); A.root.position.set(-1.75, 0, 0); A.root.rotation.y = 1.05; scene.add(A.root);
+    const B = giraffe({ legLen: 1.74 }); B.root.position.set(1.75, 0, 0.1); B.root.rotation.y = 1.05 + Math.PI; scene.add(B.root);
     const cs = dust(T, M, { count: 9, size: 0.9, seed: 4 }); cs.g.position.set(1.1, 0, 0); scene.add(cs.g);
     const c = cam(34);
     const IMPACT = 0.56;   // fraction of the shot where the necks land
@@ -278,8 +320,20 @@ export function buildShots({ T, M, timing }) {
         // wind up slowly, land at IMPACT in slow motion, then recover
         const swing = kf(p, [[0, 0], [0.32, -0.55], [0.46, 0.5], [IMPACT, 1.15], [IMPACT + 0.14, 1.1], [0.85, 0.35], [1, 0.3]]);
         const lean = kf(p, [[0, 0], [0.4, -0.05], [IMPACT, 0.1], [1, 0.04]]);
-        A.setPose({ neck: [0.25, 0.2 + swing, 0.15], neck2: [-0.1, 0.35 + swing * 0.9, 0], head: [-0.15, 0.3 + swing * 0.5, 0], tail: [0.2, 0, 0], body: [lean, 0, 0], fL: [0.1, 0, 0], fR: [-0.08, 0, 0] });
-        B.setPose({ neck: [0.2, -0.15 - swing * 0.6, -0.12], neck2: [-0.15, -0.3 - swing * 0.5, 0], head: [-0.1, -0.2 - swing * 0.3, 0], tail: [0.4, 0, 0], body: [lean * 0.6, 0, 0], fL: [-0.06, 0, 0], fR: [0.09, 0, 0] });
+        // A hauls its neck up and back, then lashes it down and across; B braces and is hit.
+        const wind = Math.max(0, -swing), lash = Math.max(0, swing);
+        A.setPose({
+          neck: [0.25 - 0.55 * wind + 0.75 * lash, 0.10, 0.30 - 0.55 * lash],
+          neck2: [-0.10 - 0.55 * wind + 0.35 * lash, 0, 0.22 - 0.5 * lash],
+          head: [-0.15 - 0.25 * wind + 0.3 * lash, 0, 0.15 - 0.4 * lash],
+          tail: [0.2, 0, 0], body: [lean, 0, 0], fL: [0.1, 0, 0], fR: [-0.08, 0, 0],
+        });
+        B.setPose({
+          neck: [0.20 + 0.18 * lash, -0.10, -0.28 + 0.22 * lash],
+          neck2: [-0.15 - 0.30 * lash, 0, -0.22 + 0.16 * lash],
+          head: [-0.10 - 0.22 * lash, 0, -0.15 + 0.3 * lash],
+          tail: [0.4, 0, 0], body: [lean * 0.6, 0, 0], fL: [-0.06, 0, 0], fR: [0.09, 0, 0],
+        });
         const hit = clamp((p - IMPACT) / 0.22);
         for (const d of cs.parts) {
           d.m.material.opacity = Math.max(0, 0.75 * (1 - hit) * clamp((p - IMPACT + 0.06) / 0.08));
@@ -289,7 +343,8 @@ export function buildShots({ T, M, timing }) {
         }
         const sh = hit < 0.4 ? Math.sin(hit * 30) * 0.035 * (1 - hit) : 0;
         const dz = drift(t, 1, 8);
-        place(c, [3.4 + dz[0] + sh, 1.9 + dz[1] + sh * 0.6, 4.0 + dz[2]], [0.2, 2.6, 0.1]);
+        place(c, [4.6 + dz[0] + sh, 2.0 + dz[1] + sh * 0.6, 5.6 + dz[2]], [0, 2.7, 0.05]);
+        frame(c, [0, 0, 0.05], 4.6, { fill: 0.84 });
         return { exposure: 0.97 };
       },
     };
@@ -319,7 +374,8 @@ export function buildShots({ T, M, timing }) {
         mom.setPose({ neck: [0.2 + 0.55 * nudge, 0.05, 0.05], neck2: [-0.2 - 0.4 * nudge, 0, 0], head: [-0.2, 0.15, 0], tail: [0.3, 0, 0] });
         mom.j.head.rotation.x = -0.2 - 0.25 * nudge;
         const dz = drift(t, 0.8, 9);
-        place(c, [lerp(3.1, 2.7, easeInOut(p)) + dz[0], lerp(1.35, 1.15, p) + dz[1], lerp(3.4, 3.1, p) + dz[2]], [0.1, lerp(1.15, 1.0, p), 0.1]);
+        place(c, [lerp(4.4, 3.9, easeInOut(p)) + dz[0], lerp(1.45, 1.25, p) + dz[1], lerp(4.6, 4.2, p) + dz[2]], [0, 1.6, 0.1]);
+        frame(c, [0, 0, 0.1], 4.35, { fill: 0.86 });
         return { exposure: 1.02 };
       },
     };
@@ -350,7 +406,8 @@ export function buildShots({ T, M, timing }) {
         g.root.position.x = -1.0 + p * 0.9;
         calf.root.position.x = -3.2 + p * 1.0;
         const dz = drift(t, 1, 11);
-        place(c, [lerp(1.6, 1.9, p) + dz[0], lerp(0.9, 1.15, p) + dz[1], lerp(6.2, 5.1, p) + dz[2]], [lerp(-1.0, -0.7, p), lerp(2.4, 2.5, p), 0]);
+        place(c, [lerp(2.2, 2.5, p) + dz[0], lerp(1.1, 1.35, p) + dz[1], lerp(7.6, 6.4, p) + dz[2]], [0, 2.4, 0]);
+        frame(c, [-0.4, 0, 0], 4.5, { fill: 0.72 });
         return { exposure: 1.06 };
       },
     };
