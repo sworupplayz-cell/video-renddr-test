@@ -118,11 +118,56 @@ def kokoro_voice(lines):
     # 30 seconds is the brief: fit the read to it. Kokoro's speed is a soft control (it rounds
     # towards the tempo the sentence wants), so measure a dry run and scale to land on target.
     target = float(os.environ.get('TARGET', '30'))
-    wps = sum(len(l.split()) for l in lines) / max(1.0, target - 3.4)
-    dry = [speak(k, l, voice, speed)[0].shape[0] / SR for l in lines]
-    scale = (target - 3.4) / max(0.5, sum(dry))
-    speed = round(min(1.5, max(0.8, speed * scale)), 3)
-    print(f'read at {wps:.2f} words/s: {sum(dry):.1f} s dry -> voice speed {speed}')
+    # Speech has to fill target minus the gaps between and after the lines.
+    gaps = sum(gap_before) + sum(gap_after) - gap_after[-1]
+    want_speech = max(4.0, target - gaps)
+    wps = sum(len(l.split()) for l in lines) / want_speech
+
+    # Kokoro's speed is a soft control: it rounds towards the tempo a sentence wants, so one
+    # scaling from one dry run can land well short (a 14.7 s read for a 30 s target is what that
+    # produced). Measure, adjust, measure again - three passes is cheap and converges.
+    def read_len(at):
+        return sum(speak(k, l, voice, at)[0].shape[0] / SR for l in lines)
+
+    best, best_err = speed, 1e9
+    for attempt in range(3):
+        got = read_len(speed)
+        err = abs(got - want_speech)
+        print(f'pass {attempt}: speed {speed:.3f} reads {got:.2f} s of speech '
+              f'(want {want_speech:.2f} s)')
+        if err < best_err:
+            best, best_err = speed, err
+        if err <= 0.6:
+            break
+        # speech time is close to 1/speed; aim from this measurement, not from the first
+        speed = round(min(1.55, max(0.72, speed * got / want_speech)), 3)
+    speed = best
+    print(f'read at {wps:.2f} words/s -> voice speed {speed} ({best_err:.2f} s from the target)')
+    # Final time-fit. Kokoro will not always reach the target by speed alone (it clamps near the
+    # tempo a sentence wants, and speed is capped), so the leftover is spread across the gaps
+    # between lines. A read that comes in short gets longer pauses; a read that overruns gets
+    # tighter ones. Either way the film is exactly TARGET long, which is what the edit expects.
+    spoken = [speak(k, l, voice, speed)[0].shape[0] / SR for l in lines]
+    # the opening and the closing beat stay as written; the between-line pauses absorb the rest
+    fixed = sum(gap_before) + gap_after[-1]
+    flexible = sum(gap_after[:-1])
+    left = target - sum(spoken) - fixed
+    if flexible > 1e-6 and left > 0:
+        k_scale = min(2.6, left / flexible)      # past ~2.6x the pauses sound like dead air
+        gap_after = [g * k_scale for g in gap_after[:-1]] + [gap_after[-1]]
+        total_now = sum(spoken) + fixed + sum(gap_after[:-1])
+        print(f'time-fit: {sum(spoken):.2f} s of speech, between-line pauses x{k_scale:.2f} '
+              f'-> {total_now:.2f} s')
+        if total_now < target - 0.75:
+            print(f'WARNING: the read is too short to fill {target:.0f} s at a natural pace '
+                  f'({total_now:.2f} s); the film will be {total_now:.2f} s')
+    elif left <= 0:
+        print(f'time-fit: the read overruns by {-left:.2f} s; the mix trims to {target:.2f} s')
+
+    # vo.wav is laid out at the very start times the edit will use, silence and all. It used to be
+    # the bare samples concatenated, which meant the gaps recorded in lines.json were missing from
+    # the audio: every line after the first played early by the accumulated pause.
+    vo = np.zeros(int(round(target * SR)) + SR, dtype=np.float32)
     for i, line in enumerate(lines):
         samples, sr = speak(k, line, voice, speed)
         wav_write(AUDIO / f'line_{i:02d}.wav', samples, sr)
@@ -131,13 +176,20 @@ def kokoro_voice(lines):
                                 np.arange(len(samples)), samples).astype(np.float32)
         t += gap_before[i]
         meta.append({'i': i, 'text': line, 'start': round(t, 3), 'dur': round(len(samples) / SR, 3)})
-        out.append(samples)
+        at = int(round(t * SR))
+        end = min(len(vo), at + len(samples))
+        vo[at:end] += samples[: end - at]
         t += len(samples) / SR + gap_after[i]
-        print(f'line {i}: {len(samples) / SR:5.2f} s  {line}')
-    vo = np.concatenate(out)
+        print(f'line {i}: {len(samples) / SR:5.2f} s at {meta[-1]["start"]:.2f}  {line}')
+    vo = vo[: int(round(target * SR))]
     wav_write(AUDIO / 'vo.wav', vo)
     json.dump(meta, open(AUDIO / 'lines.json', 'w'), indent=1)
-    print(f'voice total {len(vo) / SR:.2f} s')
+    speech = sum(m['dur'] for m in meta)
+    print(f'voice {len(vo) / SR:.2f} s laid out, {speech:.2f} s of speech, target {target:.2f} s')
+    if speech < (target - 3.4) * 0.62:
+        # speech this sparse leaves the film padded with silence, and every shot stops matching
+        # its line: fail loudly instead of shipping a film nobody would call finished
+        raise RuntimeError(f'only {speech:.2f} s of speech for a {target:.2f} s film')
     return meta
 
 
