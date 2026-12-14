@@ -216,7 +216,7 @@ export function buildShots({ T, M, timing }) {
     s.light.hemi.intensity = 1.0;
     scene.add(treeline(17));
     const g = giraffe({ legLen: 1.8 }); g.root.position.set(0, 0, 0); g.root.rotation.y = 2.7; scene.add(g.root);
-    const a = acacia({ h: 6.4, spread: 2.8, seed: 11 }); a.position.set(-8, 0, -6); scene.add(a);
+    const a = acacia({ h: 5.6, spread: 2.4, seed: 11 }); a.position.set(-13, 0, -11); scene.add(a);
 
     // the diagram layer: a glowing heart on the chest and a column of light up the neck
     const heart = new THREE.Group();

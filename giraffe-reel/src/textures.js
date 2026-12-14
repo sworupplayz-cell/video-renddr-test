@@ -46,33 +46,41 @@ export function makeTextures() {
 
   const T = {};
 
-  // Giraffe hide: cream ground with a brick-laid field of chestnut patches. Bricks shift half a
-  // cell every other row and the edges are ragged, so it reads as pockets of fur, not tiles.
-  const skin = (w, h, cols, rows, seed) => {
-    const r2 = rng(seed);                 // its own stream: the patch layout never drifts
+  // Giraffe hide: cream ground under a field of chestnut patches. They sit on a jittered grid,
+  // vary in size and are drawn as rounded blobs with a gap of cream all round - the brick layout
+  // used before shifted half a cell every row, which on a five-sided neck read as tiger stripes.
+  const skin = (w, h, cols, rows, seed, tint = 0xa8582a) => {
+    const r2 = rng(seed);
     return tex(w, h, (g) => {
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px(g, x, y, col(0xefd39a, 0.95 + r2() * 0.1));
       const cw = w / cols, ch = h / rows;
-      const blob = (cx, cy, rw, rh, tint) => {
-        for (let y = Math.floor(cy - rh); y <= Math.ceil(cy + rh); y++) {
-          for (let x = Math.floor(cx - rw); x <= Math.ceil(cx + rw); x++) {
+      const blob = (cx, cy, rw, rh) => {
+        for (let y = Math.floor(cy - rh * 1.25); y <= Math.ceil(cy + rh * 1.25); y++) {
+          for (let x = Math.floor(cx - rw * 1.25); x <= Math.ceil(cx + rw * 1.25); x++) {
             const dx = (x - cx) / rw, dy = (y - cy) / rh;
-            if (dx * dx + dy * dy < 1 - 0.18 * Math.sin(x * 2.3 + y * 1.7 + r2() * 3)) {
-              px(g, ((x % w) + w) % w, ((y % h) + h) % h, col(tint, 0.92 + r2() * 0.16));
+            // a polygon-ish edge: the radius wobbles with angle, and a touch with position
+            const a = Math.atan2(dy, dx);
+            const wob = 1 - 0.16 * Math.sin(a * 3 + r2() * 2.2) - 0.1 * Math.sin(a * 5 + r2() * 2);
+            if (dx * dx + dy * dy < wob * wob) {
+              px(g, ((x % w) + w) % w, ((y % h) + h) % h, col(tint, 0.9 + r2() * 0.18));
             }
           }
         }
       };
       for (let ry = 0; ry < rows; ry++) {
         for (let rx = 0; rx < cols; rx++) {
-          const cx = (rx + (ry % 2 ? 0.5 : 0)) * cw + cw * 0.5;
-          const cy = ry * ch + ch * 0.5;
-          blob(cx, cy, cw * 0.40, ch * 0.40, 0xa8582a);
+          // jitter the centre and the patch size; never a lattice, never a stripe
+          const jx = (r2() - 0.5) * cw * 0.5, jy = (r2() - 0.5) * ch * 0.5;
+          const cx = (rx + 0.5) * cw + jx, cy = (ry + 0.5) * ch + jy;
+          blob(cx, cy, cw * (0.28 + r2() * 0.12), ch * (0.26 + r2() * 0.12));
+          if (r2() < 0.35) {          // an extra small patch in the gap, off-centre
+            blob(cx + cw * (r2() - 0.5) * 0.9, cy + ch * (r2() - 0.5) * 0.9, cw * 0.13, ch * 0.12);
+          }
         }
       }
     });
   };
-  T.neck = skin(32, 64, 3, 8, 11);
+  T.neck = skin(32, 64, 4, 7, 11);
   T.body = skin(48, 32, 6, 4, 23);
   T.leg = skin(16, 32, 2, 5, 37);
   T.darkFur = tex(16, 16, (g) => {                   // muzzle and mane
