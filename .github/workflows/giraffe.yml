@@ -27,6 +27,10 @@ on:
         description: 'Put the preview clip, QA sheet and finished film on the release page'
         type: boolean
         default: true
+      commit_preview:
+        description: 'Commit the QA sheet and the finished film to giraffe-reel/preview/ on this branch'
+        type: boolean
+        default: true
   push:
     paths:
       - 'giraffe-reel/**'
@@ -251,6 +255,25 @@ jobs:
           ls -la stills/sheet.jpg || true
 
       # The sheet also goes into the run summary as a data URI: no download, no hosted image.
+      - name: Commit the QA sheet to the branch
+        if: ${{ inputs.commit_preview || github.event_name == 'push' }}
+        continue-on-error: true
+        run: |
+          set -e
+          mkdir -p preview
+          cp stills/sheet.jpg preview/qa-sheet.jpg 2>/dev/null || true
+          cp out/preview.mp4 preview/preview.mp4 2>/dev/null || true
+          git config user.name "giraffe-reel bot"
+          git config user.email "actions@users.noreply.github.com"
+          cd ..
+          git add giraffe-reel/preview/qa-sheet.jpg giraffe-reel/preview/preview.mp4 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "preview: QA sheet + clip [skip ci]"
+            git push
+          else
+            echo "nothing new to commit"
+          fi
+
       - name: Put the QA sheet in the run summary
         if: always()
         working-directory: giraffe-reel
@@ -304,6 +327,25 @@ jobs:
 
       # A still can also be written into the run's summary as a data URI, which needs no download
       # and no GitHub-hosted image: handy when artifacts are hard to reach.
+      - name: Commit the QA sheet to the branch
+        if: ${{ inputs.commit_preview || github.event_name == 'push' }}
+        continue-on-error: true
+        run: |
+          set -e
+          mkdir -p preview
+          cp stills/sheet.jpg preview/qa-sheet.jpg 2>/dev/null || true
+          cp out/preview.mp4 preview/preview.mp4 2>/dev/null || true
+          git config user.name "giraffe-reel bot"
+          git config user.email "actions@users.noreply.github.com"
+          cd ..
+          git add giraffe-reel/preview/qa-sheet.jpg giraffe-reel/preview/preview.mp4 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "preview: QA sheet + clip [skip ci]"
+            git push
+          else
+            echo "nothing new to commit"
+          fi
+
       - name: Put the QA sheet in the run summary
         if: always()
         run: |
@@ -437,6 +479,25 @@ jobs:
             giraffe-reel/out/*.mp4
             giraffe-reel/out/contact.jpg
           retention-days: 14
+
+      - name: Commit the finished film to the branch
+        if: ${{ inputs.commit_preview }}
+        continue-on-error: true
+        run: |
+          set -e
+          mkdir -p preview
+          cp out/giraffes-tall-1080p30.mp4 preview/ 2>/dev/null || true
+          cp out/contact.jpg preview/contact.jpg 2>/dev/null || true
+          git config user.name "giraffe-reel bot"
+          git config user.email "actions@users.noreply.github.com"
+          cd ..
+          git add giraffe-reel/preview/ 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "preview: the finished film [skip ci]"
+            git push
+          else
+            echo "nothing new to commit"
+          fi
 
       - name: Publish the film and its contact sheet
         continue-on-error: true
