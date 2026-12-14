@@ -73,7 +73,12 @@ export function buildShots({ T, M, timing }) {
     const g2 = giraffe({ legLen: 1.62 }); g2.root.position.set(-9, 0, -14); g2.root.rotation.y = -0.9; g2.root.scale.setScalar(0.98); scene.add(g2.root);
     const a1 = acacia({ h: 4.6, spread: 2.2, seed: 2 }); a1.position.set(7.5, 0, -9); scene.add(a1);
     const a2 = acacia({ h: 3.4, spread: 1.7, seed: 6 }); a2.position.set(-13, 0, -8); scene.add(a2);
-    for (let i = 0; i < 14; i++) { const t = tuft({ s: 0.7 + (i % 5) * 0.25, seed: i + 1 }); t.position.set(-6 + i * 1.1, 0, 1.5 - (i % 3) * 1.4); scene.add(t); }
+    for (let i = 0; i < 16; i++) {
+      const t = tuft({ s: 0.6 + (i % 5) * 0.2, seed: i + 1 });
+      const side = i % 2 ? -1 : 1;
+      t.position.set(side * (2.6 + (i % 7) * 0.85), 0, -1.4 - (i % 5) * 1.15);   // behind the subject
+      scene.add(t);
+    }
     const c = cam(38);
     const head = V(0, 3.5, 0);
     return {
@@ -163,9 +168,10 @@ export function buildShots({ T, M, timing }) {
         const dz = drift(t, 1, 6);
         // low and close on the man, then tilt up the neck to the head: the reveal is the scale
         const lift = easeInOut(ramp(t, 0.12 * dur, 0.8 * dur));
-        place(c, [lerp(-2.2, -1.7, k) + dz[0], lerp(0.75, 2.15, lift) + dz[1], lerp(6.4, 5.6, k) + dz[2]],
-          [lerp(1.0, 2.1, lift), lerp(1.5, 3.1, lift), 0.4]);
-        frame(c, [0.2, 0, 0.4], lerp(2.3, 4.6, lift), { fill: 0.84, bias: 0.05, width: lerp(2.6, 3.0, lift) });
+        place(c, [lerp(-5.2, -4.4, k) + dz[0], lerp(0.9, 2.3, lift) + dz[1], lerp(7.2, 6.2, k) + dz[2]],
+          [lerp(0.9, 2.1, lift), lerp(1.5, 3.1, lift), 0.4]);
+        // the man at the left of the frame, the neck running up the right: the comparison is the shot
+        frame(c, [0.0, 0, 0.4], lerp(2.3, 4.7, lift), { fill: 0.86, bias: 0.04, width: 3.4 });
         return { exposure: 1.0 };
       },
     };
@@ -297,7 +303,8 @@ export function buildShots({ T, M, timing }) {
         place(c, [pos[0] + dz[0], pos[1] + dz[1], pos[2] + dz[2]], [chestW.x, chestW.y, chestW.z]);
         // then keep chest and head both inside the top and bottom of the frame
         const mid = chestW.clone().lerp(headW, 0.5);
-        frame(c, [mid.x, Math.min(chestW.y, headW.y) - 0.25, mid.z], Math.abs(headW.y - chestW.y) + 0.9, { fill: 0.9 });
+        const low = Math.min(chestW.y, headW.y) - 0.3;
+        frame(c, [mid.x, low, mid.z], Math.abs(headW.y - chestW.y) + 1.25, { fill: 0.82 });
         return { exposure: 0.95 + 0.05 * beat };
       },
     };
@@ -407,7 +414,7 @@ export function buildShots({ T, M, timing }) {
         calf.root.position.x = -3.2 + p * 1.0;
         const dz = drift(t, 1, 11);
         place(c, [lerp(2.2, 2.5, p) + dz[0], lerp(1.1, 1.35, p) + dz[1], lerp(7.6, 6.4, p) + dz[2]], [0, 2.4, 0]);
-        frame(c, [-0.4, 0, 0], 4.5, { fill: 0.72 });
+        frame(c, [-0.8, 0, 0], 4.6, { fill: 0.8, width: 4.4 });
         return { exposure: 1.06 };
       },
     };

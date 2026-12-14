@@ -303,7 +303,7 @@ jobs:
       # Public copies on the release page: a plain <img> and a direct mp4 link anyone can open,
       # which is what makes it easy to review the render from anywhere (and from the chat).
       - name: Publish the QA sheet and clip to the release page
-        if: ${{ inputs.publish_release == false && github.event_name == 'workflow_dispatch' && false || inputs.publish_release || github.event_name == 'push' }}
+        if: ${{ github.event_name == 'push' || inputs.publish_release != false }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: giraffe-preview
@@ -314,8 +314,11 @@ jobs:
           {
             echo "permissions of a release: $(gh api "repos/$GITHUB_REPOSITORY" --jq '.permissions.push' 2>&1 || true)"
             gh release view "$TAG" --repo "$GITHUB_REPOSITORY" 2>&1 | head -3 || true
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Giraffe reel: preview" \
-              --notes "Preview images and clips from the giraffe reel workflow. Each run replaces these." 2>&1 || true
+            # only make the release the first time: re-creating it every run answered 422 and put a
+            # failure annotation on a run that had done everything asked of it
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+              || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Giraffe reel: preview" \
+                   --notes "Preview images and clips from the giraffe reel workflow. Each run replaces these." 2>&1 || true
             for f in stills/sheet.jpg out/preview.mp4; do
               if [ -f "$f" ]; then
                 echo "uploading $f"
@@ -326,7 +329,10 @@ jobs:
             done
           } > /tmp/publish.log 2>&1 || true
           cat /tmp/publish.log
-          echo "::error title=release publish::$(paste -sd '|' /tmp/publish.log | cut -c1-700)"
+          # a notice when it worked, one error annotation when it did not
+          if grep -qiE 'could not|missing |HTTP [45][0-9][0-9]|error' /tmp/publish.log; then
+            echo "::error title=release publish::$(paste -sd '|' /tmp/publish.log | cut -c1-700)"
+          fi
 
       # A still can also be written into the run's summary as a data URI, which needs no download
       # and no GitHub-hosted image: handy when artifacts are hard to reach.
