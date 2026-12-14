@@ -17,3 +17,6 @@ Selected picture-only excerpts supplied in the reference folder. `shots` filenam
 
 ## Render
 Install `numpy pillow opencv-python-headless imageio-ffmpeg`. Run `python elo/film.py check` from the repo root to inspect a contact sheet (create `elo/media/` first), then `python elo/film.py 0` through `6` followed by `python elo/film.py stitch`. Optional: to rebuild the captions and selected clips, run `align.py` with PocketSphinx from `elo/` and then `select_clips.py` after placing original clips under `google_drive/` and creating `elo/media/`. The timeline uses 30 Hz ticks, each rendered as two separate frames.
+
+## Second cut — chess magazine
+Replaces the original diagram cards with annotated match photographs, tally marks and type on textured paper. Fonts via Fontsource: DM Serif Display Italic, Caveat Bold, Courier Prime Bold (license texts in `type/`). The original frame timings and voice takes are unchanged.

@@ -20,6 +20,12 @@ def soundtrack(ff,parts):
   t=time(.19);a=np.sin(t*tone*6.28)+.48*np.sin(t*tone*10.3)+.19*rng.normal(size=len(t));add(pos,v*a*np.exp(-42*t))
  def sweep(pos,v):
   t=time(.68);a=np.convolve(rng.normal(size=len(t)),np.ones(33)/6,'same');add(max(0,pos-.51),v*a*np.sin(np.pi*t/.68)**3)
+ # Pencil texture is independent of the backing track's random sequence.
+ pencil=np.random.default_rng(47)
+ def scribble(pos,duration):
+  t=time(duration);noise=pencil.normal(size=len(t))
+  scratch=np.convolve(noise,[.25,.48,.18,-.28,-.45,-.18],'same')
+  add(pos,.018*scratch*np.sin(np.pi*t/duration)**1.4*(.7+.25*np.sin(93*t)+.15*np.sin(276*t)))
  fx=music; lifts=[]
  offset=0; breaks=[];quiet_cues=[]
  for i,(frames,cues) in enumerate(parts):
@@ -34,6 +40,10 @@ def soundtrack(ff,parts):
     click(pos+.08,.056,670)
     if k in cards:kick(pos+.04,.132);breaks.append(pos)
     else:lifts.append(pos)
+   marks={'ladder':1,'point':.62,'win':.65,'loss':.85,'curve':1.03,'ceiling':.38,'end':.85,'rules':.26,'three':.26,'higher':.26,'limit':.26}
+   if k in marks:scribble(pos+marks[k],.34)
+   if k=='streak':
+    for j in range(10):scribble(pos+.19*j,.133)
    if k in ('ladder','pool','streak'):
     for j in range(6):
      click(pos+.12+j*(.13 if k=='ladder' else .26),.055,360+j*88)

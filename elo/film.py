@@ -5,13 +5,13 @@ from functools import lru_cache
 import subprocess as sp
 import cv2 as cv
 import numpy as np
-from PIL import Image,ImageFont,ImageDraw,ImageFilter
+from PIL import Image,ImageFont,ImageDraw,ImageOps
 ROOT=Path(__file__).resolve().parent
 STYLE=ROOT.parent/'chess'
 os.chdir(STYLE)
 sys.path.insert(0,str(STYLE))
 import render as r
-from render import W,H,px,box,ff,gold,cream,ink,teal,txt,line,ease,crop,icon
+from render import W,H,px,box,ff,gold,txt,line,ease,crop,icon
 parts=json.loads((ROOT/'cuts.json').read_text())
 words=[s.split() for s in (ROOT/'accents.txt').read_text().splitlines()]
 END=15*30
@@ -20,7 +20,7 @@ parts[-1][0]+=END
 words[-1].append('')
 for (_,cues),keys in zip(parts,words,strict=True):
  for (_,_,s),key in zip(cues,keys,strict=True):assert key in s
-red='#ff8469';mint='#83dfbd';grey='#a7c1c2';grid='#355058'
+
 
 class Shot(r.Reel):
  def __init__(self,key):
@@ -30,24 +30,39 @@ class Shot(r.Reel):
   self.a=None; self.b=self.read()
   self.lut=r.balance(self.b,key[0]=='M')
 
-@lru_cache(100)
-def face(size):return ImageFont.truetype('anton.ttf',px(size))
+black='#201e1a'; red='#bc3020'; white='#fff9e9'; paper='#ede5d1'
 
-def big(x,y,text,size=185,color=gold,width=1630,shadow=False):
- size=int(size)
- while face(size).getlength(text)>px(width):size-=2
- if shadow:r.d.pen.text(box((x,y+9)),text,font=face(size),anchor='mm',fill='#0a161b')
- r.d.pen.text(box((x,y)),text,font=face(size),anchor='mm',fill=color)
+@lru_cache(192)
+def typeface(style, size):
+ fonts={'print':STYLE/'anton.ttf','note':ROOT/'type/caveat.ttf',
+        'serif':ROOT/'type/dm-serif-display.ttf','type':ROOT/'type/courier-prime.ttf'}
+ return ImageFont.truetype(str(fonts[style]),px(size))
 
-def label(x,y,word,color=cream,sz=36):txt(x,y,word,sz,color,1)
+def write(x,y,value,size,style='print',color=black,width=1700,angle=0):
+ # Centre the ink itself, including italic overhang and descenders.
+ size=round(size);font=typeface(style,size)
+ if font.getlength(value)>px(width):font=typeface(style,int(size*px(width)/font.getlength(value)))
+ l,u,b,v=font.getbbox(value)
+ if angle:
+  layer=Image.new('RGBA',(b-l+12,v-u+12))
+  ImageDraw.Draw(layer).text((6-l,6-u),value,color,font)
+  layer=layer.rotate(angle,Image.Resampling.BICUBIC,expand=True)
+  r.im.paste(layer,(px(x)-layer.width//2,px(y)-layer.height//2),layer)
+ else:r.d.pen.text((px(x)-(l+b)//2,px(y)-(u+v)//2),value,color,font)
 
-def dot(x,y,radius,color):r.d.ellipse((x-radius,y-radius,x+radius,y+radius),color)
-
-def rect(x,y,w,h,c,rad=0):r.d.rounded_rectangle((x,y,x+w,y+h),rad,c)
-
-def header(sub,title,e):
- txt(134,100,sub,33,gold,1,'lm');line([(134,154),(134+1652*e,154)],grid,3)
- txt(130,241,title,99,cream,0,'lm')
+def mark(x,y,width,q,height=0,color=red):
+ # A rough graphite stroke with a second, lighter pass at the end.
+ if q<=0:return
+ for j in range(2):
+  path=[]
+  for i in range(1+int(136*min(1,q))):
+   u=i/136
+   if height:
+    a=u*6.49-1.9
+    dx=width*.5*math.cos(a);dy=height*.5*math.sin(a)-dx*.065
+   else:dx=width*(u-.5);dy=-11*math.sin(3.14*u)-u*10
+   path.append((x+dx+j*5+1.5*math.sin(i*.4),y+dy+j*(6+6*math.cos(i/12))+math.sin(i*.25)))
+  if len(path)>1:line(path,color,9 if not j else 3)
 
 def score(gap):return 1/(1+10**(-gap/400))
 ratings=[3500.]
@@ -55,131 +70,170 @@ for _ in range(100):ratings.append(ratings[-1]+10*(1-score(ratings[-1]-2700)))
 
 @lru_cache(1)
 def backdrop():
- y,x=np.mgrid[0:360,0:640].astype('f');tone=np.exp(-((x-210)**2+(y-45)**2)/85000)
- bg=np.uint8([8,23,29]+tone[:,:,None]*[17,36,37]);bg=cv.resize(bg,(W,H))
- grain=np.random.default_rng(19).normal(0,1.6,(H,W,1)).astype('int16')
- return Image.fromarray(np.clip(bg+grain,0,255).astype('uint8'))
+ rng=np.random.default_rng(74)
+ noise=rng.normal(0,3,(H,W)).astype('f')
+ for dim in [8,72,275]:
+  noise+=cv.resize(rng.normal(0,1.7,(dim,dim*2)).astype('f'),(W,H),interpolation=cv.INTER_CUBIC)
+ img=Image.fromarray(np.clip(np.array([240,232,213],dtype='f')+noise[:,:,None],0,255).astype('uint8'))
+ pen=ImageDraw.Draw(img)
+ for x,y in rng.integers([0,0],[W,H],(1600,2)).tolist():
+  pen.line((x,y,x+int(rng.integers(-5,6)),y+2),fill=(205,192,165))
+ return img
+
+@lru_cache(12)
+def still(key):
+ cap=cv.VideoCapture('n.mp4' if key=='giant' else str(ROOT/'shots'/f'{key}.mp4'))
+ cap.set(1,1323 if key=='giant' else 16);ok,a=cap.read();cap.release();assert ok
+ return a
+
+@lru_cache(12)
+def photo(key,w,h):
+ a=crop(still(key),1.03,w=px(w),h=px(h))
+ grey=cv.cvtColor(a,cv.COLOR_BGR2GRAY)
+ # Warm offset-print reproduction rather than a UI panel.
+ grey=cv.createCLAHE(clipLimit=1.6,tileGridSize=(6,6)).apply(grey)
+ return ImageOps.colorize(Image.fromarray(grey),'#201c18','#fff4d4',blackpoint=13,whitepoint=232)
+
+@lru_cache(24)
+def edge(w,h,side):
+ rng=np.random.default_rng(424)
+ offset=np.zeros(h)
+ for period,amount in [(4,12),(45,4),(300,2),(h,1)]:
+  offset+=np.interp(np.arange(h),np.linspace(0,h,period),rng.normal(0,amount,period))
+ ends=w-55+offset+np.linspace(-22,22,h)
+ mask=Image.fromarray(((np.arange(w)[None,:]<ends[:,None])*255).astype('uint8'))
+ return mask if side=='left' else ImageOps.mirror(mask)
+
+def tear(key,side='left',w=890,shift=0):
+ layer=photo(key,w,1080);x=0 if side=='left' else W-layer.width
+ r.im.paste(layer,(x+px(shift),0),edge(*layer.size,side))
 
 @lru_cache(1)
 def thumb():
- video=cv.VideoCapture('n.mp4');video.set(1,1323);ok,img=video.read();video.release();assert ok
- a=crop(img,1.02,w=px(800),h=px(450));a=cv.cvtColor(a,cv.COLOR_BGR2RGB)
+ a=crop(still('giant'),1.02,w=px(800),h=px(450));a=cv.cvtColor(a,cv.COLOR_BGR2RGB)
  return Image.fromarray(cv.convertScaleAbs(a,alpha=.66))
 
 def image(key,shot,tick,p,k):
  if not shot:return backdrop().copy()
  a=cv.LUT(shot.frame(tick/2),shot.lut)
  if key.startswith('M'):
-  view=backdrop().copy();a=crop(a,1.015+.045*p,w=px(865),h=px(730))
-  view.paste(Image.fromarray(cv.cvtColor(a,cv.COLOR_BGR2RGB)),box((913,105)));return view
+  view=backdrop().copy();a=crop(a,1.01+.04*p,w=px(1050),h=px(950))
+  pic=Image.fromarray(cv.cvtColor(a,cv.COLOR_BGR2RGB))
+  pic=ImageOps.expand(pic,px(21),'#fffaf0').convert('RGBA').rotate(-3,Image.Resampling.BILINEAR,expand=True)
+  view.paste(pic,box((834,36)),pic.getchannel('A') if 'A' in pic.getbands() else None)
+  return view
  if key=='B409':a=a[175:935,155:1760]
  if key=='C127':a=a[95:,110:1861]
  if key=='B200':a=a[0:960]
  if key=='B209':a=a[:815,110:1560]
- z=1.015+.06*p
- a=crop(a,z,.5,.48)
+ a=crop(a,1.015+.06*p,.5,.48)
  if k in ('hook','title','rules','limit','goal','three','higher'):
-  # Radial motion shutter, behind type only.
   small=cv.resize(a,(768,432),interpolation=cv.INTER_AREA)
   blur=np.zeros_like(small,dtype='f')
   for scale in np.linspace(1,1.045+.12*(1-ease(tick/24)),10):blur+=crop(small,scale,w=768,h=432)
   blur=cv.resize(cv.GaussianBlur(blur*.1,(5,5),1.2).astype('uint8'),(W,H))
-  a=cv.addWeighted(blur,.38,a,.13,0)
- elif k in ('skill','field','rivals'):a=cv.convertScaleAbs(a,alpha=.55)
+  a=cv.addWeighted(blur,.31,a,.22,0)
+ elif k in ('skill','field','rivals'):a=cv.convertScaleAbs(a,alpha=.58)
  a=cv.multiply(a,r.shade(False),scale=1/255)
  return Image.fromarray(cv.cvtColor(a,cv.COLOR_BGR2RGB))
 
 def draw(k,key,t,p):
- e=ease(t/.38);f=ease((t-.15)/.45);drift=42*(1-e)
+ e=ease(t/.38);drift=42*(1-e)
  if k=='hook':
-  # Center the block optically, including the smaller unit.
-  sz=round(330+30*e+8*p)
-  big(960,416,'4000 ELO',sz,shadow=True)
-  line([(960-590*f,651),(960+590*f,651)],gold,6)
-  if t>.12:label(960,734+drift,'CAN ANYONE GET THERE?',cream,57)
+  write(960,432,'4000 ELO',330+30*e+8*p,color=gold)
+  if t>.14:write(960,719+drift,'Can anyone get there?',104,'serif',white)
  elif k in ('title','rules','three','higher','goal','limit'):
-  a,b,c={'title':('NOBODY WILL EVER REACH','4000 ELO',''), 'rules':('01   /   THE RATING SYSTEM','HOW ELO WORKS',''), 'three':('02   /   THE RATING LADDER','3000 ELO','HYPOTHETICAL PLAYER'), 'higher':('03   /   THE OPPONENT GAP','3500 ELO','HYPOTHETICAL PLAYER'), 'goal':('THE GOAL','4000 ELO',''), 'limit':('04   /   THE LIMIT','4000 ELO','NOT A MATHEMATICAL LIMIT')}[k]
-  label(960,218,a,cream,52);big(960,462+drift,b,264,width=1570,shadow=True)
-  line([(960-555*e,666),(960+555*e,666)],gold,6)
-  if c:label(960,741,c,cream,40)
+  a,b={'title':('Nobody will ever reach','4000 ELO'),'rules':('How does','ELO WORK?'),
+       'three':('Imagine a player at','3000 ELO'),'higher':('Now try','3500 ELO'),
+       'goal':('','4000 ELO'),'limit':('Is there a ceiling at','4000 ELO?')}[k]
+  if a:write(960,244,a,112,'serif',white)
+  write(960,(540 if a else 454)+drift,b,280,color=gold if k in ('title','goal') else white,width=1560)
+  if k not in ('title','goal'):mark(962,758,750,ease((t-.26)/.53),color='#ff5039')
  elif key.startswith('M'):
-  a,b,c={'M189':('AT THE TOP','ONE POINT','CAN TAKE MANY WINS'),'M163':('FROM THE ARCHIVE','CARLSEN','vs  KASPAROV'),'M127':('ACROSS THE BOARD','TWO SIDES','ONE GAME')}[key]
-
-  txt(115,298,a,31,gold,1,'lm');txt(108,450+drift,b,156,cream,0,'lm');txt(115,603,c,46,cream,1,'lm');line([(115,710),(115+230*e,710)],gold,9)
+  a,b={'M189':('Just one','point.'),'M163':('Carlsen','Kasparov'),'M127':('Who can','keep up?')}[key]
+  if key=='M163':
+   write(417,342,a,145,'serif',width=706);write(412,482,'vs.',112,'note',red,angle=6);write(417,630,b,145,'serif',width=726)
+  else:
+   write(425,365,a,134,'serif',width=725);write(423,577+drift,b,173,'print',width=717)
+   mark(420,725,496,ease((t-.3)/.46))
  elif k=='ladder':
-  header('RATING   /   EXAMPLE','Climbing the ladder',e)
-  for j,val in enumerate(range(2300,2900,100)):
-   x=138+j*282;h=(160+j*59)*ease((t-j*.13)/.4)
-   if h>5:
-    rect(x,811-h,238,h,gold if j==5 else teal,5);label(x+119,760-h,str(val),cream,42)
+  tear('A78','right',879)
+  for j,v in enumerate([2400,2500,2600,2700,2800]):
+   if t>=j*.21:write(310+j*136,754-j*155,str(v),137,'print',red if j==4 else black)
+  mark(855,145,387,ease((t-1)/.44),192)
  elif k=='point':
-  label(960,184,'THE NEXT RATING POINT',cream,46)
-  big(960,467,'2800' if t<.62 else '2801',338,cream if t<.62 else gold)
-  line([(613,706),(1307,706)],grid,10);line([(613,706),(613+694*min(1,t/.62),706)],gold,10)
-  if t>.62:label(960,782,'+1 ELO',gold,47)
+  tear('T7',w=806,shift=-50*(1-e))
+  write(1306,226,'One more point',97,'serif',width=984)
+  write(1297,504,'2800' if t<.62 else '2801',306,width=940)
+  if t>.61:
+   mark(1545,508,198,ease((t-.61)/.36),395);write(1317,749,'+1',143,'note',red,angle=6)
  elif k=='pair':
-  header('STANDARD ELO MODEL    /    K = 10','Same board. Different stakes.',e)
-  for x,v,col in [(505,'3000',gold),(1415,'2700',cream)]:
-   icon('chess-king',x,537,203,col);big(x,680,v,169,col)
-  label(960,469,'VS',grey,41);label(960,780,'300-POINT GAP',mint,31)
+  tear('A15',w=575);tear('T7','right',574)
+  write(960,187,'A 300-point gap',89,'serif',width=852)
+  write(928,375,'3000',182,angle=2);write(957,502,'vs.',105,'note',red,angle=6)
+  if t>.34:write(989,662,'2700',182,angle=-2)
  elif k in ('win','loss'):
-  win=k=='win';color=mint if win else red
-  header('3000   vs   2700      /      ELO MODEL    •    K = 10','If the favourite '+('wins' if win else 'loses'),e)
-  diff=10*(int(win)-score(300));xend=960+85*diff
-  value=('+' if win else '−')+f'{abs(diff)*ease(t/.65):.2f}'
-  big(960,459,value,205,color);label(960,612,'RATING POINTS',cream,34)
-  line([(155,718),(1765,718)],grid,6);line([(960,718),(960+(xend-960)*ease(t/.7),718)],color,43)
-  for x,s in [(195,'−9'),(960,'0'),(1725,'+9')]:
-   line([(x,682),(x,748)],cream,4);label(x,793,s,grey,30)
+  win=k=='win';tear('T23' if win else 'B738','left' if win else 'right',760,(-70 if win else 70)*(1-e))
+  x=1290 if win else 620
+  write(x,155,'3000 vs 2700    K=10',54,'type',width=990)
+  write(x,314,'A win earns' if win else 'A loss costs',118,'serif',width=980)
+  diff=10*(int(win)-score(300));value=('+' if win else '-')+f'{abs(diff)*ease(t/.63):.2f}'
+  write(x,579,value,290,'print',black if win else red,width=1020)
+  if win:mark(x,775,700,ease((t-.65)/.55))
+  elif t>.85:write(x,766,'Over 5 wins gone!',93,'note',red,angle=3)
  elif k=='pool':
-  header('THE OPPONENT POOL   /   ILLUSTRATION','Who else is at 3000?',e)
-  for x,v,n in [(205,3000,1),(205,2800,4),(205,2600,9),(205,2400,14)]:
-   y=365+(3000-v)*.67;label(x,y,str(v),gold if n==1 else cream,41)
-   for j in range(n):
-    if t>j*.052+(v-2400)*.0012:txt(437+j*96,y-4,'♟',88,gold if n==1 else '#87bbb1',2)
-  if t>1.2:txt(540,365,'YOU',33,gold,1,'lm')
+  tear('A65','right',880,60*(1-e))
+  write(533,174,'Who else is at',111,'serif',width=940)
+  write(533,429,'3000?',268,width=915)
+  if t>.63:
+   for j in range(6):
+    if t<.86+j*.31 or j==0:txt(190+j*137,707,'♟',154,black if j else red,2)
+  if t>2.4:write(450,704,'Just you?',100,'note',red,angle=4)
  elif k=='curve':
-  header('PER WIN    /    ELO MODEL    •    K = 10','Bigger gap, smaller gain',e)
+  write(960,150,'What’s a win worth?',123,'serif')
   for j,gap in enumerate([0,300,800]):
-   value=10*(1-score(gap));y=384+j*166
-   txt(135,y,f'{gap} pts apart',49,cream,1,'lm');q=ease((t-.14*j)/.65)
-   line([(598,y),(1437,y)],grid,51);line([(598,y),(598+168*value*q,y)],gold,51);txt(1520,y,f'+{value:.2f}',81,gold,0,'lm')
+   y=344+j*156;q=ease((t-.25*j)/.37)
+   if q>0:
+    write(660-80*(1-q),y,['Even match','300 ahead','800 ahead'][j],80,'type',width=797)
+    write(1370,y,f'+{10*(1-score(gap)):.2f}',116,'print',red if j==2 else black)
+  mark(1367,651,424,ease((t-1.03)/.5),176);write(534,765,'Elo model, K=10',47,'type')
  elif k=='empty':
-  label(960,168,'FIND AN OPPONENT',cream,42)
-  icon('chess-king',547,585,330,gold);big(547,719,'3500',144)
-  for j in range(3):dot(875+j*85,474,13+6*math.sin(t*7-j),grey)
-  big(1392,439,'?',273,cream);label(1392,722,'WHO?',cream,51)
+  tear('M163',w=824);write(1308,269,'3500',191);write(1308,453,'Who’s',102,'serif');write(1310,655,'left?',235,'note',red,angle=6)
  elif k=='streak':
-  header('3500   vs   2700     /     K = 10     /     OPPONENT FIXED','100 straight wins',e)
-  n=round(100*ease(t/2.45))
-  for j in range(100):
-   x=143+76*(j%10);y=335+49*(j//10);rect(x,y,62,36,gold if j<n else grid,4)
-  big(1325,464,f'+{ratings[n]-3500:.2f}',202);label(1325,627,'RATING POINTS',cream,42);label(1325,745,f'{n} / 100 WINS',mint,34)
+  n=round(100*ease(t/2.45));write(924,127,'3500 vs 2700    K=10',60,'type')
+  # Tally marks drawn in irregular groups of five, like a tournament notebook.
+  for j in range(n):
+   group,slot=divmod(j,5);x=132+(group%5)*171+slot*25;y=208+(group//5)*125
+   if slot==4:line([(x-132,y+85),(x+1,y+4)],red,10)
+   else:line([(x+9*math.sin(j),y+7*math.cos(j)),(x-12,y+91+4*math.sin(j))],black,10)
+  write(510,777,f'{n} wins',96,'note',red,angle=3)
+  write(1392,394,f'+{ratings[n]-3500:.2f}',237,width=820)
+  write(1392,620,'Elo points',117,'serif');mark(1392,727,552,ease((t-1.7)/.55))
  elif k in ('relative','shift'):
-  header('THE RELATIVE SCALE','Same gap, same expected score',e)
   delta=round(500*ease(t/.8)) if k=='shift' else 0
-  for x,val,col in [(480,2500+delta,gold),(1440,2200+delta,cream)]:big(x,457,str(val),171,col)
-  label(960,458,'300 pts',grey,39);rect(163,638,1594,64,cream);rect(163,638,1594*score(300),64,gold)
-  txt(164,764,'84.9%',60,gold,1,'lm');txt(1756,764,'15.1%',60,cream,1,'rm')
+  write(960,153,'The gap stays at 300.',121,'serif')
+  write(960,329,'Expected score',61,'type')
+  for x,val,odd in [(504,2500+delta,'84.9%'),(1416,2200+delta,'15.1%')]:
+   write(x,514,str(val),191);write(x,726,odd,136,'note',red,angle=3)
+  write(960,509,'vs.',102,'serif')
  elif k=='ceiling':
-  header('THEORY   /   THE RATING SCALE','No fixed ceiling',e)
-  for j in range(9):
-   y=805-j*53;line([(135,y),(1785,y)],grid,2)
-  line([(135,593),(1785,593)],gold,5);txt(136,527,'4000',78,gold,0,'lm')
-  q=min(1,p*1.26);pts=[(303+1350*i/100,786-456*(i/100)**1.7) for i in range(1+round(q*100))];line(pts,cream,9);dot(*pts[-1],16,cream)
+  tear('A39',w=790);write(1292,198,'The limit?',122,'serif')
+  write(1292,472,'4000',259);q=ease((t-.38)/.55)
+  if q>0:line([(967,617),(967+688*q,617-288*q)],red,20)
+  if t>.85:write(1320,749,'No fixed ceiling.',112,'note',red,angle=4)
  elif k in ('skill','field','rivals'):
-  num,b={'skill':('01','EXCEPTIONAL SKILL'),'field':('02','STRONG COMPETITION'),'rivals':('03','CLOSE RIVALS')}[k]
-  big(245,639,num,135,gold);line([(380,545),(380,749)],gold,6);txt(442,638+drift,b,130,cream,0,'lm',3)
+  b={'skill':'Chess ability','field':'Strong competition','rivals':'Close rivals'}[k]
+  write(960,590+drift,b,151,'serif',white,1630)
  elif k=='final':
-  label(960,180,'THE HARDEST PART?',gold,40)
-  if t>.55:big(960,341+40*(1-ease((t-.55)/.45)),'FINDING AN OPPONENT',126,cream,1560,True)
+  if t>.48:write(960,258+40*(1-ease((t-.55)/.45)),'Finding an opponent.',134,'serif',white,1580)
  elif k=='end':
-  big(960,166,'YOUR MOVE',134);line([(960-805*e,297),(960+805*e,297)],grid,4)
-  label(575,391,'WATCH NEXT',cream,44);label(1435,391,'MORE CHESS',cream,44)
-  r.im.paste(thumb(),box((175,475)));r.d.rectangle((175,475,975,925),outline=cream,width=4)
-  big(575,662,'GIANT CHESS',109,gold,694,True);label(575,787,'220 kg PIECES?!',cream,40)
-  radius=135+4*math.sin(t*2);dot(1435,630,radius,gold);dot(1435,630,radius-6,teal);icon('chess-king',1435,710,169,cream)
-  rect(1195,818,480,104,gold,52);label(1435,865,'SUBSCRIBE',ink,49)
+  write(960,179,'Your move.',186,'serif');mark(1014,330,641,ease((t-.4)/.64))
+  write(576,405,'Watch next',85,'note',red,angle=4)
+  r.im.paste(thumb(),box((175,475)));write(575,652,'GIANT CHESS',112,'print',white,700)
+  write(575,790,'220 kg pieces?!',67,'serif',white)
+  icon('chess-king',1435,724,304,black)
+  write(1435,846,'Subscribe',107,'note',red,angle=4)
+  mark(1435,850,540,ease((t-.85)/.67),169)
 
 def frames(idx,preview=False):
  n,cues=parts[idx];shots=[(f,s) for f,s,_ in cues if s]+[(n,'')];last=None
