@@ -27,6 +27,19 @@ giraffe-reel/
   giraffe_colab.ipynb   the same render, driven from a Colab notebook
 ```
 
+## The finished film
+
+The last CI run put the film on the branch and on the release page:
+
+* `preview/giraffes-tall-1080p30.mp4` — 31.28 s, 1080x1920, 30 fps, AAC stereo (33.8 MB)
+* [release **giraffe-film**](https://github.com/sworupplayz-cell/video-renddr-test/releases/tag/giraffe-film)
+  — the film, its contact sheet and the soundtrack
+* [release **giraffe-preview**](https://github.com/sworupplayz-cell/video-renddr-test/releases/tag/giraffe-preview)
+  — the QA contact sheet and a short sample clip
+
+`preview/qa-sheet.jpg` is the two-stills-per-shot sheet the workflow publishes every time, and
+`preview/contact.jpg` is the eight-frame sheet taken from the finished film.
+
 ## Render it on GitHub (recommended)
 
 Actions → **Render giraffe reel (low-poly 3D)** → **Run workflow**.
@@ -72,13 +85,17 @@ A live preview: `python3 -m http.server 8000` in this folder, open `index.html` 
 | # | Shot | Line |
 |---|------|------|
 | 1 | a giraffe against the dusk, ears flicking | Why are giraffes so tall? |
-| 2 | the head buried in an acacia crown | Because their food is up there. Way up there. |
-| 3 | adult + calf + an antelope at the same tree | A giraffe's neck is longer than a grown man is tall. It can eat leaves nothing else can reach. |
-| 4 | folded down to a waterhole, lion eyes in the dark | But that height is expensive. To drink, it has to struggle down to the water, and a lion is never far away. |
-| 5 | the chest beats, a lit pipe climbs the neck | Its heart is as big as a basketball, and it has to pump blood two meters straight up to its head. |
-| 6 | two males swing their necks, slow-motion impact | And when two males fight over a female, they use their necks like hammers. |
-| 7 | a newborn finds its feet | So the tall necks only win if the giraffe lives long enough to use them. Every calf starts life by falling two meters. |
-| 8 | the two walk into the sun | Giraffes are tall for the same reason anything gets tall. It worked, just long enough. |
+| 2 | the head buried in an acacia crown | Because their food is up there. |
+| 3 | the neck against a man standing beside it | A giraffe's neck is longer than a man is tall. |
+| 4 | folded down to a waterhole, eyes in the dark | But that height comes at a price. |
+| 5 | the chest beats, a lit pipe climbs the neck | And its heart has to pump blood two meters straight up. |
+| 6 | two males swing their necks at each other | Males fight by swinging their necks like hammers. |
+| 7 | a newborn finds its feet | Every calf starts life with a two meter fall. |
+| 8 | the pair walk into the sun | It worked. Just long enough. |
+
+The film is exactly 30 s: `build_audio.py` fits the read to that length (speed first, then the
+pauses between lines), `build_timing.py` takes the duration to be the target, and the mix is built
+to the edit's own duration so the picture and the soundtrack always agree.
 
 Facts follow the usual giraffe biology: a neck around 1.8–2 m, a ~11 kg heart, males "necking" to
 settle fights, calves dropping about 2 m at birth, and the awkward splayed-leg drink.
