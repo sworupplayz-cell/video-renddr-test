@@ -478,8 +478,16 @@ jobs:
         run: |
           mkdir -p out
           echo "frames: $(ls tmp/frames | wc -l)"
-          python -u tools/stitch.py
+          # the stitch refuses a film that is not the length of its edit; that reason has to reach
+          # the run page, not just the log tab, so each of its output lines becomes an annotation
+          set +e
+          python -u tools/stitch.py 2>&1 | tee /tmp/stitch.out
+          CODE=${PIPESTATUS[0]}
+          if [ "$CODE" -ne 0 ]; then
+            tail -8 /tmp/stitch.out | while IFS= read -r line; do echo "::error title=stitch::$line"; done
+          fi
           ls -lh out
+          exit "$CODE"
       - name: Upload the finished film
         uses: actions/upload-artifact@v4
         with:
