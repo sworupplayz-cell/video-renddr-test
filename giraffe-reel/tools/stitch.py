@@ -24,7 +24,26 @@ def main():
     if '--out' in args:
         out = args[args.index('--out') + 1]
     OUT.mkdir(exist_ok=True)
-    n = len(list(FRAMES.glob('f_*.png')))
+    # every frame must be a complete PNG. An upload that was cut short leaves a truncated file,
+    # and ffmpeg then dies mid-encode with "Input/output error" - after writing a short film.
+    # Check the end marker first, and never let a corrupt frame into the encode.
+    bad = []
+    frames = sorted(FRAMES.glob('f_*.png'))
+    for f in frames:
+        try:
+            with open(f, 'rb') as fh:
+                fh.seek(-12, 2)
+                if b'IEND' not in fh.read():
+                    bad.append(f.name)
+        except OSError:
+            bad.append(f.name)
+    if bad:
+        print(f'{len(bad)} frame(s) are truncated, e.g. {bad[:5]}')
+        for f in bad:
+            (FRAMES / f).unlink(missing_ok=True)
+        print('deleted them: re-run the chunk that owned them rather than encoding a short film')
+
+    n = len(frames) - len(bad)
     if n == 0:
         sys.exit('no frames in tmp/frames: run node tools/render.mjs frames first')
     print(f'{n} frames, {n / 30:.2f} s at 30 fps')
@@ -34,11 +53,31 @@ def main():
     timing = ROOT / 'tools' / 'timing.json'
     if timing.exists():
         want = json.load(open(timing))['duration']
-        if n < want * 30 * 0.97:
-            sys.exit(f'the frames cover {n / 30:.2f} s but the edit is {want:.2f} s: '
-                     f'{int(want * 30) - n} frames are missing, so the chunks did not all render')
+        nums = sorted(int(f.stem.split('_')[1]) for f in FRAMES.glob('f_*.png'))
+        if nums:
+            holes = [i for i in range(nums[0], nums[-1] + 1) if i not in set(nums)]
+            if holes:
+                runs = []
+                for h in holes:
+                    if runs and h == runs[-1][1] + 1:
+                        runs[-1][1] = h
+                    else:
+                        runs.append([h, h])
+                print('missing frame ranges: ' + ', '.join(f'{a}..{b}' for a, b in runs[:6]))
+        if len(nums) < want * 30 * 0.97:
+            sys.exit(f'the frames cover {len(nums) / 30:.2f} s but the edit is {want:.2f} s: '
+                     f'{int(want * 30) - len(nums)} frames are missing, so the chunks did not all render')
     silent = OUT / 'silent.mp4'
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', '30', '-i', str(FRAMES / 'f_%05d.png'),
+    # An explicit list of the frames that exist, in order. The %05d pattern stops at the first hole
+    # and writes a film that is silently short - which is how a 1.8 s cut once passed every check.
+    nums = sorted(int(f.stem.split('_')[1]) for f in FRAMES.glob('f_*.png'))
+    listing = OUT / 'frames.txt'
+    with open(listing, 'w') as fh:
+        for n2 in nums:
+            fh.write(f"file '{(FRAMES / f'f_{n2:05d}.png').as_posix()}'\n")
+            fh.write('duration 0.0333333\n')          # exact 30 fps, so holes cannot shift timing
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', str(listing),
+                    '-fps_mode', 'cfr', '-r', '30',
                     '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-pix_fmt', 'yuv420p',
                     '-movflags', '+faststart', str(silent)], check=True)
     vo = ROOT / 'audio' / 'soundtrack.wav'
