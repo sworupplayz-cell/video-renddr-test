@@ -1,0 +1,48 @@
+name: Verify and deliver chess master
+on:
+  push:
+    branches: [arena/dd6e44bb-video-renddr-test]
+    paths: ['.github/workflows/chess-delivery.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49250815876
+          pattern: Elo-*
+          merge-multiple: true
+      - name: Transfer master in verified blocks without adding the export to history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          sha256sum Nobody-Will-Ever-Reach-4000-Elo.mp4 > checksum.txt
+          sha256sum Elo-Review.mp4 >> checksum.txt
+          split -b 12M -d Nobody-Will-Ever-Reach-4000-Elo.mp4 block
+          split -b 12M -d Elo-Review.mp4 review
+          cat > put.py <<'PY'
+          from concurrent.futures import ThreadPoolExecutor
+          import json, subprocess, glob, os, base64
+          def put(file):
+              body=json.dumps(dict(content=base64.b64encode(open(file,'rb').read()).decode(),encoding='base64')).encode()
+              for i in range(3):
+                  result=subprocess.run(['gh','api','-X','POST','repos/'+os.environ['GITHUB_REPOSITORY']+'/git/blobs','--input','-','--jq','.sha'],input=body,stdout=subprocess.PIPE)
+                  if result.returncode==0:break
+              assert result.stdout.strip()==subprocess.check_output(['git','hash-object',file]).strip()
+              return result.stdout.decode().strip()
+          with ThreadPoolExecutor(3) as pool:
+              hashes=[list(pool.map(put,sorted(glob.glob(p+'??')))) for p in ('block','review')]
+          open('manifest','w').write(json.dumps([open('checksum.txt').read().splitlines(),hashes]))
+          print('manifest='+put('manifest'),file=open(os.environ['GITHUB_ENV'],'a'))
+          PY
+          python3 put.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: master-${{ env.manifest }}
+          path: manifest
+          retention-days: 1
