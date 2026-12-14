@@ -66,10 +66,25 @@ if (mode === 'stills') {
     console.log('still', t, Date.now() - t0, 'ms');
   }
 } else if (mode === 'frames') {
-  const fps = Number(a || 30), from = Number(b || 0);
+  // from/to are SECONDS (the workflow computes them from frame numbers). Explicit NaN/0 handling:
+  // `Number(c || dur)` silently turned a legitimate 0 into the whole film, which let every chunk
+  // of a long render write the opening seconds and the stitch then assembled eight copies of it.
+  const fps = Number(a || 30);
   const dur = await page.evaluate(() => window.DURATION);
-  const to = Math.min(Number(c || dur), dur);
+  const parse = (v, dflt) => {
+    if (v === undefined || v === '' || v === null) return dflt;
+    const x = Number(v);
+    return Number.isFinite(x) ? x : dflt;
+  };
+  const from = Math.max(0, parse(b, 0));
+  const to = Math.min(parse(c, dur), dur);
+  if (!(to > from)) {
+    console.log(`frames: empty window from=${from} to=${to} (duration ${dur})`);
+    await browser.close(); server.close();
+    process.exit(1);
+  }
   const n0 = Math.round(from * fps), n1 = Math.floor(to * fps);
+  console.log(`frames ${n0}..${n1 - 1} (${((n1 - n0) / fps).toFixed(2)} s of ${dur.toFixed(2)} s)`);
   const dir = path.join(ROOT, 'tmp', 'frames');
   fs.mkdirSync(dir, { recursive: true });
   const T0 = Date.now();
@@ -83,7 +98,8 @@ if (mode === 'stills') {
   console.log(`frames ${n0}..${n1 - 1} done in ${((Date.now() - T0) / 1000).toFixed(1)} s`);
 } else if (mode === 'video') {
   const fps = Number(b || 30), dur = await page.evaluate(() => window.DURATION);
-  const from = Number(c || 0), to = Math.min(Number(d || dur), dur);
+  const from = Number(c === undefined || c === '' ? 0 : c);
+  const to = Math.min(Number(d === undefined || d === '' ? dur : d), dur);
   const n0 = Math.round(from * fps), n1 = Math.floor(to * fps);
   const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-',
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', a], { stdio: ['pipe', 'inherit', 'inherit'] });

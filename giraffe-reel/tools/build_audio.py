@@ -308,6 +308,18 @@ def fx(samples, kind):
     raise ValueError(kind)
 
 
+def fit_len(x, n):
+    """Make `x` exactly n samples: pad with silence, or trim. Never a negative pad width."""
+    m = len(x)
+    if m == n:
+        return x
+    if m > n:
+        return x[:n]
+    # pad along the sample axis only; every other axis keeps its width
+    pad = [(0, n - m)] + [(0, 0)] * (x.ndim - 1)
+    return np.pad(x, pad)
+
+
 def reverb(x, decay=0.55, mix=0.25):
     n = int(1.4 * SR)
     t = np.arange(n) / SR
@@ -358,7 +370,7 @@ def main():
     sec = [tuple(x) for x in sec]
 
     vo = wav_read(AUDIO / 'vo.wav')
-    vo = np.pad(vo, (0, int(total * SR) - len(vo)))
+    vo = fit_len(vo, int(total * SR))
     # clean the voice: gentle high-pass, a little compression, a touch of air
     b = [0.98, -0.98]
     vo_hp = np.copy(vo)
@@ -403,7 +415,25 @@ def main():
     sfx = [{'t': round(m['start'], 3), 'kind': k} for m, k in zip(meta, ['hook', 'up there', 'neck', 'price', 'heart', 'hammers', 'calf', 'payoff'])]
 
     master = vo_d[:, None] * 1.1 + mus * 0.30 + bed * 1.2
-    # a simple limiter, then -14 LUFS-ish normalisation by RMS
+
+    # The film is a fixed 30 s: the soundtrack must be too. A read that came out short used to
+    # leave a 14 s master, and because the stitch muxes with -shortest, the *video* was cut to
+    # match the audio - the film silently lost half its shots. Trust the target over the read,
+    # and say loudly when the read did not land on it.
+    want = int(round(float(os.environ.get('TARGET', '30')) * SR))
+    got = len(master)
+    if got < want:
+        if want - got > 0.25 * SR:            # a real shortfall, not rounding
+            print(f'WARNING: the mix is {got / SR:.2f} s, {want / SR:.2f} s was asked for: padding '
+                  f'with the music bed so the film keeps every shot it was timed for')
+        pad = want - got
+        tail = fit_len(mus[-pad:].copy(), pad) if len(mus) >= pad else fit_len(mus, pad)
+        master = np.concatenate([master, tail * 0.55])
+    elif got > want:
+        master = master[:want]
+    print(f'mix {got / SR:.2f} s -> {len(master) / SR:.2f} s')
+
+    # a simple limiter, then -16 LUFS-ish normalisation by RMS
     master = np.tanh(master * 1.15)
     rms = np.sqrt(np.mean(master ** 2))
     master *= 0.17 / (rms + 1e-9)                     # about -16 dBFS RMS: a social-video level
