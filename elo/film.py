@@ -23,9 +23,9 @@ for (_,cues),keys in zip(parts,words,strict=True):
 
 
 class Shot(r.Reel):
- def __init__(self,key):
+ def __init__(self,key,seconds):
   self.cap=cv.VideoCapture(str(ROOT/'shots'/f'{key}.mp4'))
-  self.rate=self.cap.get(cv.CAP_PROP_FPS);self.pos=-1;self.start=0;self.speed=.87
+  self.rate=self.cap.get(cv.CAP_PROP_FPS);self.pos=-1;self.start=0;self.speed=min(.95,(self.cap.get(cv.CAP_PROP_FRAME_COUNT)-1)/(seconds*self.rate))
   self.estimator=cv.DISOpticalFlow_create(cv.DISOPTICAL_FLOW_PRESET_FAST)
   self.a=None; self.b=self.read()
   self.lut=r.balance(self.b,key[0]=='M')
@@ -240,7 +240,7 @@ def frames(idx,preview=False):
  for j,((start,s),(end,_)) in enumerate(zip(shots,shots[1:])):
   k,_,key=s.partition('@')
   if k[0].isupper():key,k=k,''
-  shot=Shot(key) if key else None
+  shot=Shot(key,(end-start)/30) if key else None
   ticks=(end-start)*2
   for i in ([ticks//2] if preview else range(ticks)):
    t=i/60;p=i/ticks
@@ -254,7 +254,7 @@ def frames(idx,preview=False):
    yield r.im
 
 def encode(idx):
- cmd=ff+['-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','60','-i','-','-pix_fmt','yuv420p','-c:v','libx264','-preset','veryfast','-vf','scale=out_color_matrix=bt709','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-crf','16','-maxrate','30M','-bufsize','45M','-g','120',str(ROOT/f'part{idx}.mp4')]
+ cmd=ff+['-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','60','-i','-','-pix_fmt','yuv420p','-c:v','libx264','-preset','veryfast','-vf','scale=out_color_matrix=bt709','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-crf','18','-maxrate','30M','-bufsize','45M','-g','120',str(ROOT/f'part{idx}.mp4')]
  with sp.Popen(cmd,stdin=sp.PIPE) as enc:
   for frame in frames(idx):enc.stdin.write(frame.tobytes())
   enc.stdin.close();assert enc.wait()==0

@@ -3,13 +3,13 @@ import subprocess
 import imageio_ffmpeg
 
 filters = ','.join([
-    'highpass=f=72',
-    'equalizer=f=270:t=q:w=1.2:g=-1.2',
-    'equalizer=f=3200:t=q:w=1:g=1.6',
-    'acompressor=threshold=0.14:ratio=2:attack=9:release=100:makeup=1.25',
+    'highpass=f=62',
+    'equalizer=f=270:t=q:w=1.2:g=-0.6',
+    'equalizer=f=3200:t=q:w=1:g=0.8',
+    'acompressor=threshold=0.18:ratio=1.5:attack=14:release=130:makeup=1.1',
     'atempo=1.1',
 ])
 for i in range(7):
     subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-loglevel', 'error', '-y',
-                    '-i', f'media/{i}.wav', '-af', filters, '-ar', '48000',
+                    '-i', f'media/v3/{i}.wav', '-af', filters, '-ar', '48000',
                     '-sample_fmt', 's16', f'{i}.flac'], check=True)

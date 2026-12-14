@@ -1,6 +1,6 @@
 # Nobody Will Ever Reach 4000 Elo
 
-2560×1440, 60 fps. Seven narrated chapters plus a 15-second end slate. The voice is synthesized from the provided script at 1.1× speed. All audio is the new voice, original score and effects. Motion interpolation within shots; not native QHD camera sources. Set the left end screen target to the previous giant chess video and the right to the channel, from 01:51.67 to 02:06.67.
+2560×1440, 60 fps. Seven narrated chapters plus a 15-second end slate. The voice is synthesized from the provided script at 1.1× speed. The third cut uses a new narrator and quiet pencil and piece effects only, with no music. Motion interpolation within shots; not native QHD camera sources. Set the left end screen target to the previous giant chess video and the right to the channel, from 02:00.73 to 02:15.73.
 
 ## Rating example
 The visuals use the continuous logistic Elo model, not an official rating list, federation rounding or a particular server’s regulations. Expected score = 1/(1+10^((opponent−player)/400)). Change = 10 × (actual score − expected score). At +300, a win gains 1.51 and a loss costs 8.49. In the 100-win simulation the player starts at 3500, and the opponent is always 2700. After each game, update the player’s rating without rounding. Final rating 3509.634. Player pool icons are illustrative, not counts from a historical list. The title is a prediction about human play, not a proof.
