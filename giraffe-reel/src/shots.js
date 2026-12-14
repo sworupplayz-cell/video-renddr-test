@@ -413,8 +413,9 @@ export function buildShots({ T, M, timing }) {
         g.root.position.x = -1.0 + p * 0.9;
         calf.root.position.x = -3.2 + p * 1.0;
         const dz = drift(t, 1, 11);
-        place(c, [lerp(2.2, 2.5, p) + dz[0], lerp(1.1, 1.35, p) + dz[1], lerp(7.6, 6.4, p) + dz[2]], [0, 2.4, 0]);
-        frame(c, [-0.8, 0, 0], 4.6, { fill: 0.8, width: 4.4 });
+        place(c, [lerp(2.0, 2.2, p) + dz[0], lerp(1.4, 1.6, p) + dz[1], lerp(6.2, 5.4, p) + dz[2]], [0, 2.4, 0]);
+        // the payoff holds the pair large against the sunset: silhouettes, not dots on a horizon
+        frame(c, [-0.8, 0, 0], 4.7, { fill: 0.9, width: 4.2 });
         return { exposure: 1.06 };
       },
     };
