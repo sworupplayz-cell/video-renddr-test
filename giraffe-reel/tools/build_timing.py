@@ -9,6 +9,7 @@ Shot boundaries are tied to the script's beats, not to fixed seconds:
 Captions are 1 to 3 words, broken on punctuation, exactly like the reference style.
 """
 import json
+import os
 import re
 from pathlib import Path
 
@@ -35,7 +36,14 @@ def chunks(words, maxw=3, maxc=17):
 def main():
     lines = json.load(open(AUDIO / 'lines.json'))
     words = json.load(open(AUDIO / 'words.json'))
-    duration = round(lines[-1]['start'] + lines[-1]['dur'] + 0.45, 2)
+    # The film is exactly TARGET long. The voice stage lays the read out to TARGET, so deriving the
+    # duration again from the last line's end lets the two drift apart: the edit came out 31.38 s
+    # while the read was 30.00 s, and the chunk maths then asked for frames the voice never
+    # covered. Trust the layout, and only extend if a line really runs past the target.
+    target = float(os.environ.get('TARGET', '30'))
+    end_of_speech = lines[-1]['start'] + lines[-1]['dur']
+    duration = round(max(target, end_of_speech + 0.35), 2)
+    print(f'duration {duration} s (target {target} s, last line ends {end_of_speech:.2f} s)')
 
     # a shot starts when its line starts (minus a hair) and ends when the next line starts, so
     # every shot covers exactly the line(s) it was written for. A shot only appears if its line
