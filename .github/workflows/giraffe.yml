@@ -217,6 +217,9 @@ jobs:
           bash tools/setup.sh
       - name: Render stills from every shot
         run: |
+          # two stills per shot, at 35% and 80% through it. The fractions are applied per shot
+          # inside render.mjs, and at 80% the camera has finished its move - so the sheet shows the
+          # composition the film actually lands on, not each shot's opening frame.
           node tools/render.mjs shots 0.35,0.8 "" stills 2>&1 | tee stills.log
           ls -la stills | tee -a stills.log
       - name: Show the stills log on failure
@@ -251,7 +254,7 @@ jobs:
         run: |
           # one inline-friendly image: five across, four rows, small enough for a run summary
           ffmpeg -y -v error -pattern_type glob -i 'stills/*.jpg' -frames:v 1 \
-            -vf "scale=216:384,tile=5x4:padding=6:color=0x101010" stills/sheet.jpg || true
+            -vf "scale=216:384,tile=4x4:padding=6:color=0x101010" stills/sheet.jpg || true
           ls -la stills/sheet.jpg || true
 
       # The sheet also goes into the run summary as a data URI: no download, no hosted image.
@@ -283,7 +286,7 @@ jobs:
             python - "$S" >> "$GITHUB_STEP_SUMMARY" <<'PY'
           import base64, pathlib, sys
           b = base64.b64encode(pathlib.Path(sys.argv[1]).read_bytes()).decode()
-          print('## Giraffe reel: QA stills, two per shot')
+          print('## Giraffe reel: QA stills, two per shot (35% and 80% of each)')
           print(f'<img alt="contact sheet" width="1080" src="data:image/jpeg;base64,{b}" />')
           PY
           else
@@ -353,7 +356,7 @@ jobs:
             python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import base64, pathlib
           b = base64.b64encode(pathlib.Path('stills/sheet.jpg').read_bytes()).decode()
-          print('## Giraffe reel: QA stills, two per shot')
+          print('## Giraffe reel: QA stills, two per shot (35% and 80% of each)')
           print(f'<img alt="contact sheet" src="data:image/jpeg;base64,{b}" />')
           PY
           fi
