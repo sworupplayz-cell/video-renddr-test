@@ -1,5 +1,5 @@
 # build output and downloads, not source
-node_modules/
+node_modules
 vendor/
 _kit/
 tmp/
