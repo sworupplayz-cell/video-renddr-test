@@ -284,7 +284,12 @@ jobs:
           git add giraffe-reel/preview/qa-sheet.jpg giraffe-reel/preview/preview.mp4 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "preview: QA sheet + clip [skip ci]"
-            git push
+            for attempt in 1 2 3; do
+              git push && { echo "pushed on attempt $attempt"; break; }
+              echo "push rejected, rebasing onto origin (attempt $attempt)"
+              git pull --rebase --autostash origin "$GITHUB_REF_NAME" || true
+              sleep 3
+            done
           else
             echo "nothing new to commit"
           fi
@@ -362,7 +367,12 @@ jobs:
           git add giraffe-reel/preview/qa-sheet.jpg giraffe-reel/preview/preview.mp4 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "preview: QA sheet + clip [skip ci]"
-            git push
+            for attempt in 1 2 3; do
+              git push && { echo "pushed on attempt $attempt"; break; }
+              echo "push rejected, rebasing onto origin (attempt $attempt)"
+              git pull --rebase --autostash origin "$GITHUB_REF_NAME" || true
+              sleep 3
+            done
           else
             echo "nothing new to commit"
           fi
@@ -525,7 +535,14 @@ jobs:
           git add giraffe-reel/preview/ 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "preview: the finished film [skip ci]"
-            git push
+            # the QA job pushes its own sheet from the same branch, so a plain push can be
+            # rejected; rebase onto whatever landed and try again instead of losing the film
+            for attempt in 1 2 3; do
+              git push && { echo "pushed on attempt $attempt"; break; }
+              echo "push rejected, rebasing onto origin (attempt $attempt)"
+              git pull --rebase --autostash origin "$GITHUB_REF_NAME" || true
+              sleep 3
+            done
           else
             echo "nothing new to commit"
           fi
