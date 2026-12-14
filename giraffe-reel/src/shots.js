@@ -149,7 +149,7 @@ export function buildShots({ T, M, timing }) {
     const a = acacia({ h: 7.6, spread: 3.6, seed: 8 }); a.position.set(0.3, 0, -0.4); scene.add(a);
     const an = antelope(); an.position.set(3.4, 0, 1.5); an.rotation.y = 2.6; scene.add(an);
     // the man, standing right beside the tall giraffe so the comparison is the picture
-    const man = makePerson(T, M, { hat: 0xb9975a }); man.position.set(1.25, 0, 0.9); man.rotation.y = -0.45; scene.add(man);
+    const man = makePerson(T, M, {}); man.position.set(1.25, 0, 0.9); man.rotation.y = -0.45; scene.add(man);
     const c = cam(44);
     return {
       scene, camera: c,
@@ -168,10 +168,11 @@ export function buildShots({ T, M, timing }) {
         const dz = drift(t, 1, 6);
         // low and close on the man, then tilt up the neck to the head: the reveal is the scale
         const lift = easeInOut(ramp(t, 0.12 * dur, 0.8 * dur));
-        place(c, [lerp(-5.2, -4.4, k) + dz[0], lerp(0.9, 2.3, lift) + dz[1], lerp(7.2, 6.2, k) + dz[2]],
-          [lerp(0.9, 2.1, lift), lerp(1.5, 3.1, lift), 0.4]);
-        // the man at the left of the frame, the neck running up the right: the comparison is the shot
-        frame(c, [0.0, 0, 0.4], lerp(2.3, 4.7, lift), { fill: 0.86, bias: 0.04, width: 3.4 });
+        place(c, [lerp(-4.6, -5.0, k) + dz[0], lerp(0.9, 2.3, lift) + dz[1], lerp(8.4, 6.6, k) + dz[2]],
+          [lerp(0.4, 2.1, lift), lerp(1.5, 3.1, lift), 0.4]);
+        // the man at the left of the frame, the neck running up the right: the comparison is the shot.
+        // The width is what has to hold both of them on every beat, so it is set generously.
+        frame(c, [0.1, 0, 0.4], lerp(2.3, 4.7, lift), { fill: 0.84, bias: 0.04, width: 4.2 });
         return { exposure: 1.0 };
       },
     };
