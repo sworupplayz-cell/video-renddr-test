@@ -1,0 +1,255 @@
+1
+00:00:00,000 --> 00:00:01,933
+Imagine being so good at chess
+
+2
+00:00:01,933 --> 00:00:03,700
+that almost nobody in the world
+
+3
+00:00:03,700 --> 00:00:05,767
+can give you a serious challenge.
+
+4
+00:00:05,767 --> 00:00:07,300
+You keep winning tournaments,
+
+5
+00:00:07,300 --> 00:00:08,800
+defeating grandmasters,
+
+6
+00:00:08,800 --> 00:00:10,633
+and climbing the rating ladder.
+
+7
+00:00:10,633 --> 00:00:12,433
+But eventually, you reach a point
+
+8
+00:00:12,433 --> 00:00:14,767
+where getting even one extra rating point
+
+9
+00:00:14,767 --> 00:00:16,633
+becomes incredibly difficult.
+
+10
+00:00:16,633 --> 00:00:17,667
+And this is exactly why
+
+11
+00:00:17,667 --> 00:00:19,433
+reaching 4000 Elo
+
+12
+00:00:19,433 --> 00:00:21,133
+might be nearly impossible.
+
+13
+00:00:21,133 --> 00:00:22,333
+To understand this,
+
+14
+00:00:22,333 --> 00:00:25,200
+we first need to understand how Elo works.
+
+15
+00:00:25,200 --> 00:00:27,167
+Your rating isn't simply a score
+
+16
+00:00:27,167 --> 00:00:28,367
+of how good you are.
+
+17
+00:00:28,367 --> 00:00:29,800
+It also depends on the strength
+
+18
+00:00:29,800 --> 00:00:31,367
+of the people you play against.
+
+19
+00:00:31,367 --> 00:00:33,533
+If you defeat someone much weaker than you,
+
+20
+00:00:33,533 --> 00:00:35,400
+you gain very few points.
+
+21
+00:00:35,400 --> 00:00:37,233
+But if you lose against them,
+
+22
+00:00:37,233 --> 00:00:39,233
+you can lose a lot more.
+
+23
+00:00:39,233 --> 00:00:40,433
+Now imagine a player
+
+24
+00:00:40,433 --> 00:00:42,467
+who reaches 3000 Elo.
+
+25
+00:00:42,467 --> 00:00:44,367
+They are already among the strongest players
+
+26
+00:00:44,367 --> 00:00:45,933
+in chess history.
+
+27
+00:00:45,933 --> 00:00:47,767
+Finding opponents around their own rating
+
+28
+00:00:47,767 --> 00:00:49,533
+becomes extremely difficult.
+
+29
+00:00:49,533 --> 00:00:50,667
+Most players they face
+
+30
+00:00:50,667 --> 00:00:52,667
+will have significantly lower ratings,
+
+31
+00:00:52,667 --> 00:00:54,067
+meaning even winning against them
+
+32
+00:00:54,067 --> 00:00:55,400
+won't give them much.
+
+33
+00:00:55,400 --> 00:00:57,167
+And this problem becomes even worse
+
+34
+00:00:57,167 --> 00:00:59,100
+as their rating increases.
+
+35
+00:00:59,100 --> 00:01:01,533
+Imagine someone with 3500 Elo.
+
+36
+00:01:01,533 --> 00:01:03,333
+Who are they supposed to play against?
+
+37
+00:01:03,333 --> 00:01:04,900
+There might not even be enough players
+
+38
+00:01:04,900 --> 00:01:07,400
+at that level to provide meaningful competition.
+
+39
+00:01:07,400 --> 00:01:09,000
+They could win hundreds of games
+
+40
+00:01:09,000 --> 00:01:10,767
+and barely make any progress.
+
+41
+00:01:10,767 --> 00:01:12,767
+And here's the really interesting part.
+
+42
+00:01:12,767 --> 00:01:15,333
+Even if someone becomes unbelievably good,
+
+43
+00:01:15,333 --> 00:01:17,433
+they still need other highly rated players
+
+44
+00:01:17,433 --> 00:01:18,433
+to challenge them.
+
+45
+00:01:18,433 --> 00:01:20,833
+Because Elo is a relative rating system,
+
+46
+00:01:20,833 --> 00:01:23,400
+not an unlimited measurement of pure skill.
+
+47
+00:01:23,400 --> 00:01:25,033
+You cannot keep climbing forever
+
+48
+00:01:25,033 --> 00:01:26,567
+if there aren't strong enough opponents
+
+49
+00:01:26,567 --> 00:01:28,033
+to support that climb.
+
+50
+00:01:28,033 --> 00:01:29,833
+Of course, 4000 Elo
+
+51
+00:01:29,833 --> 00:01:31,667
+isn't mathematically forbidden.
+
+52
+00:01:31,667 --> 00:01:32,933
+The rating system doesn't have
+
+53
+00:01:32,933 --> 00:01:34,633
+a fixed ceiling at that number.
+
+54
+00:01:34,633 --> 00:01:35,900
+But reaching it would require
+
+55
+00:01:35,900 --> 00:01:37,200
+an extraordinary combination
+
+56
+00:01:37,200 --> 00:01:38,300
+of chess ability,
+
+57
+00:01:38,300 --> 00:01:40,267
+a strong competitive environment,
+
+58
+00:01:40,267 --> 00:01:41,167
+and enough opponents
+
+59
+00:01:41,167 --> 00:01:42,767
+capable of challenging you.
+
+60
+00:01:42,767 --> 00:01:44,333
+So maybe the biggest obstacle
+
+61
+00:01:44,333 --> 00:01:46,167
+to reaching 4000 Elo
+
+62
+00:01:46,167 --> 00:01:48,300
+isn't becoming good enough at chess.
+
+63
+00:01:48,300 --> 00:01:49,200
+It's finding someone
+
+64
+00:01:49,200 --> 00:01:51,667
+good enough to play against.

@@ -1,0 +1,357 @@
+[
+ [
+  634,
+  [
+   [
+    0,
+    "hook@B200",
+    "Imagine being so good at chess"
+   ],
+   [
+    58,
+    "",
+    "that almost nobody in the world"
+   ],
+   [
+    111,
+    "T7",
+    "can give you a serious challenge."
+   ],
+   [
+    173,
+    "B718",
+    "You keep winning tournaments,"
+   ],
+   [
+    219,
+    "B743",
+    "defeating grandmasters,"
+   ],
+   [
+    264,
+    "ladder",
+    "and climbing the rating ladder."
+   ],
+   [
+    319,
+    "M189",
+    "But eventually, you reach a point"
+   ],
+   [
+    373,
+    "point",
+    "where getting even one extra rating point"
+   ],
+   [
+    443,
+    "B738",
+    "becomes incredibly difficult."
+   ],
+   [
+    499,
+    "A15",
+    "And this is exactly why"
+   ],
+   [
+    530,
+    "title@T32",
+    "reaching 4000 Elo"
+   ],
+   [
+    583,
+    "",
+    "might be nearly impossible."
+   ]
+  ]
+ ],
+ [
+  543,
+  [
+   [
+    0,
+    "rules@A78",
+    "To understand this,"
+   ],
+   [
+    36,
+    "",
+    "we first need to understand how Elo works."
+   ],
+   [
+    122,
+    "T14",
+    "Your rating isn't simply a score"
+   ],
+   [
+    181,
+    "",
+    "of how good you are."
+   ],
+   [
+    217,
+    "pair",
+    "It also depends on the strength"
+   ],
+   [
+    260,
+    "",
+    "of the people you play against."
+   ],
+   [
+    307,
+    "win",
+    "If you defeat someone much weaker than you,"
+   ],
+   [
+    372,
+    "",
+    "you gain very few points."
+   ],
+   [
+    428,
+    "loss",
+    "But if you lose against them,"
+   ],
+   [
+    483,
+    "",
+    "you can lose a lot more."
+   ]
+  ]
+ ],
+ [
+  485,
+  [
+   [
+    0,
+    "three@A39",
+    "Now imagine a player"
+   ],
+   [
+    36,
+    "",
+    "who reaches 3000 Elo."
+   ],
+   [
+    97,
+    "archive@M163",
+    "They are already among the strongest players"
+   ],
+   [
+    154,
+    "",
+    "in chess history."
+   ],
+   [
+    201,
+    "pool",
+    "Finding opponents around their own rating"
+   ],
+   [
+    256,
+    "",
+    "becomes extremely difficult."
+   ],
+   [
+    309,
+    "B732",
+    "Most players they face"
+   ],
+   [
+    343,
+    "",
+    "will have significantly lower ratings,"
+   ],
+   [
+    403,
+    "curve",
+    "meaning even winning against them"
+   ],
+   [
+    445,
+    "",
+    "won't give them much."
+   ]
+  ]
+ ],
+ [
+  461,
+  [
+   [
+    0,
+    "T19",
+    "And this problem becomes even worse"
+   ],
+   [
+    53,
+    "",
+    "as their rating increases."
+   ],
+   [
+    111,
+    "higher@A98",
+    "Imagine someone with 3500 Elo."
+   ],
+   [
+    184,
+    "empty",
+    "Who are they supposed to play against?"
+   ],
+   [
+    238,
+    "B774",
+    "There might not even be enough players"
+   ],
+   [
+    285,
+    "T23",
+    "at that level to provide meaningful competition."
+   ],
+   [
+    360,
+    "streak",
+    "They could win hundreds of games"
+   ],
+   [
+    408,
+    "",
+    "and barely make any progress."
+   ]
+  ]
+ ],
+ [
+  518,
+  [
+   [
+    0,
+    "A65",
+    "And here's the really interesting part."
+   ],
+   [
+    60,
+    "C127",
+    "Even if someone becomes unbelievably good,"
+   ],
+   [
+    137,
+    "B736",
+    "they still need other highly rated players"
+   ],
+   [
+    200,
+    "",
+    "to challenge them."
+   ],
+   [
+    230,
+    "relative",
+    "Because Elo is a relative rating system,"
+   ],
+   [
+    302,
+    "shift",
+    "not an unlimited measurement of pure skill."
+   ],
+   [
+    379,
+    "A81",
+    "You cannot keep climbing forever"
+   ],
+   [
+    428,
+    "M127",
+    "if there aren't strong enough opponents"
+   ],
+   [
+    474,
+    "",
+    "to support that climb."
+   ]
+  ]
+ ],
+ [
+  442,
+  [
+   [
+    0,
+    "limit@T3",
+    "Of course, 4000 Elo"
+   ],
+   [
+    54,
+    "",
+    "isn't mathematically forbidden."
+   ],
+   [
+    109,
+    "ceiling",
+    "The rating system doesn't have"
+   ],
+   [
+    147,
+    "",
+    "a fixed ceiling at that number."
+   ],
+   [
+    198,
+    "T28",
+    "But reaching it would require"
+   ],
+   [
+    236,
+    "",
+    "an extraordinary combination"
+   ],
+   [
+    275,
+    "skill@A9",
+    "of chess ability,"
+   ],
+   [
+    308,
+    "field@B770",
+    "a strong competitive environment,"
+   ],
+   [
+    367,
+    "rivals@B409",
+    "and enough opponents"
+   ],
+   [
+    394,
+    "",
+    "capable of challenging you."
+   ]
+  ]
+ ],
+ [
+  267,
+  [
+   [
+    0,
+    "A29",
+    "So maybe the biggest obstacle"
+   ],
+   [
+    47,
+    "goal@T5",
+    "to reaching 4000 Elo"
+   ],
+   [
+    102,
+    "B209",
+    "isn't becoming good enough at chess."
+   ],
+   [
+    166,
+    "final@T41",
+    "It's finding someone"
+   ],
+   [
+    193,
+    "",
+    "good enough to play against."
+   ]
+  ]
+ ]
+]

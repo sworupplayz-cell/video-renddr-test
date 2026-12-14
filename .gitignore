@@ -9,3 +9,8 @@ chess/media/
 chess/*.mp4
 chess/*.wav
 image-search/
+
+elo/media/
+elo/*.mp4
+elo/*.wav
+elo/list.txt

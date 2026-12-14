@@ -1,0 +1,49 @@
+hook@B200 Imagine being so good at chess|that almost nobody in the world
+T7 can give you a serious challenge.
+B718 You keep winning tournaments,
+B743 defeating grandmasters,
+ladder and climbing the rating ladder.
+M189 But eventually, you reach a point
+point where getting even one extra rating point
+B738 becomes incredibly difficult.
+A15 And this is exactly why
+title@T32 reaching 4000 Elo|might be nearly impossible.
+
+rules@A78 To understand this,|we first need to understand how Elo works.
+T14 Your rating isn't simply a score|of how good you are.
+pair It also depends on the strength|of the people you play against.
+win If you defeat someone much weaker than you,|you gain very few points.
+loss But if you lose against them,|you can lose a lot more.
+
+three@A39 Now imagine a player|who reaches 3000 Elo.
+archive@M163 They are already among the strongest players|in chess history.
+pool Finding opponents around their own rating|becomes extremely difficult.
+B732 Most players they face|will have significantly lower ratings,
+curve meaning even winning against them|won't give them much.
+
+T19 And this problem becomes even worse|as their rating increases.
+higher@A98 Imagine someone with 3500 Elo.
+empty Who are they supposed to play against?
+B774 There might not even be enough players
+T23 at that level to provide meaningful competition.
+streak They could win hundreds of games|and barely make any progress.
+
+A65 And here's the really interesting part.
+C127 Even if someone becomes unbelievably good,
+B736 they still need other highly rated players|to challenge them.
+relative Because Elo is a relative rating system,
+shift not an unlimited measurement of pure skill.
+A81 You cannot keep climbing forever
+M127 if there aren't strong enough opponents|to support that climb.
+
+limit@T3 Of course, 4000 Elo|isn't mathematically forbidden.
+ceiling The rating system doesn't have|a fixed ceiling at that number.
+T28 But reaching it would require|an extraordinary combination
+skill@A9 of chess ability,
+field@B770 a strong competitive environment,
+rivals@B409 and enough opponents|capable of challenging you.
+
+A29 So maybe the biggest obstacle
+goal@T5 to reaching 4000 Elo
+B209 isn't becoming good enough at chess.
+final@T41 It's finding someone|good enough to play against.

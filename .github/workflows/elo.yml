@@ -1,0 +1,45 @@
+name: Nobody Will Ever Reach 4000 Elo • 1440p60
+on:
+  push:
+    branches: [arena/dd6e44bb-video-renddr-test]
+    paths: ['elo/**', '.github/workflows/elo.yml']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        part: [0,1,2,3,4,5,6]
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install numpy pillow opencv-python-headless imageio-ffmpeg
+      - run: python elo/film.py ${{ matrix.part }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: elo-part-${{ matrix.part }}
+          path: elo/part*.mp4
+          retention-days: 1
+          compression-level: 0
+  stitch:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: elo-part-*
+          merge-multiple: true
+          path: elo
+      - run: pip install numpy pillow opencv-python-headless imageio-ffmpeg
+      - run: python elo/film.py stitch
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Elo-1440p60
+          path: elo/Nobody-Will-Ever-Reach-4000-Elo.mp4
+          compression-level: 0
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Elo-Review
+          path: elo/Elo-Review.mp4
+          compression-level: 0
