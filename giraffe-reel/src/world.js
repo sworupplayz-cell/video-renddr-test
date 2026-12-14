@@ -72,7 +72,7 @@ export function makeStage(T, M, { sun = [10, 3.2, -18], sunSize = 6.5 } = {}) {
 
   const light = {
     hemi: new THREE.HemisphereLight(0xffd2a0, 0x4a3320, 1.15),
-    key: new THREE.DirectionalLight(0xffb877, 2.1),
+    key: new THREE.DirectionalLight(0xffb877, 0.85),
     fill: new THREE.DirectionalLight(0x7a90c0, 0.5),
   };
   light.key.position.set(...sun).multiplyScalar(0.6);
@@ -83,13 +83,15 @@ export function makeStage(T, M, { sun = [10, 3.2, -18], sunSize = 6.5 } = {}) {
   // warmth: it only carries the shadow pass, and because it is one light among three the shadows
   // read as soft contact darkening rather than black cut-outs.
   const lowDir = new THREE.Vector3(...sun).normalize();
-  const sunLight = new THREE.DirectionalLight(0xffc187, 0.95);
-  sunLight.position.set(lowDir.x * 9, 15, lowDir.z * 9);
+  const sunLight = new THREE.DirectionalLight(0xffc187, 2.25);
+  sunLight.position.set(lowDir.x * 9, 16, lowDir.z * 9);
+  sunLight.target.position.set(0, 0, 0);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(1024, 1024);
   const sc = sunLight.shadow.camera;
-  sc.left = sc.bottom = -11; sc.right = sc.top = 11; sc.near = 1; sc.far = 46;
-  sunLight.shadow.bias = -0.0012; sunLight.shadow.normalBias = 0.055;
+  sc.left = sc.bottom = -10; sc.right = sc.top = 10; sc.near = 0.5; sc.far = 60;
+  sc.updateProjectionMatrix();                 // an ortho frustum is only read when it is rebuilt
+  sunLight.shadow.mapSize.set(1024, 1024);
+  sunLight.shadow.bias = -0.0009; sunLight.shadow.normalBias = 0.06;
   scene.add(light.hemi, light.key, light.key.target, light.fill, sunLight, sunLight.target);
   light.sun = sunLight;
 

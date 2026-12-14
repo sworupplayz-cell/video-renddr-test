@@ -144,7 +144,7 @@ export function buildShots({ T, M, timing }) {
     const a = acacia({ h: 7.6, spread: 3.6, seed: 8 }); a.position.set(0.3, 0, -0.4); scene.add(a);
     const an = antelope(); an.position.set(3.4, 0, 1.5); an.rotation.y = 2.6; scene.add(an);
     // the man, standing right beside the tall giraffe so the comparison is the picture
-    const man = makePerson(T, M, { hat: 0xb9975a }); man.position.set(1.25, 0, 0.9); man.rotation.y = -2.5; scene.add(man);
+    const man = makePerson(T, M, { hat: 0xb9975a }); man.position.set(1.25, 0, 0.9); man.rotation.y = -0.45; scene.add(man);
     const c = cam(44);
     return {
       scene, camera: c,
@@ -165,7 +165,7 @@ export function buildShots({ T, M, timing }) {
         const lift = easeInOut(ramp(t, 0.12 * dur, 0.8 * dur));
         place(c, [lerp(-2.2, -1.7, k) + dz[0], lerp(0.75, 2.15, lift) + dz[1], lerp(6.4, 5.6, k) + dz[2]],
           [lerp(1.0, 2.1, lift), lerp(1.5, 3.1, lift), 0.4]);
-        frame(c, [0.2, 0, 0.4], lerp(2.3, 4.6, lift), { fill: 0.82, bias: 0.05 });
+        frame(c, [0.2, 0, 0.4], lerp(2.3, 4.6, lift), { fill: 0.84, bias: 0.05, width: lerp(2.6, 3.0, lift) });
         return { exposure: 1.0 };
       },
     };
@@ -308,8 +308,8 @@ export function buildShots({ T, M, timing }) {
     const s = stage({ sun: [-14, 2.6, -12] }); const scene = s.scene;
     scene.add(treeline(23));
     // a wider pair, both turned side-on to the camera, so the neck arcs read across the frame
-    const A = giraffe({ legLen: 1.8 }); A.root.position.set(-1.75, 0, 0); A.root.rotation.y = 1.05; scene.add(A.root);
-    const B = giraffe({ legLen: 1.74 }); B.root.position.set(1.75, 0, 0.1); B.root.rotation.y = 1.05 + Math.PI; scene.add(B.root);
+    const A = giraffe({ legLen: 1.8 }); A.root.position.set(-1.6, 0, 0); A.root.rotation.y = Math.PI / 2; scene.add(A.root);
+    const B = giraffe({ legLen: 1.74 }); B.root.position.set(1.6, 0, 0.1); B.root.rotation.y = -Math.PI / 2; scene.add(B.root);
     const cs = dust(T, M, { count: 9, size: 0.9, seed: 4 }); cs.g.position.set(1.1, 0, 0); scene.add(cs.g);
     const c = cam(34);
     const IMPACT = 0.56;   // fraction of the shot where the necks land
@@ -344,7 +344,7 @@ export function buildShots({ T, M, timing }) {
         const sh = hit < 0.4 ? Math.sin(hit * 30) * 0.035 * (1 - hit) : 0;
         const dz = drift(t, 1, 8);
         place(c, [4.6 + dz[0] + sh, 2.0 + dz[1] + sh * 0.6, 5.6 + dz[2]], [0, 2.7, 0.05]);
-        frame(c, [0, 0, 0.05], 4.6, { fill: 0.84 });
+        frame(c, [0, 0, 0.05], 4.6, { fill: 0.86, width: 4.6 });
         return { exposure: 0.97 };
       },
     };
@@ -375,7 +375,7 @@ export function buildShots({ T, M, timing }) {
         mom.j.head.rotation.x = -0.2 - 0.25 * nudge;
         const dz = drift(t, 0.8, 9);
         place(c, [lerp(4.4, 3.9, easeInOut(p)) + dz[0], lerp(1.45, 1.25, p) + dz[1], lerp(4.6, 4.2, p) + dz[2]], [0, 1.6, 0.1]);
-        frame(c, [0, 0, 0.1], 4.35, { fill: 0.86 });
+        frame(c, [0, 0, 0.1], 4.35, { fill: 0.88, width: 3.4 });
         return { exposure: 1.02 };
       },
     };

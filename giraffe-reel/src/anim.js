@@ -48,22 +48,39 @@ export function dolly(c, t, path, look, fov) {
   place(c, p, l);
 }
 
-// Frame a subject by its full height instead of a guessed look-at point. Given the subject's
-// foot/base point, its height in metres, and how far into the frame it should sit (0 = centre),
-// this returns the look-at point and pulls the camera back if the subject would not fit the
-// 9:16 frame at that distance. Stops heads being cropped off the top of the shot.
-export function frame(c, base, height, { fill = 0.78, bias = 0.0 } = {}) {
-  const mid = [base[0], base[1] + height * 0.5, base[2]];
-  const d = new THREE.Vector3(c.position.x - mid[0], c.position.y - mid[1], c.position.z - mid[2]);
-  const dist = d.length();
-  // vertical half-frame at that distance, in metres
-  const half = Math.tan((c.fov * Math.PI) / 360) * dist;
-  const need = (height * 0.5) / fill;
-  if (need > half && half > 1e-4) {
-    d.multiplyScalar(need / half);
-    c.position.set(mid[0] + d.x, mid[1] + d.y, mid[2] + d.z);
+// Frame a subject by its real size. `base` is the point it stands on, `height` how tall it is in
+// metres, `width` (optional) how much of the ground beside it must be in shot. `fill` is the share
+// of the 9:16 frame the subject may occupy. The fit is checked by projecting the subject's corners
+// through the actual camera and backing off until they are all inside - so nothing is cropped at
+// the top or the sides, whatever the camera was doing a moment before.
+export function frame(c, base, height, { fill = 0.82, bias = 0.0, width = 0, aspect = 360 / 640 } = {}) {
+  const pts = [
+    new THREE.Vector3(base[0], base[1], base[2]),
+    new THREE.Vector3(base[0], base[1] + height, base[2]),
+  ];
+  if (width > 0) {
+    const mid = base[1] + height * 0.5;
+    pts.push(new THREE.Vector3(base[0] - width / 2, mid, base[2]));
+    pts.push(new THREE.Vector3(base[0] + width / 2, mid, base[2]));
   }
-  const look = [mid[0], mid[1] + height * bias, mid[2]];
-  c.lookAt(look[0], look[1], look[2]);
-  return look;
+  const look = new THREE.Vector3(base[0], base[1] + height * (0.5 + bias), base[2]);
+  c.aspect = aspect;
+  c.updateProjectionMatrix();
+  const dir = new THREE.Vector3();
+  for (let i = 0; i < 7; i++) {
+    c.lookAt(look);
+    c.updateMatrixWorld(true);
+    let span = 0;
+    for (const p2 of pts) {
+      const q = p2.clone().project(c);
+      span = Math.max(span, Math.abs(q.y), Math.abs(q.x) * (width > 0 ? 1 : 0));
+    }
+    if (span <= fill) break;
+    dir.subVectors(c.position, look);
+    const dist = dir.length();
+    dir.normalize();
+    c.position.copy(look).addScaledVector(dir, dist * (span / fill) * 1.04);   // span ~ 1/distance
+  }
+  c.lookAt(look);
+  return [look.x, look.y, look.z];
 }
