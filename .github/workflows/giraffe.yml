@@ -290,7 +290,7 @@ jobs:
             gh release view "$TAG" --repo "$GITHUB_REPOSITORY" 2>&1 | head -3 || true
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Giraffe reel: preview" \
               --notes "Preview images and clips from the giraffe reel workflow. Each run replaces these." 2>&1 || true
-            for f in giraffe-reel/stills/sheet.jpg giraffe-reel/out/preview.mp4; do
+            for f in stills/sheet.jpg out/preview.mp4; do
               if [ -f "$f" ]; then
                 echo "uploading $f"
                 gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --clobber 2>&1 || true
@@ -307,10 +307,10 @@ jobs:
       - name: Put the QA sheet in the run summary
         if: always()
         run: |
-          if [ -f giraffe-reel/stills/sheet.jpg ] && [ "$(stat -c%s giraffe-reel/stills/sheet.jpg)" -lt 900000 ]; then
+          if [ -f stills/sheet.jpg ] && [ "$(stat -c%s stills/sheet.jpg)" -lt 900000 ]; then
             python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import base64, pathlib
-          b = base64.b64encode(pathlib.Path('giraffe-reel/stills/sheet.jpg').read_bytes()).decode()
+          b = base64.b64encode(pathlib.Path('stills/sheet.jpg').read_bytes()).decode()
           print('## Giraffe reel: QA stills, two per shot')
           print(f'<img alt="contact sheet" src="data:image/jpeg;base64,{b}" />')
           PY
@@ -450,9 +450,9 @@ jobs:
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "Giraffes are tall (30 s, 1080x1920)" \
                  --notes "The finished low-poly giraffe reel, with its soundtrack. Each run replaces these files."
-          for f in giraffe-reel/out/giraffes-tall-1080p30.mp4 giraffe-reel/out/contact.jpg giraffe-reel/audio/soundtrack.wav; do
+          for f in out/giraffes-tall-1080p30.mp4 out/contact.jpg audio/soundtrack.wav; do
             if [ -f "$f" ]; then
               gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --clobber && echo "uploaded $f" || echo "could not upload $f"
             fi
           done
-          ls -lh giraffe-reel/out/ || true
+          ls -lh out/ || true
