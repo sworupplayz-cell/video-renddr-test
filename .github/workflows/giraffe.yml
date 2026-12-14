@@ -118,6 +118,18 @@ jobs:
           VOICE: ${{ inputs.voice || 'am_michael' }}
           TARGET: '30'
         run: python tools/build_audio.py
+      - name: The edit, before the mix
+        id: timing0
+        continue-on-error: true
+        working-directory: giraffe-reel
+        run: |
+          # The mix has to know how long the film is, and the film's length is the edit's. Writing
+          # the timing first (it only needs the words the voice step produced) means the soundtrack
+          # and the picture can no longer disagree - which is what -shortest turned into a 30.0 s
+          # film against a 31.3 s edit.
+          set +e
+          python -u tools/build_timing.py 2>&1 | tail -3
+          exit 0
       - name: Word timings, music and effects
         id: mix
         continue-on-error: true
@@ -419,13 +431,15 @@ jobs:
           f0 = total * i // n
           f1 = total * (i + 1) // n
           print(f'chunk {i}: frames {f0}..{f1} of {total}')
-          open('chunk.txt', 'w').write(f'{f0/30:.3f} {f1/30:.3f}')
+          # frame numbers, not seconds: a window like 351..469 comes back as f351 f469 and
+          # render.mjs takes it exactly. Passing 11.700 15.633 lost frame 468 to rounding.
+          open('chunk.txt', 'w').write(f'f{f0} f{f1}')
           print(f'::notice::chunk {i}: {f0}..{f1} of {total} frames')
           PY
           read -r FROM TO < chunk.txt || true
           echo "FROM=$FROM" >> "$GITHUB_ENV"
           echo "TO=$TO" >> "$GITHUB_ENV"
-          echo "this chunk renders ${FROM}s to ${TO}s"
+          echo "this chunk renders frames ${FROM} to ${TO}"
       - name: Render frames (GPU, falling back to the software renderer)
         env:
           SUBS: ${{ inputs.subs == true && '1' || '0' }}

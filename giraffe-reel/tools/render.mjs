@@ -76,14 +76,23 @@ if (mode === 'stills') {
     const x = Number(v);
     return Number.isFinite(x) ? x : dflt;
   };
-  const from = Math.max(0, parse(b, 0));
-  const to = Math.min(parse(c, dur), dur);
-  if (!(to > from)) {
-    console.log(`frames: empty window from=${from} to=${to} (duration ${dur})`);
+  // Chunks are cut on frame numbers, so accept frame numbers: `f` and `t` carry them through
+  // exactly. Seconds (the old form) round-trip through a 3-decimal string and lose a frame at
+  // boundaries like 469/30, which left a hole at 468, 585, 702... in an eight-chunk render.
+  const frameArg = (v, dflt) => {
+    if (v === undefined || v === null) return dflt;
+    const m = /^f(\d+)$/.exec(String(v));
+    if (m) return Number(m[1]);
+    const x = parse(v, NaN);
+    return Number.isFinite(x) ? Math.round(x * fps) : dflt;
+  };
+  const n0 = Math.max(0, frameArg(b, 0));
+  const n1 = Math.min(frameArg(c, Math.round(dur * fps)), Math.round(dur * fps));
+  if (!(n1 > n0)) {
+    console.log(`frames: empty window ${n0}..${n1} (duration ${dur})`);
     await browser.close(); server.close();
     process.exit(1);
   }
-  const n0 = Math.round(from * fps), n1 = Math.floor(to * fps);
   console.log(`frames ${n0}..${n1 - 1} (${((n1 - n0) / fps).toFixed(2)} s of ${dur.toFixed(2)} s)`);
   const dir = path.join(ROOT, 'tmp', 'frames');
   fs.mkdirSync(dir, { recursive: true });

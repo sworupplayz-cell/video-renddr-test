@@ -393,6 +393,13 @@ def main():
     if meta is None:
         sys.exit('no voice: install the kit models or put audio/vo.wav in place')
     total = meta[-1]['start'] + meta[-1]['dur'] + 0.55
+    # never shorter than the film the edit describes, or -shortest cuts the picture to fit
+    tj0 = ROOT / 'tools' / 'timing.json'
+    if tj0.exists() and not os.environ.get('TIMING_AFTER'):
+        try:
+            total = max(total, float(json.load(open(tj0))['duration']))
+        except Exception:                              # noqa: BLE001
+            pass
 
     words = parakeet_words() if os.environ.get('USE_PARAKEET', '1') == '1' else None
     if words is not None:
@@ -472,7 +479,20 @@ def main():
     # leave a 14 s master, and because the stitch muxes with -shortest, the *video* was cut to
     # match the audio - the film silently lost half its shots. Trust the target over the read,
     # and say loudly when the read did not land on it.
-    want = int(round(float(os.environ.get('TARGET', '30')) * SR))
+    # The film's length is whatever the edit says: the timing is written after the mix (or, on a
+    # re-run, already present), and an audio track shorter than the picture is what -shortest
+    # turns into a short film. Prefer the edit's own duration over the target.
+    film_len = float(os.environ.get('TARGET', '30'))
+    tj = ROOT / 'tools' / 'timing.json'
+    if tj.exists() and not os.environ.get('TIMING_AFTER'):
+        try:
+            declared = float(json.load(open(tj))['duration'])
+            if 0.5 * film_len <= declared <= 2.0 * film_len:
+                film_len = declared
+                print(f'mixing to the edit: {film_len:.2f} s (target was {os.environ.get("TARGET", "30")})')
+        except Exception as exc:                      # noqa: BLE001  a bad file must not stop a mix
+            print(f'could not read tools/timing.json ({exc}): mixing to the target')
+    want = int(round(film_len * SR))
     got = len(master)
     if got < want:
         if want - got > 0.25 * SR:            # a real shortfall, not rounding

@@ -83,6 +83,9 @@ def main():
     vo = ROOT / 'audio' / 'soundtrack.wav'
     cmd = ['ffmpeg', '-y', '-v', 'error', '-i', str(silent)]
     if vo.exists():
+        # The picture is the authority: build_audio.py fits the mix to the edit's duration, so
+        # -shortest only ever trims a rounding difference. What actually protects the film is the
+        # read-back below, which compares the encoded length with the frames that went in.
         cmd += ['-i', str(vo), '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
                 '-c:a', 'aac', '-b:a', '192k', '-shortest', str(OUT / Path(out).name)]
     else:
@@ -102,8 +105,12 @@ def main():
         wrote = 0.0
     if wrote:
         print(f'film duration {wrote:.2f} s')
-        if timing.exists() and wrote < want * 0.97:
-            sys.exit(f'the finished film is {wrote:.2f} s, not {want:.2f} s')
+        # compare with the frames that were encoded, not only with the edit: timing.json describes
+        # the edit, and the two can differ by a frame or two after rounding
+        expect = len(nums) / 30
+        if wrote < expect * 0.97 or (timing.exists() and wrote < want * 0.97):
+            sys.exit(f'the finished film is {wrote:.2f} s, but {len(nums)} frames ({expect:.2f} s) '
+                     f'and a {want:.2f} s edit went in')
     else:
         print('ffprobe not available: skipped the duration read-back')
     # contact sheet: 8 stills across the film, for a quick look at the edit
