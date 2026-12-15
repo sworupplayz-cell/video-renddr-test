@@ -18,8 +18,8 @@ A 16:9, 1920×1080, 30 fps documentary edit for the script supplied in chat. The
 
 ```bash
 python -m pip install -r chess-video/requirements.txt
-# ffmpeg is also required; GitHub Actions installs it. Locally, imageio-ffmpeg
-# supplies a static ffmpeg when no system binary is present.
+# imageio-ffmpeg supplies a bundled FFmpeg when no system binary is present.
+# GitHub Actions does not rely on apt repositories.
 python chess-video/prepare.py --source /path/to/Will-Levy-Become-a-Grandmaster-QHD-60fps.mp4
 python chess-video/captions.py --voice-dir chess-video/assets/private/voice --out chess-video/timings.json
 python chess-video/timeline.py --timings chess-video/timings.json --out chess-video/.cache/plan.json --chunks 8
