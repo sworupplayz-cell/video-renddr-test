@@ -34,19 +34,20 @@ def shot_media(shot: dict, cache: Path) -> tuple[Path,str]:
         if not p.exists(): raise FileNotFoundError(p)
         return p,'image'
     p=cache/f'{mode}-{shot["variant"]}.png'
-    if not p.exists(): graphic(mode,shot['variant']).save(p)
+    if not p.exists() or p.stat().st_mtime < (ROOT/'graphics.py').stat().st_mtime: graphic(mode,shot['variant']).save(p)
     return p,'image'
 
 
 def render_shot(shot: dict, out: Path, cache: Path, fps=30, crf=18):
-    media,kind=shot_media(shot,cache); duration=shot['duration']; frames=max(1,round(duration*fps)); duration=frames/fps
+    media,kind=shot_media(shot,cache); frames=shot.get('frames',max(1,round(shot['duration']*fps))); duration=frames/fps
     vf=[]
     if kind=='image':
         if shot['mode'] in STOCK_MODES:
             # Stock photos are portrait; focus on the board/pieces, not empty space.
-            vf += ["scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080:(iw-1920)/2:(ih-1080)*0.68"]
+            focus=0.82 if shot['mode']=='stock_board' and shot.get('variant')==1 else 0.68
+            vf += [f"scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080:(iw-1920)/2:(ih-1080)*{focus}"]
         else: vf += ['scale=1920:1080:flags=lanczos']
-        vf += [f"zoompan=z='1+0.035*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s=1920x1080:fps={fps}"]
+        vf += [f"zoompan=z='1+0.035*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps={fps}"]
     else:
         vf += ["scale=1920:1080:flags=lanczos",f"zoompan=z='1+0.018*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps={fps}"]
     vf += ['setsar=1']
@@ -63,7 +64,7 @@ def render_shot(shot: dict, out: Path, cache: Path, fps=30, crf=18):
         cmd += ['-filter_complex',filt,'-map','[out]']
     else:
         cmd += ['-vf',','.join(vf)]
-    cmd += ['-t',f'{duration:.6f}','-an','-r',str(fps),'-c:v','libx264','-preset','veryfast','-crf',str(crf),'-pix_fmt','yuv420p','-video_track_timescale','15360','-g','60','-keyint_min','60','-sc_threshold','0','-movflags','+faststart',str(out)]
+    cmd += ['-frames:v',str(frames),'-an','-r',str(fps),'-c:v','libx264','-preset','veryfast','-crf',str(crf),'-pix_fmt','yuv420p','-video_track_timescale','15360','-g','60','-keyint_min','60','-sc_threshold','0','-movflags','+faststart',str(out)]
     run(cmd)
 
 
@@ -74,8 +75,9 @@ def concat(files: list[Path], out: Path):
 def render_chunk(index: int, plan_data: dict, out: Path, cache: Path, fps=30, crf=18):
     group=plan_data['chunks'][index]; shot_files=[]
     for sid in group['shots']:
-        shot=plan_data['shots'][sid]; path=cache/f'shot-{sid:04d}-{round(shot["duration"]*fps)}f.mp4'
-        if not path.exists(): render_shot(shot,path,cache,fps,crf)
+        shot=plan_data['shots'][sid]; path=cache/f'shot-{sid:04d}-{shot.get("frames",round(shot["duration"]*fps))}f.mp4'
+        media,_=shot_media(shot,cache)
+        if not path.exists() or path.stat().st_mtime < max(Path(__file__).stat().st_mtime,media.stat().st_mtime): render_shot(shot,path,cache,fps,crf)
         shot_files.append(path)
     raw=cache/f'chunk-{index:02d}-raw.mp4'; concat(shot_files,raw)
     cues_path=ROOT/'cues.json' if (ROOT/'cues.json').exists() else ROOT/'assets'/'private'/'cues.json'
@@ -85,7 +87,7 @@ def render_chunk(index: int, plan_data: dict, out: Path, cache: Path, fps=30, cr
     fonts=ROOT/'assets'/'fonts'
     ass_path=str(ass).replace(':','\\:'); font_path=str(fonts).replace(':','\\:')
     filt=f'subtitles={ass_path}:fontsdir={font_path}'
-    run([ffmpeg(),'-y','-hide_banner','-loglevel','error','-i',str(raw),'-vf',filt,'-an','-r',str(fps),'-c:v','libx264','-preset','veryfast','-crf',str(crf),'-pix_fmt','yuv420p','-video_track_timescale','15360','-g','60','-keyint_min','60','-sc_threshold','0','-movflags','+faststart',str(out)])
+    run([ffmpeg(),'-y','-hide_banner','-loglevel','error','-i',str(raw),'-vf',filt,'-frames:v',str(group.get('frame_end',round(group['end']*fps))-group.get('frame_start',round(group['start']*fps))),'-an','-r',str(fps),'-c:v','libx264','-preset','veryfast','-crf',str(crf),'-pix_fmt','yuv420p','-video_track_timescale','15360','-g','60','-keyint_min','60','-sc_threshold','0','-movflags','+faststart',str(out)])
 
 
 def stitch(plan_data: dict, chunk_dir: Path, audio: Path, out: Path):

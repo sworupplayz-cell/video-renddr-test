@@ -1,0 +1,27 @@
+{
+  "file": "chess-assets.tar",
+  "size": 29204480,
+  "sha256": "d2c84a1ac22acc5d4bc3e6aa6e274e7ac5762c7fd077c61b17363e37447364cc",
+  "chunks": [
+    {
+      "sha": "37fc0cc24788476471aaa88c987c223df52d0485",
+      "size": 8388608,
+      "sha256": "c50a5607884b26c6eb504561e001ede0360635691a3270ccaaf6ad5f0de5766e"
+    },
+    {
+      "sha": "e67af4521e0992572937994683e06859eac764fa",
+      "size": 8388608,
+      "sha256": "650fa8634d3841cf36a573c404897d97ad4cf4650e058aae5376f9d71d5a4300"
+    },
+    {
+      "sha": "bde1c1be746fdcead4ec10c5a1e4c226089baf0f",
+      "size": 8388608,
+      "sha256": "576c6d7bf8038a412cf3d1f0031a8148ccba28c426fb8426bbfe9a5a3cccfafc"
+    },
+    {
+      "sha": "a0fea13c9f7e8220d846f9ce7c044d89ea98f03b",
+      "size": 4038656,
+      "sha256": "de792971883030753cf5a2a900cc6b615f12d97f529f7165a7ed7817a5727258"
+    }
+  ]
+}

@@ -1,6 +1,11 @@
 name: Levy Rozman • 1080p30 chess documentary
 
 on:
+  push:
+    branches: [arena/5c8cf721-video-renddr-test]
+    paths:
+      - '.github/workflows/chess-levy.yml'
+      - 'chess-video/**'
   workflow_dispatch:
     inputs:
       chunks:
@@ -33,7 +38,7 @@ jobs:
           python-version: '3.11'
       - id: plan
         env:
-          CHUNKS: ${{ inputs.chunks }}
+          CHUNKS: ${{ inputs.chunks || '8' }}
         run: |
           python chess-video/timeline.py --timings chess-video/timings.json --out chess-video/.cache/plan.json --chunks "$CHUNKS"
           python - <<'PY' >> "$GITHUB_OUTPUT"
@@ -99,9 +104,9 @@ jobs:
           tar -xf /tmp/chess-assets.tar -C chess-video/assets/private
       - name: Render scene chunk ${{ matrix.index }}
         env:
-          CRF: ${{ inputs.crf }}
+          CRF: ${{ inputs.crf || '18' }}
         run: |
-          python chess-video/timeline.py --timings chess-video/timings.json --out chess-video/.cache/plan.json --chunks '${{ inputs.chunks }}'
+          python chess-video/timeline.py --timings chess-video/timings.json --out chess-video/.cache/plan.json --chunks '${{ inputs.chunks || '8' }}'
           OUT="chess-video/out/chunk-$(printf '%02d' '${{ matrix.index }}').mp4"
           python chess-video/render.py --plan chess-video/.cache/plan.json --chunk '${{ matrix.index }}' --out "$OUT" --cache chess-video/.cache --crf "$CRF"
       - uses: actions/upload-artifact@v4
@@ -134,7 +139,7 @@ jobs:
           path: chess-video/.cache
       - name: Stitch video and mux one continuous master track
         run: |
-          python chess-video/timeline.py --timings chess-video/timings.json --out chess-video/.cache/plan.json --chunks '${{ inputs.chunks }}'
+          python chess-video/timeline.py --timings chess-video/timings.json --out chess-video/.cache/plan.json --chunks '${{ inputs.chunks || '8' }}'
           python chess-video/render.py --plan chess-video/.cache/plan.json --stitch --chunks-dir chess-video/out --audio chess-video/.cache/master.wav --out chess-video/out/Will-Levy-Become-a-Grandmaster-1080p30.mp4
           cp chess-video/captions.srt chess-video/out/
           cp chess-video/SOURCES.md chess-video/out/
@@ -146,7 +151,8 @@ jobs:
           d=json.load(open('chess-video/out/qa.json')); v=next(s for s in d['streams'] if s.get('width')); a=next(s for s in d['streams'] if s.get('sample_rate'))
           assert (v['width'],v['height'],v['r_frame_rate'])==(1920,1080,'30/1'), v
           assert int(a['sample_rate'])==48000 and int(a['channels'])==2, a
-          assert float(d['format']['duration'])>150
+          assert 213.9 <= float(d['format']['duration']) <= 214.2, d['format']
+          assert abs(float(v.get('duration', d['format']['duration']))-214.07)<0.08, v
           PY
           ffmpeg -v error -i chess-video/out/Will-Levy-Become-a-Grandmaster-1080p30.mp4 -f null -
       - uses: actions/upload-artifact@v4
@@ -157,7 +163,7 @@ jobs:
           compression-level: 0
 
   delivery:
-    if: ${{ inputs.publish_blobs && github.ref_name == 'arena/5c8cf721-video-renddr-test' }}
+    if: ${{ (github.event_name == 'push' || inputs.publish_blobs) && github.ref_name == 'arena/5c8cf721-video-renddr-test' }}
     needs: stitch
     runs-on: ubuntu-latest
     permissions:

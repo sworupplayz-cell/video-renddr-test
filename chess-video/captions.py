@@ -52,6 +52,8 @@ def normalize(text: str) -> list[str]:
 
 
 def audio_duration(path: Path) -> float:
+    if path.suffix.lower()=='.wav':
+        with wave.open(str(path),'rb') as w: return w.getnframes()/w.getframerate()
     p=subprocess.run([ffmpeg(),'-hide_banner','-i',str(path)],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     m=re.search(r'Duration: (\d+):(\d+):(\d+\.\d+)',p.stderr)
     if not m: raise RuntimeError(f'Cannot probe {path}')
@@ -61,7 +63,7 @@ def audio_duration(path: Path) -> float:
 def align(path: Path, text: str) -> list[tuple[str,float,float]]:
     from pocketsphinx import Decoder
     words=normalize(speech_text(text))
-    tmp=path.parent/(path.stem+'-16k.wav')
+    tmp=ROOT/'.cache'/(path.stem+'-16k.wav'); tmp.parent.mkdir(parents=True,exist_ok=True)
     subprocess.run([ffmpeg(),'-y','-hide_banner','-loglevel','error','-i',str(path),'-ac','1','-ar','16000',str(tmp)],check=True)
     with wave.open(str(tmp),'rb') as w:
         raw=w.readframes(w.getnframes()); sr=w.getframerate(); dur=w.getnframes()/sr
@@ -77,7 +79,8 @@ def align(path: Path, text: str) -> list[tuple[str,float,float]]:
         return fallback(words,dur)
     result=[]
     for expected,s in zip(words,seg):
-        if s.word.lower()!=expected:
+        observed=re.sub(r'\(\d+\)$','',s.word.lower())
+        if observed!=expected:
             print(f'warning: {path.name}: expected {expected}, got {s.word}; using proportional fallback')
             return fallback(words,dur)
         result.append((expected,max(0,s.start_frame/100),min(dur,s.end_frame/100)))
@@ -114,8 +117,13 @@ def cues(words: list[dict], max_words=6, max_chars=42) -> list[dict]:
         cur.append(w)
         if re.search(r'[.!?;:]$',w['text']) or (len(cur)>=4 and re.search(r'[,—]$',w['text'])): flush()
     flush()
-    for i,c in enumerate(out[:-1]): c['end']=min(c['end']+0.08,max(c['start']+0.12,out[i+1]['start']-0.035))
-    return out
+    merged=[]
+    for c in out:
+        if merged and (c['end']-c['start']<0.60) and c['start']-merged[-1]['end']<0.35 and len(merged[-1]['text']+' '+c['text'])<=48:
+            merged[-1]['text']+=' '+c['text']; merged[-1]['end']=c['end']
+        else: merged.append(c)
+    for i,c in enumerate(merged[:-1]): c['end']=min(c['end']+0.08,max(c['start']+0.12,merged[i+1]['start']-0.035))
+    return merged
 
 
 def ass_time(t: float) -> str:

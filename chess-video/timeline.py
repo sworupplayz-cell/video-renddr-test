@@ -10,8 +10,8 @@ NARRATION=json.loads((ROOT/'narration.json').read_text())
 # Every shot changes at ~3 seconds. A mix of real B-roll, sourced stills and
 # purposeful data graphics; no random effects or neon overlays.
 SECTIONS={
- 'hook': [('title',0,None),('levy_intro',0,'LEVY ROZMAN • GOTHAMCHESS'),('stock_board',0,None),('dark_knight',0,None),('stream_board',0,'OVER-THE-BOARD & ONLINE'),('comparison',0,None),('levy_face',0,None)],
- 'requirements': [('requirements',0,None),('dark_pieces',0,None),('norms',0,None),('stock_king',0,None),('requirements',0,None),('stream_alt',0,'QUALIFYING EVENTS'),('norms',0,None)],
+ 'hook': [('title',0,None),('levy_intro',0,'LEVY ROZMAN • GOTHAMCHESS'),('stock_board',0,None),('dark_knight',0,None),('stream_board',0,'ONLINE • GOTHAMCHESS'),('comparison',0,None),('levy_face',0,None)],
+ 'requirements': [('requirements',0,None),('dark_pieces',0,None),('norms',0,None),('warm_pieces',0,None),('requirements',0,None),('stream_alt',0,'CHESS ANALYSIS • GOTHAMCHESS'),('norms',0,None)],
  'rating': [('rating',0,None),('warm_board',0,None),('rating',1,None),('peak',0,None),('rating',2,None),('levy_face',0,'DECEMBER 2026 • FIDE 2318'),('rating',2,None)],
  'projection': [('projection',0,None),('dark_knight',0,None),('projection',0,None),('norms',0,None),('stream_board',0,'CONSISTENCY IS THE PROBLEM'),('warm_pieces',0,None),('norms',0,None),('projection',0,None)],
  'statistics': [('cohort',0,None),('percent',0,None),('stock_board',0,None),('cohort',0,None),('percent',0,None),('individual',0,None),('dark_pieces',0,None),('individual',0,None)],
@@ -29,7 +29,7 @@ def load_timings(path: Path) -> list[dict]:
     return [{'id':n['id'],'start':i*28,'duration':28,'end':i*28+28,'words':[]} for i,n in enumerate(NARRATION)]
 
 
-def plan(timings: list[dict], target: float=3.15) -> dict:
+def plan(timings: list[dict], target: float=3.15, fps: int=30) -> dict:
     shots=[]; sections=[]; cursor=0.0
     for n in NARRATION:
         item=next((x for x in timings if x['id']==n['id']),None)
@@ -44,11 +44,15 @@ def plan(timings: list[dict], target: float=3.15) -> dict:
         seq=SECTIONS[n['section']]
         section={'id':n['id'],'section':n['section'],'start':start,'end':end,'shots':[]}
         for i in range(count):
-            a=start+duration*i/count; b=start+duration*(i+1)/count
+            # Quantize cumulative boundaries, not each shot independently: otherwise
+            # every boundary can accumulate a frame of drift across parallel chunks.
+            fa=round((start+duration*i/count)*fps); fb=round((start+duration*(i+1)/count)*fps)
+            a=fa/fps; b=fb/fps
             mode,variant,label=seq[i%len(seq)]
+            if n['section']=='statistics' and mode=='stock_board' and i>=8: variant=1
             # First and last shots have deliberate fades; internal shots are clean cuts.
             transition='fade_in' if i==0 and n['section']!='hook' else ('fade_out' if n['id']=='07-verdict' and i==count-1 else 'cut')
-            shot={'index':len(shots),'section':n['section'],'mode':mode,'variant':variant,'label':label,'start':a,'end':b,'duration':b-a,'transition':transition}
+            shot={'index':len(shots),'section':n['section'],'mode':mode,'variant':variant,'label':label,'start':a,'end':b,'duration':b-a,'frame_start':fa,'frame_end':fb,'frames':fb-fa,'transition':transition}
             shots.append(shot); section['shots'].append(shot['index'])
         sections.append(section); cursor=max(cursor,end)
     return {'fps':30,'width':1920,'height':1080,'duration':cursor,'shots':shots,'sections':sections}
@@ -59,7 +63,7 @@ def chunks(plan_data: dict, count: int=8) -> list[dict]:
     groups=[]; base,rem=divmod(len(shots),count); pos=0
     for i in range(count):
         n=base+(1 if i<rem else 0); group=shots[pos:pos+n]; pos+=n
-        groups.append({'index':i,'start':group[0]['start'],'end':group[-1]['end'],'shots':[s['index'] for s in group]})
+        groups.append({'index':i,'start':group[0]['start'],'end':group[-1]['end'],'frame_start':group[0].get('frame_start',round(group[0]['start']*plan_data.get('fps',30))),'frame_end':group[-1].get('frame_end',round(group[-1]['end']*plan_data.get('fps',30))),'shots':[s['index'] for s in group]})
     return groups
 
 

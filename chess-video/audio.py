@@ -9,7 +9,7 @@ import shutil
 import os
 import wave
 import numpy as np
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, sosfilt, resample_poly
 
 ROOT=Path(__file__).resolve().parent
 
@@ -20,6 +20,8 @@ def ffmpeg():
 
 
 def duration(path: Path) -> float:
+    if path.suffix.lower()=='.wav':
+        with wave.open(str(path),'rb') as w: return w.getnframes()/w.getframerate()
     import re
     p=subprocess.run([ffmpeg(),'-hide_banner','-i',str(path)],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
     m=re.search(r'Duration: (\d+):(\d+):(\d+\.\d+)',p.stderr)
@@ -68,23 +70,28 @@ def score(path: Path, seconds: float, events: list[float] | None = None):
 
 def master(narration: list[Path], pauses: list[float], output: Path, music: Path) -> float:
     output.parent.mkdir(parents=True,exist_ok=True)
-    # A single continuous narration track; pauses are deterministic and baked in.
-    concat=output.parent/'narration-concat.txt'; concat.write_text('')
-    parts=[]; total=0.0; events=[]
+    # Concatenate PCM directly. The concat demuxer can insert packet gaps when
+    # mixing 44.1 kHz mono speech with 48 kHz silence; sample-accurate assembly
+    # keeps every caption aligned to the selected narration.
+    parts=[]; total=0.0; events=[]; target=48000
     for i,(path,pause) in enumerate(zip(narration,pauses)):
         if not path.exists(): raise FileNotFoundError(path)
-        d=duration(path); events.append(total+0.04); total+=d+pause
-        parts.append(f"file '{path.resolve()}'")
+        with wave.open(str(path),'rb') as w:
+            sr=w.getframerate(); ch=w.getnchannels(); raw=w.readframes(w.getnframes())
+        data=np.frombuffer(raw,dtype='<i2').astype(np.float32)/32768
+        if ch>1: data=data.reshape(-1,ch)[:, :2]
+        else: data=np.repeat(data[:,None],2,axis=1)
+        if sr!=target:
+            g=math.gcd(sr,target); data=resample_poly(data,target//g,sr//g,axis=0)
+        events.append(total+0.04); parts.append(data); total+=len(data)/target
         if pause>0:
-            silence=output.parent/f'silence-{i}.wav'
-            subprocess.run([ffmpeg(),'-y','-hide_banner','-loglevel','error','-f','lavfi','-i','anullsrc=r=48000:cl=stereo','-t',str(pause),str(silence)],check=True)
-            parts.append(f"file '{silence.resolve()}'")
-    concat.write_text('\n'.join(parts)+'\n')
-    voice=output.parent/'voice-continuous.wav'
-    subprocess.run([ffmpeg(),'-y','-hide_banner','-loglevel','error','-f','concat','-safe','0','-i',str(concat),'-ar','48000','-ac','2',str(voice)],check=True)
+            silence=np.zeros((round(pause*target),2),dtype=np.float32); parts.append(silence); total+=len(silence)/target
+    voice=output.parent/'voice-continuous.wav'; joined=np.concatenate(parts,axis=0)
+    with wave.open(str(voice),'wb') as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(target); w.writeframes((np.clip(joined,-1,1)*32767).astype('<i2').tobytes())
     score(music,total,events)
     # Gentle ducking: the score is already quiet; the sidechain keeps speech clear.
-    filt='[0:a]loudnorm=I=-16:TP=-1.5:LRA=11[v];[1:a]volume=0.21[m];[m][v]sidechaincompress=threshold=0.025:ratio=3:attack=35:release=350[md];[v][md]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92[out]'
+    filt='[0:a]loudnorm=I=-16:TP=-1.5:LRA=11,asplit=2[v1][v2];[1:a]volume=0.21,aformat=channel_layouts=stereo[m];[m][v1]sidechaincompress=threshold=0.025:ratio=3:attack=35:release=350[md];[v2][md]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92[out]'
     subprocess.run([ffmpeg(),'-y','-hide_banner','-loglevel','error','-i',str(voice),'-i',str(music),'-filter_complex',filt,'-map','[out]','-ar','48000','-ac','2',str(output)],check=True)
     return total
 

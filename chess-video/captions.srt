@@ -1,0 +1,379 @@
+1
+00:00:00,140 --> 00:00:02,360
+Levy Rozman has beaten Grandmasters,
+
+2
+00:00:02,650 --> 00:00:04,195
+teaches millions of people how to
+
+3
+00:00:04,230 --> 00:00:06,285
+play chess, and is probably one
+
+4
+00:00:06,320 --> 00:00:08,355
+of the most recognizable chess players
+
+5
+00:00:08,390 --> 00:00:09,290
+on the internet.
+
+6
+00:00:09,620 --> 00:00:11,080
+But here's something interesting.
+
+7
+00:00:11,400 --> 00:00:12,490
+Despite all of that,
+
+8
+00:00:12,870 --> 00:00:14,730
+he's still an International Master.
+
+9
+00:00:15,100 --> 00:00:16,625
+And today, we're going to use
+
+10
+00:00:16,660 --> 00:00:18,905
+mathematics to explore how likely he
+
+11
+00:00:18,940 --> 00:00:20,965
+is to become a Grandmaster before
+
+12
+00:00:21,000 --> 00:00:21,710
+he dies.
+
+13
+00:00:22,148 --> 00:00:24,398
+First, let's look at the requirements.
+
+14
+00:00:24,748 --> 00:00:25,768
+On the usual route,
+
+15
+00:00:26,118 --> 00:00:28,488
+Levy needs a FIDE classical rating
+
+16
+00:00:28,708 --> 00:00:31,613
+of at least 2500 and Grandmaster
+
+17
+00:00:31,648 --> 00:00:34,848
+norms covering at least 27 games.
+
+18
+00:00:35,168 --> 00:00:37,278
+That's typically three norms.
+
+19
+00:00:37,608 --> 00:00:39,828
+A norm isn't just winning a tournament.
+
+20
+00:00:40,158 --> 00:00:42,528
+It requires an exceptional performance,
+
+21
+00:00:42,898 --> 00:00:45,363
+usually at least a 2600 performance
+
+22
+00:00:45,398 --> 00:00:48,423
+rating against a sufficiently strong and
+
+23
+00:00:48,458 --> 00:00:50,858
+internationally diverse group of opponents.
+
+24
+00:00:51,384 --> 00:00:54,209
+Now, according to his December 2026
+
+25
+00:00:54,244 --> 00:00:57,269
+FIDE rating, Levy currently sits at
+
+26
+00:00:57,304 --> 00:00:58,814
+2318.
+
+27
+00:00:59,214 --> 00:01:02,019
+That means he needs another 182
+
+28
+00:01:02,054 --> 00:01:03,929
+rating points just to reach the
+
+29
+00:01:03,964 --> 00:01:05,174
+rating requirement.
+
+30
+00:01:05,434 --> 00:01:07,244
+And here's where things get interesting.
+
+31
+00:01:07,534 --> 00:01:09,629
+His highest-ever classical rating was
+
+32
+00:01:09,664 --> 00:01:12,939
+2421, which he achieved back in
+
+33
+00:01:12,974 --> 00:01:15,889
+2018, when he was just 22
+
+34
+00:01:15,924 --> 00:01:16,724
+years old.
+
+35
+00:01:17,014 --> 00:01:19,044
+So even at his absolute peak,
+
+36
+00:01:19,464 --> 00:01:21,609
+he was still 79 points away
+
+37
+00:01:21,644 --> 00:01:22,954
+from the required rating.
+
+38
+00:01:23,417 --> 00:01:25,377
+But let's calculate how long it could take.
+
+39
+00:01:25,747 --> 00:01:28,152
+Imagine Levy improves by 20 rating
+
+40
+00:01:28,187 --> 00:01:29,307
+points every year.
+
+41
+00:01:29,657 --> 00:01:32,967
+At that rate, gaining 182 points
+
+42
+00:01:33,157 --> 00:01:35,447
+would take approximately 9 years.
+
+43
+00:01:35,757 --> 00:01:37,432
+If he improves by just 10
+
+44
+00:01:37,467 --> 00:01:39,402
+points per year, it would take
+
+45
+00:01:39,437 --> 00:01:41,267
+more than 18 years.
+
+46
+00:01:41,637 --> 00:01:43,452
+And that's assuming he keeps improving
+
+47
+00:01:43,487 --> 00:01:46,202
+consistently, which is extremely difficult
+
+48
+00:01:46,237 --> 00:01:47,027
+at this level.
+
+49
+00:01:47,337 --> 00:01:49,607
+But rating isn't even the biggest problem.
+
+50
+00:01:50,027 --> 00:01:51,787
+Remember those Grandmaster norms?
+
+51
+00:01:52,167 --> 00:01:53,422
+Levy needs to perform at a
+
+52
+00:01:53,457 --> 00:01:55,772
+Grandmaster level in separate qualifying
+
+53
+00:01:55,807 --> 00:01:56,417
+tournaments.
+
+54
+00:01:56,837 --> 00:01:59,442
+Even reaching 2500 doesn't automatically
+
+55
+00:01:59,477 --> 00:02:00,867
+make someone a Grandmaster.
+
+56
+00:02:01,454 --> 00:02:04,184
+Now, let's look at some statistics.
+
+57
+00:02:04,624 --> 00:02:09,494
+A cited Chess.com analysis examined 281
+
+58
+00:02:09,744 --> 00:02:13,264
+International Masters who were between 28
+
+59
+00:02:13,434 --> 00:02:16,029
+and 32 years old and rated
+
+60
+00:02:16,064 --> 00:02:19,504
+between 2280 and 2370.
+
+61
+00:02:19,824 --> 00:02:21,209
+These players were in a similar
+
+62
+00:02:21,244 --> 00:02:22,284
+position to Levy.
+
+63
+00:02:22,674 --> 00:02:24,689
+And guess how many became Grandmasters
+
+64
+00:02:24,724 --> 00:02:26,394
+within the following five years?
+
+65
+00:02:26,714 --> 00:02:27,424
+Just one.
+
+66
+00:02:27,804 --> 00:02:31,744
+That's approximately a 0.36% success rate,
+
+67
+00:02:32,104 --> 00:02:34,674
+or roughly one in 281.
+
+68
+00:02:34,974 --> 00:02:36,769
+Of course, this doesn't mean Levy
+
+69
+00:02:36,804 --> 00:02:40,604
+personally has exactly a 0.36% chance.
+
+70
+00:02:40,974 --> 00:02:42,429
+He's an individual with different
+
+71
+00:02:42,464 --> 00:02:44,949
+circumstances, training opportunities and
+
+72
+00:02:44,984 --> 00:02:46,254
+competitive experience.
+
+73
+00:02:46,494 --> 00:02:48,229
+But it illustrates how difficult this
+
+74
+00:02:48,264 --> 00:02:49,184
+journey can be.
+
+75
+00:02:49,890 --> 00:02:51,910
+And there's one more interesting detail.
+
+76
+00:02:52,150 --> 00:02:54,380
+In an October 2026 interview,
+
+77
+00:02:54,710 --> 00:02:56,695
+Levy himself said he probably would
+
+78
+00:02:56,730 --> 00:02:58,340
+never become a Grandmaster,
+
+79
+00:02:58,680 --> 00:03:00,145
+mentioning how difficult it is to
+
+80
+00:03:00,180 --> 00:03:02,085
+compete with younger players who have
+
+81
+00:03:02,120 --> 00:03:04,170
+enormous amounts of energy and time
+
+82
+00:03:04,350 --> 00:03:05,660
+to dedicate to chess.
+
+83
+00:03:06,221 --> 00:03:08,211
+So, what's the final verdict?
+
+84
+00:03:08,601 --> 00:03:11,176
+Mathematically, becoming a Grandmaster is
+
+85
+00:03:11,211 --> 00:03:12,661
+still possible for Levy.
+
+86
+00:03:12,971 --> 00:03:14,671
+But based on his current rating,
+
+87
+00:03:15,071 --> 00:03:16,566
+the remaining requirements and the
+
+88
+00:03:16,601 --> 00:03:18,401
+statistics of similar players,
+
+89
+00:03:18,801 --> 00:03:20,641
+the odds are clearly against him.
+
+90
+00:03:21,071 --> 00:03:23,196
+And honestly, even if Levy never
+
+91
+00:03:23,231 --> 00:03:24,851
+gets that Grandmaster title,
+
+92
+00:03:25,201 --> 00:03:27,016
+there's something pretty ironic about the
+
+93
+00:03:27,051 --> 00:03:28,496
+fact that a man who has
+
+94
+00:03:28,531 --> 00:03:30,746
+taught millions of people chess might
+
+95
+00:03:30,781 --> 00:03:33,171
+never hold the game's highest playing title.

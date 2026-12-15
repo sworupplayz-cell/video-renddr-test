@@ -1,0 +1,477 @@
+[
+  {
+    "text": "Levy Rozman has beaten Grandmasters,",
+    "start": 0.14,
+    "end": 2.36
+  },
+  {
+    "text": "teaches millions of people how to",
+    "start": 2.65,
+    "end": 4.195
+  },
+  {
+    "text": "play chess, and is probably one",
+    "start": 4.23,
+    "end": 6.285
+  },
+  {
+    "text": "of the most recognizable chess players",
+    "start": 6.32,
+    "end": 8.355
+  },
+  {
+    "text": "on the internet.",
+    "start": 8.39,
+    "end": 9.290000000000001
+  },
+  {
+    "text": "But here's something interesting.",
+    "start": 9.62,
+    "end": 11.08
+  },
+  {
+    "text": "Despite all of that,",
+    "start": 11.4,
+    "end": 12.49
+  },
+  {
+    "text": "he's still an International Master.",
+    "start": 12.87,
+    "end": 14.73
+  },
+  {
+    "text": "And today, we're going to use",
+    "start": 15.1,
+    "end": 16.625
+  },
+  {
+    "text": "mathematics to explore how likely he",
+    "start": 16.66,
+    "end": 18.905
+  },
+  {
+    "text": "is to become a Grandmaster before",
+    "start": 18.94,
+    "end": 20.965
+  },
+  {
+    "text": "he dies.",
+    "start": 21.0,
+    "end": 21.709999999999997
+  },
+  {
+    "text": "First, let's look at the requirements.",
+    "start": 22.148367346938773,
+    "end": 24.39836734693877
+  },
+  {
+    "text": "On the usual route,",
+    "start": 24.748367346938775,
+    "end": 25.76836734693877
+  },
+  {
+    "text": "Levy needs a FIDE classical rating",
+    "start": 26.118367346938772,
+    "end": 28.488367346938773
+  },
+  {
+    "text": "of at least 2500 and Grandmaster",
+    "start": 28.708367346938772,
+    "end": 31.613367346938773
+  },
+  {
+    "text": "norms covering at least 27 games.",
+    "start": 31.648367346938773,
+    "end": 34.84836734693877
+  },
+  {
+    "text": "That's typically three norms.",
+    "start": 35.16836734693877,
+    "end": 37.27836734693877
+  },
+  {
+    "text": "A norm isn't just winning a tournament.",
+    "start": 37.60836734693878,
+    "end": 39.82836734693878
+  },
+  {
+    "text": "It requires an exceptional performance,",
+    "start": 40.158367346938775,
+    "end": 42.52836734693877
+  },
+  {
+    "text": "usually at least a 2600 performance",
+    "start": 42.89836734693877,
+    "end": 45.36336734693877
+  },
+  {
+    "text": "rating against a sufficiently strong and",
+    "start": 45.39836734693877,
+    "end": 48.423367346938775
+  },
+  {
+    "text": "internationally diverse group of opponents.",
+    "start": 48.45836734693877,
+    "end": 50.85836734693877
+  },
+  {
+    "text": "Now, according to his December 2026",
+    "start": 51.38365079365079,
+    "end": 54.20865079365079
+  },
+  {
+    "text": "FIDE rating, Levy currently sits at",
+    "start": 54.24365079365079,
+    "end": 57.26865079365079
+  },
+  {
+    "text": "2318.",
+    "start": 57.30365079365079,
+    "end": 58.81365079365079
+  },
+  {
+    "text": "That means he needs another 182",
+    "start": 59.21365079365079,
+    "end": 62.01865079365079
+  },
+  {
+    "text": "rating points just to reach the",
+    "start": 62.05365079365079,
+    "end": 63.92865079365079
+  },
+  {
+    "text": "rating requirement.",
+    "start": 63.963650793650785,
+    "end": 65.1736507936508
+  },
+  {
+    "text": "And here's where things get interesting.",
+    "start": 65.43365079365078,
+    "end": 67.24365079365079
+  },
+  {
+    "text": "His highest-ever classical rating was",
+    "start": 67.53365079365079,
+    "end": 69.62865079365079
+  },
+  {
+    "text": "2421, which he achieved back in",
+    "start": 69.66365079365079,
+    "end": 72.9386507936508
+  },
+  {
+    "text": "2018, when he was just 22",
+    "start": 72.97365079365079,
+    "end": 75.8886507936508
+  },
+  {
+    "text": "years old.",
+    "start": 75.9236507936508,
+    "end": 76.72365079365079
+  },
+  {
+    "text": "So even at his absolute peak,",
+    "start": 77.01365079365078,
+    "end": 79.04365079365078
+  },
+  {
+    "text": "he was still 79 points away",
+    "start": 79.46365079365079,
+    "end": 81.6086507936508
+  },
+  {
+    "text": "from the required rating.",
+    "start": 81.64365079365079,
+    "end": 82.9536507936508
+  },
+  {
+    "text": "But let's calculate how long it could take.",
+    "start": 83.41659863945578,
+    "end": 85.37659863945578
+  },
+  {
+    "text": "Imagine Levy improves by 20 rating",
+    "start": 85.74659863945578,
+    "end": 88.15159863945578
+  },
+  {
+    "text": "points every year.",
+    "start": 88.18659863945578,
+    "end": 89.30659863945579
+  },
+  {
+    "text": "At that rate, gaining 182 points",
+    "start": 89.65659863945578,
+    "end": 92.96659863945578
+  },
+  {
+    "text": "would take approximately 9 years.",
+    "start": 93.15659863945578,
+    "end": 95.44659863945579
+  },
+  {
+    "text": "If he improves by just 10",
+    "start": 95.75659863945579,
+    "end": 97.43159863945579
+  },
+  {
+    "text": "points per year, it would take",
+    "start": 97.46659863945578,
+    "end": 99.40159863945578
+  },
+  {
+    "text": "more than 18 years.",
+    "start": 99.43659863945578,
+    "end": 101.26659863945578
+  },
+  {
+    "text": "And that's assuming he keeps improving",
+    "start": 101.63659863945578,
+    "end": 103.4515986394558
+  },
+  {
+    "text": "consistently, which is extremely difficult",
+    "start": 103.48659863945579,
+    "end": 106.2015986394558
+  },
+  {
+    "text": "at this level.",
+    "start": 106.23659863945579,
+    "end": 107.02659863945578
+  },
+  {
+    "text": "But rating isn't even the biggest problem.",
+    "start": 107.33659863945579,
+    "end": 109.60659863945578
+  },
+  {
+    "text": "Remember those Grandmaster norms?",
+    "start": 110.02659863945578,
+    "end": 111.78659863945579
+  },
+  {
+    "text": "Levy needs to perform at a",
+    "start": 112.16659863945578,
+    "end": 113.4215986394558
+  },
+  {
+    "text": "Grandmaster level in separate qualifying",
+    "start": 113.45659863945579,
+    "end": 115.77159863945579
+  },
+  {
+    "text": "tournaments.",
+    "start": 115.80659863945579,
+    "end": 116.41659863945578
+  },
+  {
+    "text": "Even reaching 2500 doesn't automatically",
+    "start": 116.83659863945579,
+    "end": 119.44159863945579
+  },
+  {
+    "text": "make someone a Grandmaster.",
+    "start": 119.47659863945579,
+    "end": 120.86659863945579
+  },
+  {
+    "text": "Now, let's look at some statistics.",
+    "start": 121.45419501133787,
+    "end": 124.18419501133786
+  },
+  {
+    "text": "A cited Chess.com analysis examined 281",
+    "start": 124.62419501133787,
+    "end": 129.4941950113379
+  },
+  {
+    "text": "International Masters who were between 28",
+    "start": 129.74419501133787,
+    "end": 133.26419501133788
+  },
+  {
+    "text": "and 32 years old and rated",
+    "start": 133.43419501133786,
+    "end": 136.02919501133786
+  },
+  {
+    "text": "between 2280 and 2370.",
+    "start": 136.06419501133786,
+    "end": 139.50419501133788
+  },
+  {
+    "text": "These players were in a similar",
+    "start": 139.82419501133788,
+    "end": 141.20919501133787
+  },
+  {
+    "text": "position to Levy.",
+    "start": 141.24419501133787,
+    "end": 142.28419501133789
+  },
+  {
+    "text": "And guess how many became Grandmasters",
+    "start": 142.67419501133787,
+    "end": 144.6891950113379
+  },
+  {
+    "text": "within the following five years?",
+    "start": 144.72419501133788,
+    "end": 146.39419501133787
+  },
+  {
+    "text": "Just one.",
+    "start": 146.71419501133786,
+    "end": 147.42419501133787
+  },
+  {
+    "text": "That's approximately a 0.36% success rate,",
+    "start": 147.80419501133787,
+    "end": 151.7441950113379
+  },
+  {
+    "text": "or roughly one in 281.",
+    "start": 152.10419501133788,
+    "end": 154.67419501133787
+  },
+  {
+    "text": "Of course, this doesn't mean Levy",
+    "start": 154.97419501133788,
+    "end": 156.76919501133787
+  },
+  {
+    "text": "personally has exactly a 0.36% chance.",
+    "start": 156.80419501133787,
+    "end": 160.60419501133788
+  },
+  {
+    "text": "He's an individual with different",
+    "start": 160.97419501133788,
+    "end": 162.42919501133787
+  },
+  {
+    "text": "circumstances, training opportunities and",
+    "start": 162.46419501133786,
+    "end": 164.94919501133788
+  },
+  {
+    "text": "competitive experience.",
+    "start": 164.98419501133787,
+    "end": 166.25419501133788
+  },
+  {
+    "text": "But it illustrates how difficult this",
+    "start": 166.49419501133787,
+    "end": 168.22919501133788
+  },
+  {
+    "text": "journey can be.",
+    "start": 168.26419501133788,
+    "end": 169.1841950113379
+  },
+  {
+    "text": "And there's one more interesting detail.",
+    "start": 169.89018140589567,
+    "end": 171.91018140589568
+  },
+  {
+    "text": "In an October 2026 interview,",
+    "start": 172.1501814058957,
+    "end": 174.38018140589568
+  },
+  {
+    "text": "Levy himself said he probably would",
+    "start": 174.7101814058957,
+    "end": 176.69518140589568
+  },
+  {
+    "text": "never become a Grandmaster,",
+    "start": 176.73018140589568,
+    "end": 178.3401814058957
+  },
+  {
+    "text": "mentioning how difficult it is to",
+    "start": 178.6801814058957,
+    "end": 180.1451814058957
+  },
+  {
+    "text": "compete with younger players who have",
+    "start": 180.1801814058957,
+    "end": 182.0851814058957
+  },
+  {
+    "text": "enormous amounts of energy and time",
+    "start": 182.1201814058957,
+    "end": 184.1701814058957
+  },
+  {
+    "text": "to dedicate to chess.",
+    "start": 184.35018140589568,
+    "end": 185.66018140589568
+  },
+  {
+    "text": "So, what's the final verdict?",
+    "start": 186.22126984126984,
+    "end": 188.21126984126985
+  },
+  {
+    "text": "Mathematically, becoming a Grandmaster is",
+    "start": 188.60126984126984,
+    "end": 191.17626984126983
+  },
+  {
+    "text": "still possible for Levy.",
+    "start": 191.21126984126983,
+    "end": 192.66126984126984
+  },
+  {
+    "text": "But based on his current rating,",
+    "start": 192.97126984126984,
+    "end": 194.67126984126986
+  },
+  {
+    "text": "the remaining requirements and the",
+    "start": 195.07126984126984,
+    "end": 196.56626984126984
+  },
+  {
+    "text": "statistics of similar players,",
+    "start": 196.60126984126984,
+    "end": 198.40126984126985
+  },
+  {
+    "text": "the odds are clearly against him.",
+    "start": 198.80126984126983,
+    "end": 200.64126984126986
+  },
+  {
+    "text": "And honestly, even if Levy never",
+    "start": 201.07126984126984,
+    "end": 203.19626984126984
+  },
+  {
+    "text": "gets that Grandmaster title,",
+    "start": 203.23126984126984,
+    "end": 204.85126984126984
+  },
+  {
+    "text": "there's something pretty ironic about the",
+    "start": 205.20126984126983,
+    "end": 207.01626984126983
+  },
+  {
+    "text": "fact that a man who has",
+    "start": 207.05126984126983,
+    "end": 208.49626984126985
+  },
+  {
+    "text": "taught millions of people chess might",
+    "start": 208.53126984126985,
+    "end": 210.74626984126985
+  },
+  {
+    "text": "never hold the game's highest playing title.",
+    "start": 210.78126984126985,
+    "end": 213.17126984126983
+  }
+]

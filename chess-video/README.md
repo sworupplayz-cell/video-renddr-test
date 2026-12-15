@@ -31,10 +31,12 @@ python chess-video/render.py --plan chess-video/.cache/plan.json --stitch --chun
 
 ## GitHub rendering and Drive delivery
 
-1. Push the setup to the current branch and dispatch `Levy Rozman • 1080p30 chess documentary`.
+1. Push changes to the current branch. The workflow runs automatically on branch pushes that touch `chess-video/**` or the workflow; it can also be dispatched manually once GitHub lists it.
 2. The workflow restores only short sanitized B-roll clips and generated narration from `assets-manifest.json`. The 80 MB private originals are never committed.
 3. GitHub renders scene chunks in parallel, stitches them, muxes one continuous master track, verifies 1920×1080/30 fps and uploads an Actions artifact.
 4. With `publish_blobs=true`, it also stages the final archive as unreferenced Git blobs and commits only `delivery.json` to the current branch. Arena can restore that archive and upload the MP4 to the connected Google Drive.
+
+Narration is a separately selected, non-impersonating English narrator; the supplied videos’ original audio is not used. The aligned edit has 95 caption cues and 67 frame-quantized shots across eight default chunks.
 
 The unreferenced blobs are not a permanent private store. They are not linked from Git history, but anyone who knows their SHA could access them in a public repository; do not stage secrets or material that must remain confidential. The full originals stay outside Git. Re-stage a fresh asset archive if GitHub garbage-collects old blobs.
 

@@ -19,7 +19,7 @@ OUT = ROOT / 'assets' / 'private' / 'footage'
 CLIPS = [
     ('levy_intro', 1.0, 4.0, '320:180'),
     ('levy_face', 44.0, 4.0, '320:180'),
-    ('levy_close', 180.0, 4.0, '320:180'),
+    ('levy_close', 153.5, 4.0, '560:180'),
     ('stream_board', 118.0, 4.0, '320:180'),
     ('stream_alt', 190.0, 4.0, '320:180'),
     ('tournament', 27.0, 4.0, '320:180'),
