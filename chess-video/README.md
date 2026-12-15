@@ -1,0 +1,43 @@
+# Levy Rozman — The GM Question
+
+A 16:9, 1920×1080, 30 fps documentary edit for the script supplied in chat. The visual language is charcoal, warm white and muted gold: clean editorial cards, real chess/Levy B-roll, restrained zooms and hard cuts, and no neon/glitch AI look. The unrelated giant-chess example is intentionally not used as content; the reference video is used for pacing and graphic density only.
+
+## What is included
+
+- `script.txt`: the user's original script, preserved.
+- `narration.json`: the edit-ready narration; two factual clarifications are noted in `SOURCES.md`.
+- `graphics.py`: original data graphics, no external templates.
+- `timeline.py`: scene-based 2–4 second pacing (about 3.15 seconds per visual).
+- `captions.py`: forced word alignment and clean ASS/SRT subtitles.
+- `audio.py`: original quiet cinematic score, narration mastering and ducking.
+- `render.py`: parallel chunk rendering, stitch, AAC mux and decode check.
+- `blob_transfer.py`: split/restore verified unreferenced Git blobs without committing large private files.
+- `.github/workflows/chess-levy.yml`: GitHub Actions plan → audio + parallel chunks → stitch → optional delivery manifest.
+
+## Local setup
+
+```bash
+python -m pip install -r chess-video/requirements.txt
+# ffmpeg is also required; GitHub Actions installs it. Locally, imageio-ffmpeg
+# supplies a static ffmpeg when no system binary is present.
+python chess-video/prepare.py --source /path/to/Will-Levy-Become-a-Grandmaster-QHD-60fps.mp4
+python chess-video/captions.py --voice-dir chess-video/assets/private/voice --out chess-video/timings.json
+python chess-video/timeline.py --timings chess-video/timings.json --out chess-video/.cache/plan.json --chunks 8
+python chess-video/audio.py --voice-dir chess-video/assets/private/voice --out chess-video/.cache/master.wav
+python chess-video/render.py --plan chess-video/.cache/plan.json --chunk 0 --out chess-video/out/chunk-00.mp4
+# Repeat for chunks 1-7, or run the GitHub workflow.
+python chess-video/render.py --plan chess-video/.cache/plan.json --stitch --chunks-dir chess-video/out --audio chess-video/.cache/master.wav --out chess-video/out/Will-Levy-Become-a-Grandmaster-1080p30.mp4
+```
+
+## GitHub rendering and Drive delivery
+
+1. Push the setup to the current branch and dispatch `Levy Rozman • 1080p30 chess documentary`.
+2. The workflow restores only short sanitized B-roll clips and generated narration from `assets-manifest.json`. The 80 MB private originals are never committed.
+3. GitHub renders scene chunks in parallel, stitches them, muxes one continuous master track, verifies 1920×1080/30 fps and uploads an Actions artifact.
+4. With `publish_blobs=true`, it also stages the final archive as unreferenced Git blobs and commits only `delivery.json` to the current branch. Arena can restore that archive and upload the MP4 to the connected Google Drive.
+
+The unreferenced blobs are not a permanent private store. They are not linked from Git history, but anyone who knows their SHA could access them in a public repository; do not stage secrets or material that must remain confidential. The full originals stay outside Git. Re-stage a fresh asset archive if GitHub garbage-collects old blobs.
+
+## Fact checking
+
+The FIDE rating and peak, title requirements, arithmetic and October 2026 interview were checked. The supplied Chess.com `281 IMs / 1 GM` statistic could not be independently located; it is visibly attributed and explicitly not a personal or lifetime probability. See `SOURCES.md` for URLs and caveats.

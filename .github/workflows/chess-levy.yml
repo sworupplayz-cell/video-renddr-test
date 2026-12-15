@@ -1,0 +1,186 @@
+name: Levy Rozman • 1080p30 chess documentary
+
+on:
+  workflow_dispatch:
+    inputs:
+      chunks:
+        description: Parallel scene chunks (2-12)
+        default: '8'
+        required: true
+      crf:
+        description: H.264 quality (lower is better)
+        default: '18'
+        required: true
+      publish_blobs:
+        description: Stage final as unreferenced Git blobs for Drive transfer
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      duration: ${{ steps.plan.outputs.duration }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - id: plan
+        env:
+          CHUNKS: ${{ inputs.chunks }}
+        run: |
+          python chess-video/timeline.py --timings chess-video/timings.json --out chess-video/.cache/plan.json --chunks "$CHUNKS"
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          p=json.load(open('chess-video/.cache/plan.json'))
+          print('matrix='+json.dumps({'include':p['chunks']}))
+          print('duration='+str(p['duration']))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chess-plan
+          path: chess-video/.cache/plan.json
+          retention-days: 1
+
+  audio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: chess-video/requirements.txt
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: python -m pip install -q -r chess-video/requirements.txt
+      - name: Restore private-derived assets from unreferenced Git blobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python chess-video/blob_transfer.py restore chess-video/assets-manifest.json /tmp/chess-assets.tar
+          mkdir -p chess-video/assets/private
+          tar -xf /tmp/chess-assets.tar -C chess-video/assets/private
+      - name: Master narration and original score
+        run: python chess-video/audio.py --voice-dir chess-video/assets/private/voice --out chess-video/.cache/master.wav
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chess-master-audio
+          path: chess-video/.cache/master.wav
+          retention-days: 1
+          compression-level: 0
+
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: chess-video/requirements.txt
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: python -m pip install -q -r chess-video/requirements.txt
+      - name: Restore private-derived assets from unreferenced Git blobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python chess-video/blob_transfer.py restore chess-video/assets-manifest.json /tmp/chess-assets.tar
+          mkdir -p chess-video/assets/private
+          tar -xf /tmp/chess-assets.tar -C chess-video/assets/private
+      - name: Render scene chunk ${{ matrix.index }}
+        env:
+          CRF: ${{ inputs.crf }}
+        run: |
+          python chess-video/timeline.py --timings chess-video/timings.json --out chess-video/.cache/plan.json --chunks '${{ inputs.chunks }}'
+          OUT="chess-video/out/chunk-$(printf '%02d' '${{ matrix.index }}').mp4"
+          python chess-video/render.py --plan chess-video/.cache/plan.json --chunk '${{ matrix.index }}' --out "$OUT" --cache chess-video/.cache --crf "$CRF"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chess-chunk-${{ matrix.index }}
+          path: chess-video/out/chunk-*.mp4
+          retention-days: 1
+          compression-level: 0
+
+  stitch:
+    needs: [plan, audio, render]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: chess-video/requirements.txt
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: python -m pip install -q -r chess-video/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: chess-chunk-*
+          merge-multiple: true
+          path: chess-video/out
+      - uses: actions/download-artifact@v4
+        with:
+          name: chess-master-audio
+          path: chess-video/.cache
+      - name: Stitch video and mux one continuous master track
+        run: |
+          python chess-video/timeline.py --timings chess-video/timings.json --out chess-video/.cache/plan.json --chunks '${{ inputs.chunks }}'
+          python chess-video/render.py --plan chess-video/.cache/plan.json --stitch --chunks-dir chess-video/out --audio chess-video/.cache/master.wav --out chess-video/out/Will-Levy-Become-a-Grandmaster-1080p30.mp4
+          cp chess-video/captions.srt chess-video/out/
+          cp chess-video/SOURCES.md chess-video/out/
+      - name: Verify 1920x1080 30fps, audio and decode
+        run: |
+          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,sample_rate,channels:format=duration,size -of json chess-video/out/Will-Levy-Become-a-Grandmaster-1080p30.mp4 | tee chess-video/out/qa.json
+          python - <<'PY'
+          import json
+          d=json.load(open('chess-video/out/qa.json')); v=next(s for s in d['streams'] if s.get('width')); a=next(s for s in d['streams'] if s.get('sample_rate'))
+          assert (v['width'],v['height'],v['r_frame_rate'])==(1920,1080,'30/1'), v
+          assert int(a['sample_rate'])==48000 and int(a['channels'])==2, a
+          assert float(d['format']['duration'])>150
+          PY
+          ffmpeg -v error -i chess-video/out/Will-Levy-Become-a-Grandmaster-1080p30.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Levy-Rozman-1080p30-${{ github.run_number }}
+          path: chess-video/out/*
+          retention-days: 14
+          compression-level: 0
+
+  delivery:
+    if: ${{ inputs.publish_blobs && github.ref_name == 'arena/5c8cf721-video-renddr-test' }}
+    needs: stitch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: Levy-Rozman-1080p30-${{ github.run_number }}
+          path: delivery
+      - name: Stage verified delivery blobs without adding the MP4 to history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -cf /tmp/chess-delivery.tar -C delivery .
+          python chess-video/blob_transfer.py stage /tmp/chess-delivery.tar chess-video/delivery.json
+      - name: Commit tiny delivery manifest to this branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add chess-video/delivery.json
+          git commit -m 'Store Levy render delivery manifest [skip ci]' || true
+          git push origin HEAD:arena/5c8cf721-video-renddr-test

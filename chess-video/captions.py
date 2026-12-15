@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Forced-align the narration and generate clean ASS/SRT captions."""
+from __future__ import annotations
+import argparse
+import json
+import re
+import subprocess
+import shutil
+import os
+from pathlib import Path
+import wave
+
+ROOT=Path(__file__).resolve().parent
+NARRATION=json.loads((ROOT/'narration.json').read_text())
+REPLACE={
+ '2500':'twenty five hundred','2600':'twenty six hundred','2318':'twenty three eighteen','2421':'twenty four twenty one',
+ '182':'one hundred eighty two','79':'seventy nine','20':'twenty','10':'ten','9':'nine','18':'eighteen','27':'twenty seven',
+ '281':'two hundred eighty one','28':'twenty eight','32':'thirty two','2280':'twenty two eighty','2370':'twenty three seventy',
+ '0.36%':'zero point three six percent','2018':'twenty eighteen','2026':'twenty twenty six','22':'twenty two',
+ 'FIDE':'fee day','Chess.com':'chess dot com',
+}
+CUSTOM={'grandmasters':'G R AE N D M AE S T ER Z','gothamchess':'G AA TH AH M CH EH S','fide':'F IY D EY','levy':'L EH V IY','rozman':'R AA Z M AH N'}
+
+
+def ffmpeg():
+    if os.environ.get('FFMPEG'): return os.environ['FFMPEG']
+    return shutil.which('ffmpeg') or __import__('imageio_ffmpeg').get_ffmpeg_exe()
+
+
+def token_words(token: str) -> list[str]:
+    core=token.strip('.,!?;:()"“”')
+    if core in REPLACE: raw=REPLACE[core]
+    elif core.lower() in {'fide','chess.com'}: raw=REPLACE.get(core,REPLACE.get(core.upper(),REPLACE.get('Chess.com','')))
+    else: raw=core.replace('—',' ').replace('–',' ').replace('-',' ')
+    raw=raw.lower().replace('’',"'")
+    return re.findall(r"[a-z]+(?:'[a-z]+)?",raw)
+
+
+def speech_text(text: str) -> str:
+    out=[]
+    for token in text.split():
+        core=token.strip('.,!?;:()"“”'); tail=token[len(token.rstrip('.,!?;:()"“”')):]
+        if core in REPLACE: out.append(REPLACE[core]+tail)
+        elif core.lower()=='fide': out.append('fee-day'+tail)
+        elif core.lower()=='chess.com': out.append('Chess dot com'+tail)
+        else: out.append(token)
+    return ' '.join(out)
+
+
+def normalize(text: str) -> list[str]:
+    return [w for token in text.split() for w in token_words(token)]
+
+
+def audio_duration(path: Path) -> float:
+    p=subprocess.run([ffmpeg(),'-hide_banner','-i',str(path)],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    m=re.search(r'Duration: (\d+):(\d+):(\d+\.\d+)',p.stderr)
+    if not m: raise RuntimeError(f'Cannot probe {path}')
+    return int(m.group(1))*3600+int(m.group(2))*60+float(m.group(3))
+
+
+def align(path: Path, text: str) -> list[tuple[str,float,float]]:
+    from pocketsphinx import Decoder
+    words=normalize(speech_text(text))
+    tmp=path.parent/(path.stem+'-16k.wav')
+    subprocess.run([ffmpeg(),'-y','-hide_banner','-loglevel','error','-i',str(path),'-ac','1','-ar','16000',str(tmp)],check=True)
+    with wave.open(str(tmp),'rb') as w:
+        raw=w.readframes(w.getnframes()); sr=w.getframerate(); dur=w.getnframes()/sr
+    dec=Decoder(lm=None,samprate=sr,loglevel='ERROR')
+    for word in sorted(set(words)):
+        if not dec.lookup_word(word):
+            if word in CUSTOM: dec.add_word(word,CUSTOM[word],True)
+            else: raise RuntimeError(f'No pronunciation for {word!r}; add it to CUSTOM')
+    dec.set_align_text(' '.join(words)); dec.start_utt(); dec.process_raw(raw,full_utt=True); dec.end_utt()
+    seg=[s for s in dec.seg() if s.word not in {'<sil>','<s>','</s>','[SIL]'}]
+    if len(seg)!=len(words):
+        print(f'warning: {path.name}: aligned {len(seg)}/{len(words)} words; using proportional fallback')
+        return fallback(words,dur)
+    result=[]
+    for expected,s in zip(words,seg):
+        if s.word.lower()!=expected:
+            print(f'warning: {path.name}: expected {expected}, got {s.word}; using proportional fallback')
+            return fallback(words,dur)
+        result.append((expected,max(0,s.start_frame/100),min(dur,s.end_frame/100)))
+    # Guard against pathological alignment; retain the acoustic timing when sane.
+    if not result or result[-1][2] < dur*0.70 or any(e<=s for _,s,e in result):
+        return fallback(words,dur)
+    return result
+
+
+def fallback(words: list[str], dur: float) -> list[tuple[str,float,float]]:
+    weights=[max(0.22,len(w)*0.045+0.10) for w in words]; total=sum(weights); cur=0.0; out=[]
+    for w,weight in zip(words,weights):
+        d=dur*weight/total; out.append((w,cur,cur+d)); cur+=d
+    return out
+
+
+def entries(text: str, aligned: list[tuple[str,float,float]], offset: float) -> list[dict]:
+    out=[]; pos=0
+    for token in text.split():
+        ws=token_words(token); group=aligned[pos:pos+len(ws)]; pos+=len(ws)
+        if not group: continue
+        out.append({'text':token,'start':offset+group[0][1],'end':offset+group[-1][2]})
+    return out
+
+
+def cues(words: list[dict], max_words=6, max_chars=42) -> list[dict]:
+    out=[]; cur=[]
+    def flush():
+        if not cur: return
+        out.append({'text':' '.join(x['text'] for x in cur),'start':cur[0]['start'],'end':cur[-1]['end']}); cur.clear()
+    for w in words:
+        cand=' '.join(x['text'] for x in cur+[w])
+        if cur and (len(cur)>=max_words or len(cand)>max_chars): flush()
+        cur.append(w)
+        if re.search(r'[.!?;:]$',w['text']) or (len(cur)>=4 and re.search(r'[,—]$',w['text'])): flush()
+    flush()
+    for i,c in enumerate(out[:-1]): c['end']=min(c['end']+0.08,max(c['start']+0.12,out[i+1]['start']-0.035))
+    return out
+
+
+def ass_time(t: float) -> str:
+    cs=int(round(max(0,t)*100)); return f'{cs//360000}:{(cs//6000)%60:02d}:{(cs//100)%60:02d}.{cs%100:02d}'
+
+
+def srt_time(t: float) -> str:
+    ms=int(round(max(0,t)*1000)); return f'{ms//3600000:02d}:{(ms//60000)%60:02d}:{(ms//1000)%60:02d},{ms%1000:03d}'
+
+HIGHLIGHT={'grandmaster','grandmasters','2500','2600','2318','2421','182','79','281','0.36%','one','im','gm','fide','2018','2026'}
+
+
+def ass_text(text: str) -> str:
+    out=[]
+    for token in text.split():
+        clean=token.strip('.,!?;:()"“”').lower()
+        if clean in HIGHLIGHT: out.append(r'{\c&H004CC9F2&}'+token+r'{\c&H00E3EFF4&}')
+        else: out.append(token)
+    return ' '.join(out)
+
+
+def write_ass(path: Path, cues_: list[dict], offset=0.0, end=None):
+    header='''[Script Info]
+Title: Levy Rozman - The GM Question
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Montserrat ExtraBold,54,&H00E3EFF4,&H004CC9F2,&H00101418,&H80101418,1,0,0,0,100,100,0,0,1,3,2,2,90,90,68,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+'''
+    lines=[header]
+    for c in cues_:
+        a=max(offset,c['start']); b=min(end if end is not None else c['end'],c['end'])
+        if b-a<0.08: continue
+        lines.append(f'Dialogue: 0,{ass_time(a-offset)},{ass_time(b-offset)},Default,,0,0,0,,{ass_text(c["text"])}\n')
+    path.parent.mkdir(parents=True,exist_ok=True); path.write_text(''.join(lines))
+
+
+def write_srt(path: Path, cues_: list[dict]):
+    lines=[]
+    for i,c in enumerate(cues_,1): lines.append(f'{i}\n{srt_time(c["start"])} --> {srt_time(c["end"])}\n{c["text"]}\n')
+    path.parent.mkdir(parents=True,exist_ok=True); path.write_text('\n'.join(lines))
+
+
+def main():
+    p=argparse.ArgumentParser(); p.add_argument('--voice-dir',type=Path,default=ROOT/'assets'/'private'/'voice'); p.add_argument('--out',type=Path,default=ROOT/'assets'/'private'/'timings.json'); p.add_argument('--speech-only',action='store_true'); args=p.parse_args()
+    if args.speech_only:
+        for n in NARRATION: print(n['id']+'\n'+speech_text(n['text'])+'\n')
+        return
+    cursor=0.0; timings=[]; all_words=[]
+    for n in NARRATION:
+        path=args.voice_dir/(n['id']+'.wav'); dur=audio_duration(path); aligned=align(path,n['text']); words=entries(n['text'],aligned,cursor); all_words.extend(words); pause=n['pause_after']; timings.append({'id':n['id'],'start':cursor,'duration':dur+pause,'speech_duration':dur,'end':cursor+dur+pause,'words':words}); cursor+=dur+pause
+    args.out.parent.mkdir(parents=True,exist_ok=True); args.out.write_text(json.dumps(timings,indent=2)); cs=cues(all_words); (args.out.parent/'cues.json').write_text(json.dumps(cs,indent=2)); write_ass(args.out.parent/'captions.ass',cs); write_srt(args.out.parent/'captions.srt',cs); print(f'{len(cs)} cues; {cursor:.2f}s')
+
+if __name__=='__main__': main()
