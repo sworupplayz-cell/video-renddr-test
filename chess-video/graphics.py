@@ -85,6 +85,16 @@ def photo(path: Path, focus=(0.5,0.60), dark=0.28) -> Image.Image:
     return im.convert('RGBA')
 
 
+
+def shade(im: Image.Image, left: int=145, right: int=45) -> Image.Image:
+    # Alpha compositing preserves the photograph; drawing RGBA directly on an
+    # RGBA image replaces pixels and would make the entire photo almost black.
+    overlay=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(overlay)
+    for x in range(W):
+        a=round(left+(right-left)*x/(W-1)); d.line((x,0,x,H),fill=(10,13,18,a))
+    return Image.alpha_composite(im,overlay)
+
+
 def base(mode: str='dark') -> Image.Image:
     im=Image.new('RGBA',(W,H),BG)
     d=ImageDraw.Draw(im)
@@ -104,8 +114,7 @@ def graphic(mode: str, variant: int=0) -> Image.Image:
     if mode=='title':
         stock=STOCK/'unsplash-chess.jpg'
         if stock.exists():
-            im=photo(stock,(0.52,0.67),0.12); d=ImageDraw.Draw(im)
-        d.rectangle((0,0,W,H),fill=(10,13,18,30))
+            im=photo(stock,(0.52,0.67),0.10); im=shade(im,155,65); d=ImageDraw.Draw(im)
         label(d,110,120,'GOTHAMCHESS  /  THE GM QUESTION')
         text(d,(105,235),'WILL LEVY ROZMAN',95,WHITE,'black')
         text(d,(105,345),'BECOME A',110,WHITE,'black')
@@ -113,7 +122,8 @@ def graphic(mode: str, variant: int=0) -> Image.Image:
         text(d,(105,585),'BEFORE HE DIES?',95,GOLD,'black')
         text(d,(110,760),'A rating. A title. A very difficult question.',42,MUTED,'bold')
         rule(d,110,835,620,835,GOLD,8)
-        king(d,1510,315,2.05,'#8C7440')
+        king(d,1514,319,2.05,'#15191F')
+        king(d,1510,315,2.05,'#D6B565')
         text(d,(1450,745),'IM → GM?',42,GOLD,'extra')
     elif mode=='requirements':
         label(d,110,115,'THE USUAL ROUTE  /  FIDE')
@@ -206,13 +216,18 @@ def graphic(mode: str, variant: int=0) -> Image.Image:
         text(d,(110,820),'A cohort result does not assign an exact probability to one person.',32,MUTED,'bold')
     elif mode=='quote':
         p=FOOTAGE/'levy_face.jpg'
-        if p.exists(): im=photo(p,(0.52,0.50),0.34); d=ImageDraw.Draw(im)
-        d.rectangle((0,0,W,H),fill=(10,13,18,48))
+        if p.exists(): im=photo(p,(0.52,0.50),0.18); im=shade(im,145,35); d=ImageDraw.Draw(im)
         label(d,110,115,'EL MUNDO  /  18 OCTOBER 2026')
-        text(d,(105,270),'“I probably will never',76,WHITE,'black')
-        text(d,(105,380),'be a GM.”',76,GOLD,'black')
-        text(d,(110,540),'— LEVY ROZMAN',38,WHITE,'extra')
-        text(d,(110,630),'On competing with younger players and their energy.',35,MUTED,'bold')
+        if variant==1:
+            text(d,(105,270),'YOUNGER PLAYERS.',76,WHITE,'black')
+            text(d,(105,380),'MORE TIME & ENERGY.',70,GOLD,'black')
+            text(d,(110,540),'— LEVY ROZMAN',38,WHITE,'extra')
+            text(d,(110,630),'On the challenge of competing at the highest level.',35,MUTED,'bold')
+        else:
+            text(d,(105,270),'“I probably will never',76,WHITE,'black')
+            text(d,(105,380),'be a GM.”',76,GOLD,'black')
+            text(d,(110,540),'— LEVY ROZMAN',38,WHITE,'extra')
+            text(d,(110,630),'On competing with younger players and their energy.',35,MUTED,'bold')
         rule(d,110,740,650,740,GOLD,8)
     elif mode=='verdict':
         label(d,110,115,'THE VERDICT')
@@ -231,8 +246,7 @@ def graphic(mode: str, variant: int=0) -> Image.Image:
         text(d,(1060,650),'2500 + QUALIFYING NORMS',29,MUTED,'extra')
     elif mode=='legacy':
         p=FOOTAGE/'levy_close.jpg'
-        if p.exists(): im=photo(p,(0.52,0.50),0.30); d=ImageDraw.Draw(im)
-        d.rectangle((0,0,W,H),fill=(10,13,18,45))
+        if p.exists(): im=photo(p,(0.52,0.50),0.18); im=shade(im,145,35); d=ImageDraw.Draw(im)
         label(d,110,115,'THE IRONY')
         text(d,(105,300),'MILLIONS TAUGHT.',108,WHITE,'black')
         text(d,(105,460),'TITLE ≠ IMPACT.',108,GOLD,'black')

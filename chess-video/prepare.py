@@ -56,7 +56,8 @@ def run(source: Path, out: Path, clip: tuple[str, float, float, str]) -> None:
     subprocess.run(cmd, check=True)
     # Poster frames are used as backgrounds for quote/legacy cards.
     if name in {'levy_intro', 'levy_face', 'levy_close', 'warm_board', 'dark_knight'}:
-        subprocess.run([ffmpeg(), '-y', '-hide_banner', '-loglevel', 'error', '-ss', '0.4', '-i', str(dest),
+        poster_at = '1.5' if name == 'levy_face' else ('1.0' if name in {'levy_intro','levy_close'} else '0.4')
+        subprocess.run([ffmpeg(), '-y', '-hide_banner', '-loglevel', 'error', '-ss', poster_at, '-i', str(dest),
                         '-frames:v', '1', '-q:v', '2', str(out / f'{name}.jpg')], check=True)
     print(f'{name}: {start:.1f}s + {duration:.1f}s -> {dest.stat().st_size/1024:.0f} KiB')
 

@@ -12,11 +12,11 @@ NARRATION=json.loads((ROOT/'narration.json').read_text())
 SECTIONS={
  'hook': [('title',0,None),('levy_intro',0,'LEVY ROZMAN • GOTHAMCHESS'),('stock_board',0,None),('dark_knight',0,None),('stream_board',0,'ONLINE • GOTHAMCHESS'),('comparison',0,None),('levy_face',0,None)],
  'requirements': [('requirements',0,None),('dark_pieces',0,None),('norms',0,None),('warm_pieces',0,None),('requirements',0,None),('stream_alt',0,'CHESS ANALYSIS • GOTHAMCHESS'),('norms',0,None)],
- 'rating': [('rating',0,None),('warm_board',0,None),('rating',1,None),('peak',0,None),('rating',2,None),('levy_face',0,'DECEMBER 2026 • FIDE 2318'),('rating',2,None)],
- 'projection': [('projection',0,None),('dark_knight',0,None),('projection',0,None),('norms',0,None),('stream_board',0,'CONSISTENCY IS THE PROBLEM'),('warm_pieces',0,None),('norms',0,None),('projection',0,None)],
- 'statistics': [('cohort',0,None),('percent',0,None),('stock_board',0,None),('cohort',0,None),('percent',0,None),('individual',0,None),('dark_pieces',0,None),('individual',0,None)],
- 'interview': [('quote',0,None),('levy_face',0,'EL MUNDO • OCTOBER 2026'),('quote',0,None),('warm_board',0,None),('quote',0,None)],
- 'verdict': [('verdict',0,None),('comparison',0,None),('dark_knight',0,None),('legacy',0,None),('levy_close',0,None),('end',0,None)],
+ 'rating': [('rating',0,None),('warm_board',0,None),('rating',1,None),('peak',0,None),('rating',2,None),('levy_face',0,'LEVY ROZMAN • FIDE CLASSICAL'),('rating',2,None)],
+ 'projection': [('projection',0,None),('dark_knight',0,None),('projection',0,None),('norms',0,None),('stream_board',0,'CONSISTENCY IS THE PROBLEM'),('warm_pieces',0,None),('norms',0,None),('warm_board',0,None),('projection',0,None),('dark_pieces',0,None),('stock_board',0,None),('projection',0,None)],
+ 'statistics': [('cohort',0,None),('percent',0,None),('stock_board',0,None),('cohort',0,None),('percent',0,None),('individual',0,None),('dark_pieces',0,None),('warm_board',0,None)],
+ 'interview': [('quote',0,None),('levy_face',0,'EL MUNDO • OCTOBER 2026'),('quote',1,None),('warm_board',0,None),('quote',0,None)],
+ 'verdict': [('verdict',0,None),('comparison',0,None),('dark_knight',0,None),('legacy',0,None),('levy_close',0,None),('stock_board',0,None),('verdict',0,None),('levy_face',0,None),('end',0,None)],
 }
 
 FOOTAGE={'levy_intro','levy_face','levy_close','stream_board','stream_alt','tournament','dark_knight','dark_pieces','warm_board','warm_pieces'}

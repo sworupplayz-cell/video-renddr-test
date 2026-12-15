@@ -158,7 +158,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Levy-Rozman-1080p30-${{ github.run_number }}
-          path: chess-video/out/*
+          path: |
+            chess-video/out/Will-Levy-Become-a-Grandmaster-1080p30.mp4
+            chess-video/out/captions.srt
+            chess-video/out/SOURCES.md
+            chess-video/out/qa.json
           retention-days: 14
           compression-level: 0
 

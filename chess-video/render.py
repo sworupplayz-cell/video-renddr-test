@@ -75,7 +75,7 @@ def concat(files: list[Path], out: Path):
 def render_chunk(index: int, plan_data: dict, out: Path, cache: Path, fps=30, crf=18):
     group=plan_data['chunks'][index]; shot_files=[]
     for sid in group['shots']:
-        shot=plan_data['shots'][sid]; path=cache/f'shot-{sid:04d}-{shot.get("frames",round(shot["duration"]*fps))}f.mp4'
+        shot=plan_data['shots'][sid]; path=cache/f'shot-{sid:04d}-{shot["mode"]}-{shot["variant"]}-{shot.get("frames",round(shot["duration"]*fps))}f.mp4'
         media,_=shot_media(shot,cache)
         if not path.exists() or path.stat().st_mtime < max(Path(__file__).stat().st_mtime,media.stat().st_mtime): render_shot(shot,path,cache,fps,crf)
         shot_files.append(path)
