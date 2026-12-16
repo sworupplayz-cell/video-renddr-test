@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Semantic, frame-quantized edit plan; hard cuts, short holds, real chess footage."""
+"""Semantic frame-quantized edit with motion-led cards and selective wipes."""
 from __future__ import annotations
 import json
 from pathlib import Path
@@ -42,8 +42,17 @@ def plan(timings: list[dict], target: float=3.0, fps: int=30) -> dict:
         for i,(_,mode,variant) in enumerate(seq):
             fa=round(boundaries[i]*fps); fb=round(boundaries[i+1]*fps); a=fa/fps; b=fb/fps
             if fb<=fa: raise ValueError(f'Empty frame range in {n["id"]}: {i}')
+            shot_index=len(shots); previous=shots[-1] if shots else None
+            if previous is None: transition_in=None
+            elif previous['section']!=n['section']:
+                section_wipes={'requirements':'wiperight','rating':'wipeleft','projection':'smoothup','statistics':'wiperight','interview':'wipedown','verdict':'smoothleft'}
+                transition_in={'type':section_wipes.get(n['section'],'wiperight'),'frames':12}
+            elif shot_index%5==2:
+                styles=['smoothleft','smoothright','wipeup','wipedown','dissolve']
+                transition_in={'type':styles[(shot_index//5)%len(styles)],'frames':9}
+            else: transition_in=None
             transition='fade_out' if n['id']=='07-verdict' and i==len(seq)-1 else 'cut'
-            shot={'index':len(shots),'section':n['section'],'mode':mode,'variant':variant,'label':None,'start':a,'end':b,'duration':b-a,'frame_start':fa,'frame_end':fb,'frames':fb-fa,'transition':transition}
+            shot={'index':shot_index,'section':n['section'],'mode':mode,'variant':variant,'label':None,'start':a,'end':b,'duration':b-a,'frame_start':fa,'frame_end':fb,'frames':fb-fa,'transition':transition,'transition_in':transition_in}
             shots.append(shot); section['shots'].append(shot['index'])
         sections.append(section); cursor=max(cursor,end)
     return {'fps':30,'width':1920,'height':1080,'duration':cursor,'shots':shots,'sections':sections}

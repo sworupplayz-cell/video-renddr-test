@@ -122,7 +122,8 @@ def dark_base(name,transparent=False):
     else: im=photo(poster(name),dark=.20)
     overlay=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(overlay)
     for x in range(W):
-        a=round(95+35*(1-abs(x-W/2)/(W/2))); d.line((x,0,x,H),fill=(0,0,0,a))
+        # Preserve title contrast without burying the color and detail in the B-roll.
+        a=round(72+42*(1-abs(x-W/2)/(W/2))); d.line((x,0,x,H),fill=(0,0,0,a))
     return Image.alpha_composite(im,overlay)
 
 
@@ -138,8 +139,33 @@ def tally(d,x,y,count=27,scale=1.0,color=INK):
         else: line(d,[(xx-4*step-8,yy+69*scale),(xx+10,yy+9*scale)],color,max(3,int(6*scale)))
 
 
-def graphic(mode:str,variant:int=0,transparent:bool=False)->Image.Image:
-    if mode in DYNAMIC:
+def graphic(mode:str,variant:int=0,transparent:bool=False,layer:str='composite')->Image.Image:
+    """Render a card or one of its motion-ready layers.
+
+    ``background`` is the paper/vignette panel, while ``foreground`` is its
+    transparent type-and-drawing layer. ``main`` and ``accent`` split the
+    foreground so the red handwriting and gold callouts can animate on after
+    the primary typography.
+    """
+    if layer in {'main','accent'}:
+        fg=graphic(mode,variant,transparent=True,layer='foreground')
+        arr=np.asarray(fg).copy(); r=arr[:,:,0].astype(np.int16); g=arr[:,:,1].astype(np.int16); b=arr[:,:,2].astype(np.int16)
+        red=(r>g*1.30)&(r>b*1.25)&((r-g)>42)
+        gold=(r>165)&(g>105)&(b<145)&((r-g)>16)&((g-b)>28)
+        accent=(red|gold)&(arr[:,:,3]>0)
+        arr[:,:,3]=np.where(accent,arr[:,:,3] if layer=='accent' else 0,0 if layer=='accent' else arr[:,:,3]).astype(np.uint8)
+        return Image.fromarray(arr,'RGBA')
+    if layer=='background':
+        if mode in DYNAMIC: return dark_base(media_for(mode,variant),True)
+        if mode in SPLIT:
+            side,name=media_for(mode,variant); return split_base(side,name,True)[0]
+        return paper()
+    if layer=='foreground':
+        im=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(im)
+        if mode in SPLIT:
+            side,_=media_for(mode,variant); px=0 if side=='left' else PHOTO_W; cx=px+PAPER_W//2
+        else: px=0; cx=960
+    elif mode in DYNAMIC:
         im=dark_base(media_for(mode,variant),transparent); d=ImageDraw.Draw(im)
     elif mode in SPLIT:
         side,name=media_for(mode,variant); im,d,px=split_base(side,name,transparent); cx=px+PAPER_W//2
@@ -263,7 +289,7 @@ def graphic(mode:str,variant:int=0,transparent:bool=False)->Image.Image:
         small(d,960,710,'LEVY ROZMAN / GOTHAMCHESS',INK,'mt'); small(d,960,805,'FIDE • EL MUNDO • CITED CHESS.COM ANALYSIS',MUTED,'mt')
     else:
         text(d,(960,400),'LEVY ROZMAN',150,INK,'display','mt')
-    return im if transparent else im.convert('RGB')
+    return im if transparent or layer=='foreground' else im.convert('RGB')
 
 
 def overlay_label(value:str)->Image.Image:

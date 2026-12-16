@@ -1,13 +1,14 @@
 # Levy Rozman — The GM Question
 
-A 16:9, 1920×1080, 30 fps documentary edit for the script supplied in chat. The visual language follows the user’s earlier 4000 Elo reference: cream textured paper, bold condensed numbers, italic serif headings, handwritten red annotations, real chess/Levy B-roll, asymmetric split screens, restrained zooms and hard cuts. The reference is a visual/editorial guide, not reused content.
+A 16:9, 1920×1080, 30 fps documentary edit for the script supplied in chat. The visual language follows the user’s earlier 4000 Elo reference: cream textured paper, bold condensed numbers, italic serif headings, handwritten red annotations, real chess/Levy B-roll, asymmetric split screens, animated type and staggered red/gold callouts. Paper edges and type settle in on split layouts; the footage uses deliberate push-ins and alternating warm/archival grades; red handwriting and gold callouts arrive as a second beat; selective short wipes and dissolves punctuate the mostly quick-cut edit. The reference is a visual/editorial guide, not reused content.
 
 ## What is included
 
 - `script.txt`: the user's original script, preserved.
 - `narration.json`: the edit-ready narration; two factual clarifications are noted in `SOURCES.md`.
 - `graphics.py`: original data graphics, no external templates.
-- `timeline.py`: semantic 2–4.5 second pacing (72 shots; about 2.97 seconds per visual).
+- `timeline.py`: semantic 2–4.5 second pacing (72 shots; about 2.97 seconds per visual), with frame-safe paper wipes and selective transitions.
+- `graphics.py` / `render.py`: motion-ready paper, type, and accent layers; text settles in, red/gold annotations follow, split panels slide, and B-roll receives graded camera movement.
 - `captions.py`: forced word alignment, rounded subtitle pills and clean ASS/SRT subtitles.
 - `audio.py`: original quiet cinematic score, narration mastering and ducking.
 - `render.py`: parallel chunk rendering, stitch, AAC mux and decode check.
