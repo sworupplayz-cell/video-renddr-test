@@ -26,7 +26,7 @@ DYNAMIC={'title':'dark_knight','verdict':'dark_pieces'}
 def media_for(mode,variant=0):
     if mode in SPLIT:
         side,name=SPLIT[mode]
-        choices={'rating':{1:'dark_knight',2:'warm_pieces'},'cohort':{1:'dark_pieces',2:'warm_close'},
+        choices={'rating':{1:'dark_knight',2:'warm_pieces'},'cohort':{1:'dark_pieces',2:'warm_close',3:'dark_knight',4:'warm_close'},
                  'quote':{1:'levy_close',2:'levy_intro'},'individual':{1:'levy_close'},
                  'peak':{1:'levy_side'},'requirements':{1:'warm_pieces'},'legacy':{1:'levy_intro'}}
         return side,choices.get(mode,{}).get(variant,name)
@@ -216,10 +216,14 @@ def graphic(mode:str,variant:int=0,transparent:bool=False)->Image.Image:
             text(d,(340,620),'+10',145,INK,'display','mt'); text(d,(1260,620),'18.2 years',140,INK,'display','mt'); arrow(d,(620,720),(820,720),RED,8)
             text(d,(960,785),'constant improvement is not guaranteed',64,RED,'hand','mt')
     elif mode=='cohort':
-        if variant==1:
+        if variant==4:
+            text(d,(cx,155),'The rating range',75,INK,'serif','mt'); text(d,(cx,340),'2280–2370',150,INK,'display','mt'); text(d,(cx,640),'FIDE classical',68,INK,'serif','mt'); text(d,(cx,780),'similar position',72,RED,'hand','mt')
+        elif variant==3:
+            text(d,(cx,155),'The age range',80,INK,'serif','mt'); text(d,(cx,320),'28–32',220,INK,'display','mt'); text(d,(cx,650),'years old',72,INK,'serif','mt'); text(d,(cx,780),'International Masters',66,RED,'hand','mt')
+        elif variant==1:
             text(d,(cx,155),'Just one.',82,INK,'serif','mt'); text(d,(cx,320),'1',260,RED,'display','mt'); text(d,(cx,650),'became GM',72,INK,'serif','mt'); text(d,(cx,780),'in five years',72,RED,'hand','mt')
         elif variant==2:
-            text(d,(cx,155),'The five-year window',65,INK,'serif','mt'); text(d,(cx,320),'281',230,INK,'display','mt'); text(d,(cx,630),'International Masters',62,INK,'serif','mt'); text(d,(cx,780),'one became GM',72,RED,'hand','mt')
+            text(d,(cx,155),'The five-year window',65,INK,'serif','mt'); text(d,(cx,320),'281',230,INK,'display','mt'); text(d,(cx,630),'International Masters',62,INK,'serif','mt'); text(d,(cx,780),'how many became GM?',72,RED,'hand','mt')
         else:
             text(d,(cx,155),'The cited cohort',72,INK,'serif','mt'); text(d,(cx,320),'281',230,INK,'display','mt'); text(d,(cx,630),'International Masters',62,INK,'serif','mt'); small(d,cx,740,'AGES 28–32 / 2280–2370',INK,'mt'); text(d,(cx,780),'five years',68,RED,'hand','mt')
     elif mode=='percent':
@@ -271,7 +275,7 @@ def main():
     import argparse
     p=argparse.ArgumentParser(); p.add_argument('--out',type=Path,default=ROOT/'.cache'/'graphics'); a=p.parse_args(); a.out.mkdir(parents=True,exist_ok=True)
     for mode in ['title','still_im','comparison','requirements','norms','rating','peak','projection','cohort','percent','individual','quote','verdict','legacy','end']:
-        variants=4 if mode=='rating' else (3 if mode in {'norms','projection','cohort','quote'} else (2 if mode in {'title','requirements','peak','percent','individual','verdict','legacy'} else 1))
+        variants=5 if mode=='cohort' else (4 if mode=='rating' else (3 if mode in {'norms','projection','quote'} else (2 if mode in {'title','requirements','peak','percent','individual','verdict','legacy'} else 1)))
         for v in range(variants): graphic(mode,v).save(a.out/f'{mode}-{v}.png')
     print(a.out)
 
