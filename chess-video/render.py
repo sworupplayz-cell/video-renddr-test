@@ -80,6 +80,10 @@ def render_shot(shot: dict, out: Path, cache: Path, fps=30, crf=18):
     handle=int(shot.get('pre_roll_frames',0)); frames=nominal+handle; duration=frames/fps
     mode=shot['mode']; idx=shot['index']; filters=[]; cmd=[ffmpeg(),'-y','-hide_banner','-loglevel','error','-filter_complex_threads','2']
     vf=[]; input_index=1
+    # During an overlap the incoming typography must stay crisp, rather than
+    # letting the outgoing card ghost through a second alpha fade.
+    text_fade='format=rgba[main]' if handle else 'format=rgba,fade=t=in:st=0:d=0.20:alpha=1[main]'
+    panel_fade='format=rgba[panel]' if handle else 'format=rgba,fade=t=in:st=0:d=0.24:alpha=1[panel]'
     if kind in {'image','stock'}:
         cmd += ['-loop','1','-framerate',str(fps),'-i',str(media)]
         if kind=='stock':
@@ -92,9 +96,9 @@ def render_shot(shot: dict, out: Path, cache: Path, fps=30, crf=18):
             main=graphic_layer_path(shot,cache,'main'); accent=graphic_layer_path(shot,cache,'accent')
             cmd += ['-loop','1','-framerate',str(fps),'-i',str(main),'-loop','1','-framerate',str(fps),'-i',str(accent)]
             filters += [
-                '[1:v]format=rgba,fade=t=in:st=0:d=0.20:alpha=1[main]',
+                f'[1:v]{text_fade}',
                 f"[base][main]overlay=x=0:y='{text_y_expression()}':eval=frame:shortest=1:format=auto[typed]",
-                '[2:v]format=rgba,fade=t=in:st=0.10:d=0.34:alpha=1[accent]',
+                '[2:v]format=rgba,fade=t=in:st=0.08:d=0.22:alpha=1[accent]',
                 '[typed][accent]overlay=x=0:y=0:eval=frame:shortest=1:format=auto[composed]'
             ]
             current='composed'; input_index=3
@@ -110,11 +114,11 @@ def render_shot(shot: dict, out: Path, cache: Path, fps=30, crf=18):
             panel=graphic_layer_path(shot,cache,'background'); main=graphic_layer_path(shot,cache,'main'); accent=graphic_layer_path(shot,cache,'accent')
             cmd += ['-loop','1','-framerate',str(fps),'-i',str(panel),'-loop','1','-framerate',str(fps),'-i',str(main),'-loop','1','-framerate',str(fps),'-i',str(accent)]
             filters += [
-                '[1:v]format=rgba,fade=t=in:st=0:d=0.24:alpha=1[panel]',
+                f'[1:v]{panel_fade}',
                 '[base][panel]overlay=x=0:y=0:shortest=1:format=auto[card]',
-                '[2:v]format=rgba,fade=t=in:st=0:d=0.20:alpha=1[main]',
+                f'[2:v]{text_fade}',
                 f"[card][main]overlay=x=0:y='{text_y_expression()}':eval=frame:shortest=1:format=auto[typed]",
-                '[3:v]format=rgba,fade=t=in:st=0.10:d=0.34:alpha=1[accent]',
+                '[3:v]format=rgba,fade=t=in:st=0.08:d=0.22:alpha=1[accent]',
                 '[typed][accent]overlay=x=0:y=0:eval=frame:shortest=1:format=auto[composed]'
             ]
             current='composed'; input_index=4
@@ -126,9 +130,9 @@ def render_shot(shot: dict, out: Path, cache: Path, fps=30, crf=18):
             filters += [
                 '[1:v]format=rgba[shade]',
                 '[base][shade]overlay=x=0:y=0:format=auto[darkened]',
-                '[2:v]format=rgba,fade=t=in:st=0:d=0.20:alpha=1[main]',
+                f'[2:v]{text_fade}',
                 f"[darkened][main]overlay=x=0:y='{text_y_expression()}':eval=frame:shortest=1:format=auto[typed]",
-                '[3:v]format=rgba,fade=t=in:st=0.10:d=0.34:alpha=1[accent]',
+                '[3:v]format=rgba,fade=t=in:st=0.08:d=0.22:alpha=1[accent]',
                 '[typed][accent]overlay=x=0:y=0:eval=frame:shortest=1:format=auto[composed]'
             ]
             current='composed'; input_index=4
