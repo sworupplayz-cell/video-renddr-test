@@ -11,6 +11,8 @@ from graphics import graphic, overlay_label, ROOT, STOCK, FOOTAGE, SPLIT, DYNAMI
 from timeline import plan, load_timings, chunks, FOOTAGE as FOOTAGE_MODES, STOCK as STOCK_MODES
 from captions import write_ass, caption_sprite, CAPTION_WIDTH, CAPTION_HEIGHT, CAPTION_TOP
 
+COLOR_FLAGS=['-color_range','tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709']
+
 
 def ffmpeg():
     if os.environ.get('FFMPEG'): return os.environ['FFMPEG']
@@ -59,19 +61,19 @@ def render_shot(shot: dict, out: Path, cache: Path, fps=30, crf=18):
     media,kind=shot_media(shot,cache); frames=shot.get('frames',max(1,round(shot['duration']*fps))); duration=frames/fps
     vf=[]; filters=[]; extra=[]; mode=shot['mode']; idx=shot['index']
     if kind=='image':
-        vf += ['scale=1920:1080:flags=lanczos',zoom_filter(frames,idx,kind)]
+        vf += ['scale=1920:1080:flags=lanczos:out_color_matrix=bt709:out_range=tv',zoom_filter(frames,idx,kind)]
     elif kind=='stock':
         focus=0.82 if mode=='stock_board' and shot.get('variant')==1 else 0.68
-        vf += [f'scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080:(iw-1920)/2:(ih-1080)*{focus}',zoom_filter(frames,idx,'image')]
+        vf += [f'scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos:out_color_matrix=bt709:out_range=tv,crop=1920:1080:(iw-1920)/2:(ih-1080)*{focus}',zoom_filter(frames,idx,'image')]
     elif kind=='split':
         side,name=media_for(mode,shot['variant']); focus=.60 if name in {'levy_face','levy_close','levy_side'} else .52
-        vf += ['scale=1920:1080:flags=lanczos',f'crop={PHOTO_W}:1080:(iw-{PHOTO_W})*{focus}:0',zoom_filter(frames,idx,kind,PHOTO_W,1080),'setsar=1']
+        vf += ['scale=1920:1080:flags=lanczos:out_color_matrix=bt709:out_range=tv',f'crop={PHOTO_W}:1080:(iw-{PHOTO_W})*{focus}:0',zoom_filter(frames,idx,kind,PHOTO_W,1080),'setsar=1']
         x=PAPER_W if side=='left' else 0
         filters.append(f'[0:v]{",".join(vf)},pad=1920:1080:{x}:0:color=black[base]')
         ov=overlay_path(shot,cache); extra=['-loop','1','-framerate',str(fps),'-i',str(ov)]
         filters.append('[1:v]format=rgba[paper]'); filters.append('[base][paper]overlay=0:0:format=auto[out]')
     else:
-        vf += ['scale=1920:1080:flags=lanczos',zoom_filter(frames,idx,kind),'setsar=1']
+        vf += ['scale=1920:1080:flags=lanczos:out_color_matrix=bt709:out_range=tv',zoom_filter(frames,idx,kind),'setsar=1']
         if kind=='dynamic':
             filters.append(f'[0:v]{",".join(vf)}[base]'); ov=overlay_path(shot,cache); extra=['-loop','1','-framerate',str(fps),'-i',str(ov)]
             filters.append('[1:v]format=rgba[paper]'); filters.append('[base][paper]overlay=0:0:format=auto[out]')
@@ -93,7 +95,7 @@ def render_shot(shot: dict, out: Path, cache: Path, fps=30, crf=18):
             filters=[f'[0:v]{",".join(vf)}[base]','[base][1:v]overlay=0:0[out]']
     if filters: cmd += ['-filter_complex',';'.join(filters),'-map','[out]']
     else: cmd += ['-vf',','.join(vf)]
-    cmd += ['-frames:v',str(frames),'-an','-r',str(fps),'-c:v','libx264','-preset','veryfast','-crf',str(crf),'-threads','2','-pix_fmt','yuv420p','-video_track_timescale','15360','-g','60','-keyint_min','60','-sc_threshold','0','-movflags','+faststart',str(out)]
+    cmd += ['-frames:v',str(frames),'-an','-r',str(fps),'-c:v','libx264','-preset','veryfast','-crf',str(crf),'-threads','2','-pix_fmt','yuv420p',*COLOR_FLAGS,'-video_track_timescale','15360','-g','60','-keyint_min','60','-sc_threshold','0','-movflags','+faststart',str(out)]
     run(cmd)
 
 
@@ -117,10 +119,10 @@ def render_chunk(index: int, plan_data: dict, out: Path, cache: Path, fps=30, cr
     out.parent.mkdir(parents=True,exist_ok=True)
     frames=group.get('frame_end',round(group['end']*fps))-group.get('frame_start',round(group['start']*fps))
     if rows:
-        filt=f"[0:v]setpts=PTS-STARTPTS[base];[1:v]crop={CAPTION_WIDTH}:{CAPTION_HEIGHT}:0:'{expr}':exact=1[cap];[base][cap]overlay=0:{CAPTION_TOP}:shortest=1:format=auto[out]"
-        cmd=[ffmpeg(),'-y','-hide_banner','-loglevel','error','-filter_complex_threads','2','-i',str(raw),'-loop','1','-framerate',str(fps),'-i',str(sprite),'-filter_complex',filt,'-map','[out]']
+        filt=f"[0:v]setpts=PTS-STARTPTS,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709[base];[1:v]crop={CAPTION_WIDTH}:{CAPTION_HEIGHT}:0:'{expr}':exact=1[cap];[base][cap]overlay=0:{CAPTION_TOP}:shortest=1:format=auto[out]"
+        cmd=[ffmpeg(),'-y','-hide_banner','-loglevel','error','-filter_complex_threads','2','-reinit_filter','0','-i',str(raw),'-loop','1','-framerate',str(fps),'-i',str(sprite),'-filter_complex',filt,'-map','[out]']
     else: cmd=[ffmpeg(),'-y','-hide_banner','-loglevel','error','-i',str(raw)]
-    cmd += ['-frames:v',str(frames),'-an','-r',str(fps),'-c:v','libx264','-preset','veryfast','-crf',str(crf),'-threads','2','-pix_fmt','yuv420p','-video_track_timescale','15360','-g','60','-keyint_min','60','-sc_threshold','0','-movflags','+faststart',str(out)]
+    cmd += ['-frames:v',str(frames),'-an','-r',str(fps),'-c:v','libx264','-preset','veryfast','-crf',str(crf),'-threads','2','-pix_fmt','yuv420p',*COLOR_FLAGS,'-video_track_timescale','15360','-g','60','-keyint_min','60','-sc_threshold','0','-movflags','+faststart',str(out)]
     run(cmd)
 
 
