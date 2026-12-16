@@ -22,6 +22,7 @@ EDIT={
 
 FOOTAGE={'levy_intro','levy_face','levy_close','levy_side','stream_board','stream_face','stream_alt','tournament','dark_knight','dark_pieces','warm_board','warm_pieces','dark_close','warm_close'}
 STOCK={'stock_board':'unsplash-chess.jpg','stock_king':'pexels-king.jpg','stock_pieces':'pexels-board.jpg'}
+GRAPHIC_MODES={'title','still_im','comparison','requirements','norms','rating','peak','projection','cohort','percent','individual','quote','verdict','legacy','end'}
 
 
 def load_timings(path: Path) -> list[dict]:
@@ -43,13 +44,19 @@ def plan(timings: list[dict], target: float=3.0, fps: int=30) -> dict:
             fa=round(boundaries[i]*fps); fb=round(boundaries[i+1]*fps); a=fa/fps; b=fb/fps
             if fb<=fa: raise ValueError(f'Empty frame range in {n["id"]}: {i}')
             shot_index=len(shots); previous=shots[-1] if shots else None
+            both_graphic=bool(previous and previous['mode'] in GRAPHIC_MODES and mode in GRAPHIC_MODES)
             if previous is None: transition_in=None
             elif previous['section']!=n['section']:
                 section_wipes={'requirements':'wiperight','rating':'wipeleft','projection':'smoothup','statistics':'wiperight','interview':'wipedown','verdict':'smoothleft'}
-                transition_in={'type':section_wipes.get(n['section'],'wiperight'),'frames':12}
+                style=('wipeleft' if shot_index%2 else 'wiperight') if both_graphic else section_wipes.get(n['section'],'wiperight')
+                transition_in={'type':style,'frames':10}
             elif shot_index%5==2:
-                styles=['smoothleft','smoothright','wipeup','wipedown','dissolve']
-                transition_in={'type':styles[(shot_index//5)%len(styles)],'frames':9}
+                if both_graphic:
+                    style='wipeleft' if shot_index%2 else 'wiperight'; duration=8
+                else:
+                    styles=['smoothleft','smoothright','wipeup','wipedown','dissolve']
+                    style=styles[(shot_index//5)%len(styles)]; duration=9
+                transition_in={'type':style,'frames':duration}
             else: transition_in=None
             transition='fade_out' if n['id']=='07-verdict' and i==len(seq)-1 else 'cut'
             shot={'index':shot_index,'section':n['section'],'mode':mode,'variant':variant,'label':None,'start':a,'end':b,'duration':b-a,'frame_start':fa,'frame_end':fb,'frames':fb-fa,'transition':transition,'transition_in':transition_in}
