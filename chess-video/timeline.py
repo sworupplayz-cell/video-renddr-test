@@ -48,11 +48,11 @@ def plan(timings: list[dict], target: float=3.0, fps: int=30) -> dict:
             if previous is None: transition_in=None
             elif previous['section']!=n['section']:
                 section_wipes={'requirements':'wiperight','rating':'wipeleft','projection':'smoothup','statistics':'wiperight','interview':'wipedown','verdict':'smoothleft'}
-                style=('wipeleft' if shot_index%2 else 'wiperight') if both_graphic else section_wipes.get(n['section'],'wiperight')
+                style='fadewhite' if both_graphic else section_wipes.get(n['section'],'wiperight')
                 transition_in={'type':style,'frames':10}
             elif shot_index%5==2:
                 if both_graphic:
-                    style='wipeleft' if shot_index%2 else 'wiperight'; duration=8
+                    style='fadewhite'; duration=8
                 else:
                     styles=['smoothleft','smoothright','wipeup','wipedown','dissolve']
                     style=styles[(shot_index//5)%len(styles)]; duration=9
