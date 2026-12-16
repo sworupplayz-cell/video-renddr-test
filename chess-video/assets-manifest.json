@@ -1,27 +1,32 @@
 {
-  "file": "chess-assets.tar",
-  "size": 29143040,
-  "sha256": "62e48579de766ec81d115767f53b0f6030345090af49c285c3f1a9d5ae866991",
+  "file": "chess-assets-revised.tar",
+  "size": 36751360,
+  "sha256": "c9a47f4ee5d43fabe2c80c21600e0c808805a18f5012cf79549d8b351da1da0c",
   "chunks": [
     {
-      "sha": "583c8ac950af80520290f8bfe98124de07b3d4fa",
+      "sha": "55327edca08b8be42bee1d62747da6c8d6e3e63f",
       "size": 8388608,
-      "sha256": "36593e92953b761b2207d99184e83b265bc277f417b46662d3c4d40ed40a6c2a"
+      "sha256": "8872350c4717ae7758ae0c990307a822514b0870004cc902ee72f8155bc1ae54"
     },
     {
-      "sha": "341e8ee982b861ef9de5ac28a880d0b35de9fdcc",
+      "sha": "ada4d3b79c637483ddfe10bf52378094e5839c1e",
       "size": 8388608,
-      "sha256": "b752930ea2aee5fbb77590bf9a562e1ebaa18ca6e7c1b5ea372491e55aefe264"
+      "sha256": "fd2c06593f2bfda717d2cc31dc4cccd105627c44d9d3c11ae08e57d4ae466c7a"
     },
     {
-      "sha": "8e020dc21ba521d110a6fd93e416746cb35a77db",
+      "sha": "793ab23bdc2907d9158cab4b1b71f989eca96b09",
       "size": 8388608,
-      "sha256": "47455f8fa10766095357edf8be9713251953bbcbb9f21c6d044823e62698ca27"
+      "sha256": "65d0205b33ef874ba6e4b252bcd55aa7d884d1015b6b1def3822dd5753265fbc"
     },
     {
-      "sha": "183aa74b5982f29efea12511a7ea066a4695df28",
-      "size": 3977216,
-      "sha256": "af5cada4c1bb3a4f3491b533b971deafe36b68dd241756272613eb02faca4ea1"
+      "sha": "d7ff964bb21ef3ef4c57c16da001662bf48f1b76",
+      "size": 8388608,
+      "sha256": "6520aa1992b7c30299263c6cc18aaff464ef4ceb8740b7cc3c3f2434aa0e04cd"
+    },
+    {
+      "sha": "dcc175cc46454364448d0ed9d645d0e66c1c8b3d",
+      "size": 3196928,
+      "sha256": "aef90d4c0d2413d4897f3cae278a6387e8e9e6bf161b2d2e6a3815818f09f7c6"
     }
   ]
 }

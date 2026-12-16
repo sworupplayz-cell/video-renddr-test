@@ -17,16 +17,20 @@ ROOT = Path(__file__).resolve().parent
 DEFAULT_SOURCE = ROOT.parent / 'google_drive' / 'Will-Levy-Become-a-Grandmaster-QHD-60fps.mp4'
 OUT = ROOT / 'assets' / 'private' / 'footage'
 CLIPS = [
-    ('levy_intro', 1.0, 4.0, '320:180'),
-    ('levy_face', 44.0, 4.0, '320:180'),
-    ('levy_close', 153.5, 4.0, '560:180'),
-    ('stream_board', 118.0, 4.0, '320:180'),
-    ('stream_alt', 190.0, 4.0, '320:180'),
-    ('tournament', 27.0, 4.0, '320:180'),
-    ('dark_knight', 64.0, 4.0, '320:180'),
-    ('dark_pieces', 104.0, 4.0, '320:180'),
-    ('warm_board', 136.0, 4.0, '320:180'),
-    ('warm_pieces', 20.0, 4.0, '320:180'),
+    ('levy_intro', 1.0, 5.0, '320:180'),
+    ('levy_face', 44.0, 5.0, '320:180'),
+    ('levy_side', 6.0, 5.0, '320:180'),
+    ('levy_close', 153.5, 5.0, '560:180'),
+    ('stream_board', 118.0, 5.0, '0:200:1280:720'),
+    ('stream_face', 118.0, 5.0, '1500:300:800:450'),
+    ('stream_alt', 190.0, 5.0, '320:180'),
+    ('tournament', 27.0, 5.0, '320:180'),
+    ('dark_knight', 64.0, 5.0, '320:180'),
+    ('dark_pieces', 104.0, 5.0, '320:180'),
+    ('warm_board', 136.0, 5.0, '320:180'),
+    ('warm_pieces', 20.0, 5.0, '320:180'),
+    ('dark_close', 180.0, 5.0, '320:180'),
+    ('warm_close', 198.0, 5.0, '320:180'),
 ]
 
 
@@ -44,18 +48,20 @@ def ffmpeg() -> str:
 
 def run(source: Path, out: Path, clip: tuple[str, float, float, str]) -> None:
     name, start, duration, xy = clip
-    x, y = xy.split(':')
+    coords = [int(v) for v in xy.split(':')]
+    if len(coords) == 2: x, y = coords; cw, ch = 1920, 1080
+    else: x, y, cw, ch = coords
     out.mkdir(parents=True, exist_ok=True)
     dest = out / f'{name}.mp4'
     # Crop first, then scale: the input is 2560x1440 and the clean 16:9 area is
     # 1920x1080. This removes the old subtitle band and top title safely.
-    vf = f'crop=1920:1080:{x}:{y},fps=30,setsar=1,eq=contrast=1.035:saturation=0.92:brightness=-0.008'
+    vf = f'crop={cw}:{ch}:{x}:{y},scale=1920:1080:flags=lanczos,fps=30,setsar=1,eq=contrast=1.035:saturation=0.92:brightness=-0.008'
     cmd = [ffmpeg(), '-y', '-hide_banner', '-loglevel', 'error', '-ss', str(start), '-i', str(source),
            '-t', str(duration), '-an', '-vf', vf, '-c:v', 'libx264', '-preset', 'veryfast',
            '-crf', '21', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(dest)]
     subprocess.run(cmd, check=True)
     # Poster frames are used as backgrounds for quote/legacy cards.
-    if name in {'levy_intro', 'levy_face', 'levy_close', 'warm_board', 'dark_knight'}:
+    if name in {'levy_intro', 'levy_face', 'levy_close', 'levy_side', 'warm_board', 'dark_knight', 'dark_pieces', 'warm_pieces', 'dark_close', 'warm_close', 'stream_face', 'stream_board', 'stream_alt', 'tournament'}:
         poster_at = '1.5' if name == 'levy_face' else ('1.0' if name in {'levy_intro','levy_close'} else '0.4')
         subprocess.run([ffmpeg(), '-y', '-hide_banner', '-loglevel', 'error', '-ss', poster_at, '-i', str(dest),
                         '-frames:v', '1', '-q:v', '2', str(out / f'{name}.jpg')], check=True)

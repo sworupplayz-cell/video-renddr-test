@@ -1,287 +1,278 @@
 #!/usr/bin/env python3
-"""Editorial graphics: charcoal, warm white, muted gold; no neon/glitch effects."""
+"""Reference-inspired chess documentary graphics: footage, paper, ink and red notes."""
 from __future__ import annotations
 from pathlib import Path
 import math
+import os
+import shutil
+import subprocess
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageEnhance, ImageOps
 
-ROOT = Path(__file__).resolve().parent
-W, H = 1920, 1080
-BG = '#101318'
-BG2 = '#171C23'
-PANEL = '#1C232C'
-WHITE = '#F4EFE3'
-MUTED = '#A8AEA9'
-GOLD = '#F2C94C'
-TEAL = '#73B6A4'
-RED = '#D87963'
-LINE = '#34404A'
-FONTS = ROOT / 'assets' / 'fonts'
-STOCK = ROOT / 'assets' / 'stock'
-FOOTAGE = ROOT / 'assets' / 'private' / 'footage'
+ROOT=Path(__file__).resolve().parent
+W,H=1920,1080
+INK='#10100E'; WHITE='#FFFDF4'; PAPER='#EAE5D0'; RED='#B82D25'; GOLD='#F2CC3D'; MUTED='#575146'
+PHOTO_W=840; PAPER_W=W-PHOTO_W
+FONTS=ROOT/'assets'/'fonts'; STOCK=ROOT/'assets'/'stock'; FOOTAGE=ROOT/'assets'/'private'/'footage'
+
+# Paper/footage split layouts. The renderer replaces the poster half with real
+# motion from the same supplied clip; the poster is also a clean preview fallback.
+SPLIT={'comparison':('left','levy_face'),'requirements':('left','warm_board'),'rating':('right','warm_board'),
+       'peak':('left','levy_face'),'cohort':('left','tournament'),'individual':('right','levy_face'),
+       'quote':('left','levy_face'),'legacy':('right','levy_close')}
+DYNAMIC={'title':'dark_knight','verdict':'dark_pieces'}
 
 
-def font(size: int, weight: str = 'bold') -> ImageFont.FreeTypeFont:
-    names = {'bold':'Montserrat-Bold.ttf','extra':'Montserrat-ExtraBold.ttf','black':'Montserrat-Black.ttf'}
-    path = FONTS / names.get(weight, names['bold'])
-    if not path.exists():
-        path = ROOT.parent / 'ANIME NEPALI video_toolkit' / 'assets' / 'fonts' / names.get(weight, names['bold'])
-    return ImageFont.truetype(str(path), size)
+def media_for(mode,variant=0):
+    if mode in SPLIT:
+        side,name=SPLIT[mode]
+        choices={'rating':{1:'dark_knight',2:'warm_pieces'},'cohort':{1:'dark_pieces',2:'warm_close'},
+                 'quote':{1:'levy_close',2:'levy_intro'},'individual':{1:'levy_close'},
+                 'peak':{1:'levy_side'},'requirements':{1:'warm_pieces'},'legacy':{1:'levy_intro'}}
+        return side,choices.get(mode,{}).get(variant,name)
+    if mode in DYNAMIC:
+        choices={'title':{1:'dark_pieces'},'verdict':{1:'dark_knight'}}
+        return choices.get(mode,{}).get(variant,DYNAMIC[mode])
+    return None
 
 
-def text(draw, xy, value, size=48, fill=WHITE, weight='bold', anchor='lt', stroke=0):
-    draw.text(xy, value, font=font(size, weight), fill=fill, anchor=anchor, stroke_width=stroke, stroke_fill=BG)
+def font(size:int,kind:str='sans')->ImageFont.FreeTypeFont:
+    names={'display':'Anton-Regular.ttf','serif':'PlayfairDisplay-Italic.ttf','hand':'Caveat.ttf',
+           'sans':'Montserrat-Bold.ttf','bold':'Montserrat-ExtraBold.ttf'}
+    f=ImageFont.truetype(str(FONTS/names.get(kind,names['sans'])),size)
+    if kind=='serif': f.set_variation_by_axes([740])
+    if kind=='hand': f.set_variation_by_axes([600])
+    return f
 
 
-def lines(draw, xy, values, size=48, gap=12, **kwargs):
-    x,y=xy
-    for value in values:
-        text(draw,(x,y),value,size=size,**kwargs)
-        y += size + gap
+def text(d,xy,value,size=60,fill=INK,kind='sans',anchor='lt',stroke=0,stroke_fill=INK):
+    d.text(xy,value,font=font(size,kind),fill=fill,anchor=anchor,stroke_width=stroke,stroke_fill=stroke_fill)
 
 
-def label(draw,x,y,value,color=GOLD):
-    text(draw,(x,y),value.upper(),26,color,'extra')
+def line(d,points,fill=INK,width=4): d.line(points,fill=fill,width=width,joint='curve')
 
 
-def rule(draw,x1,y1,x2,y2,color=LINE,width=2):
-    draw.line((x1,y1,x2,y2),fill=color,width=width)
+def underline(d,x,y,width,color=RED,thick=7):
+    line(d,[(x,y),(x+width*.22,y-3),(x+width*.53,y+2),(x+width*.78,y-2),(x+width,y)],color,thick)
+    line(d,[(x+8,y+6),(x+width*.56,y+4),(x+width-8,y+7)],color,max(2,thick//3))
 
 
-def card(draw, box, fill=PANEL, outline=LINE, radius=22):
-    draw.rounded_rectangle(box,radius=radius,fill=fill,outline=outline,width=2)
+def circle(d,box,color=RED,width=7):
+    x1,y1,x2,y2=box
+    d.ellipse((x1,y1,x2,y2),outline=color,width=width)
+    d.arc((x1-3,y1+2,x2+4,y2-2),start=18,end=340,fill=color,width=max(2,width//2))
 
 
-def king(draw,x,y,s=1,color=WHITE):
-    # Original geometric chess king icon; deliberately flat, not a neon glyph.
-    def p(a,b): return (int(x+a*s),int(y+b*s))
-    draw.rectangle((p(43,0),p(57,53)),fill=color)
-    draw.rectangle((p(25,17),p(75,31)),fill=color)
-    draw.polygon([p(20,52),p(80,52),p(70,100),p(30,100)],fill=color)
-    draw.rounded_rectangle((p(15,100),p(85,120)),radius=int(9*s),fill=color)
-    draw.rectangle((p(7,125),p(93,143)),fill=color)
-    draw.rounded_rectangle((p(0,145),p(100,164)),radius=int(8*s),fill=color)
+def arrow(d,start,end,color=RED,width=7):
+    x1,y1=start; x2,y2=end
+    line(d,[(x1,y1),(x1+(x2-x1)*.48,y1+(y2-y1)*.35-10),(x2,y2)],color,width)
+    a=math.atan2(y2-y1,x2-x1); size=27
+    for off in (-.55,.55):
+        x=x2-size*math.cos(a+off); y=y2-size*math.sin(a+off); line(d,[(x2,y2),(x,y)],color,width)
 
 
-def board(draw,x,y,size=360,opacity=255):
-    cell=size//8
-    for row in range(8):
-        for col in range(8):
-            c = '#27313A' if (row+col)%2==0 else '#111820'
-            draw.rectangle((x+col*cell,y+row*cell,x+(col+1)*cell,y+(row+1)*cell),fill=c)
-    draw.rectangle((x,y,x+size,y+size),outline=LINE,width=3)
+def paper():
+    im=Image.new('RGB',(W,H),PAPER)
+    p=STOCK/'paper.jpg'
+    if p.exists():
+        tex=ImageOps.fit(Image.open(p).convert('L'),(W,H),method=Image.Resampling.LANCZOS,centering=(.5,.48))
+        tex=ImageEnhance.Contrast(tex).enhance(1.35)
+        tex=ImageOps.colorize(tex,'#D2C49B','#FFF8E6')
+        im=Image.blend(im,tex,.32)
+    # Very fine deterministic grain avoids a flat, template-like fill.
+    rng=np.random.default_rng(42); a=np.array(im).astype(np.int16); noise=rng.normal(0,1.15,(H,W,1)); a=np.clip(a+noise,0,255).astype(np.uint8)
+    return Image.fromarray(a,'RGB').convert('RGBA')
 
 
-def photo(path: Path, focus=(0.5,0.60), dark=0.28) -> Image.Image:
-    im=Image.open(path).convert('RGB')
-    ratio=W/H
-    if im.width/im.height > ratio:
-        new_w=int(im.height*ratio); x=int((im.width-new_w)*focus[0]); box=(x,0,x+new_w,im.height)
+def photo(path:Path,box=(0,0,W,H),focus=(.5,.5),dark=0.0):
+    if not path.exists(): return Image.new('RGBA',(box[2]-box[0],box[3]-box[1]),'#171717')
+    im=Image.open(path).convert('RGB'); tw,th=box[2]-box[0],box[3]-box[1]; ratio=tw/th
+    if im.width/im.height>ratio:
+        nw=int(im.height*ratio); x=int((im.width-nw)*focus[0]); crop=(x,0,x+nw,im.height)
     else:
-        new_h=int(im.width/ratio); y=int((im.height-new_h)*focus[1]); box=(0,y,im.width,y+new_h)
-    im=im.crop(box).resize((W,H),Image.Resampling.LANCZOS)
-    if dark:
-        im=ImageEnhance.Brightness(im).enhance(1-dark)
+        nh=int(im.width/ratio); y=int((im.height-nh)*focus[1]); crop=(0,y,im.width,y+nh)
+    im=im.crop(crop).resize((tw,th),Image.Resampling.LANCZOS)
+    if dark: im=ImageEnhance.Brightness(im).enhance(1-dark)
     return im.convert('RGBA')
 
 
+def poster(name):
+    p=FOOTAGE/(name+'.jpg')
+    if not p.exists():
+        v=FOOTAGE/(name+'.mp4')
+        if v.exists():
+            binary=os.environ.get('FFMPEG') or shutil.which('ffmpeg') or __import__('imageio_ffmpeg').get_ffmpeg_exe()
+            subprocess.run([binary,'-y','-hide_banner','-loglevel','error','-ss','0.5','-i',str(v),'-frames:v','1','-q:v','2',str(p)],check=True)
+    return p
 
-def shade(im: Image.Image, left: int=145, right: int=45) -> Image.Image:
-    # Alpha compositing preserves the photograph; drawing RGBA directly on an
-    # RGBA image replaces pixels and would make the entire photo almost black.
+
+def split_base(side,name,transparent=False):
+    im=paper(); x=PAPER_W if side=='left' else 0
+    if transparent:
+        im.paste((0,0,0,0),(x,0,x+PHOTO_W,H))
+    else:
+        focus=.60 if name in {'levy_face','levy_close','levy_side'} else .52
+        im.paste(photo(poster(name),(x,0,x+PHOTO_W,H),(focus,.5)),(x,0))
+    d=ImageDraw.Draw(im); edge=PAPER_W if side=='left' else PHOTO_W
+    d.rectangle((edge-3,0,edge+3,H),fill='#1A1712'); return im,d,(0 if side=='left' else PHOTO_W)
+
+
+def dark_base(name,transparent=False):
+    if transparent: im=Image.new('RGBA',(W,H),(0,0,0,0))
+    else: im=photo(poster(name),dark=.20)
     overlay=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(overlay)
     for x in range(W):
-        a=round(left+(right-left)*x/(W-1)); d.line((x,0,x,H),fill=(10,13,18,a))
+        a=round(95+35*(1-abs(x-W/2)/(W/2))); d.line((x,0,x,H),fill=(0,0,0,a))
     return Image.alpha_composite(im,overlay)
 
 
-def base(mode: str='dark') -> Image.Image:
-    im=Image.new('RGBA',(W,H),BG)
-    d=ImageDraw.Draw(im)
-    # A quiet editorial frame, not a HUD.
-    rule(d,72,72,1848,72,LINE,2)
-    rule(d,72,1008,1848,1008,LINE,2)
-    return im
+def small(d,x,y,value,fill=MUTED,anchor='lt'):
+    text(d,(x,y),value,28,fill,'sans',anchor)
 
 
-def footer(draw, value='THE GM QUESTION  /  LEVY ROZMAN'):
-    text(draw,(76,1028),value,20,MUTED,'bold')
-    text(draw,(1844,1028),'CHESS  /  2026',20,MUTED,'bold','rt')
+def tally(d,x,y,count=27,scale=1.0,color=INK):
+    step=42*scale; group=0
+    for i in range(count):
+        col=i%5; g=i//5; xx=x+g*step*6+col*step; yy=y
+        if col<4: line(d,[(xx,yy),(xx-3,yy+82*scale)],color,max(3,int(6*scale)))
+        else: line(d,[(xx-4*step-8,yy+69*scale),(xx+10,yy+9*scale)],color,max(3,int(6*scale)))
 
 
-def graphic(mode: str, variant: int=0) -> Image.Image:
-    im=base(); d=ImageDraw.Draw(im)
-    if mode=='title':
-        stock=STOCK/'unsplash-chess.jpg'
-        if stock.exists():
-            im=photo(stock,(0.52,0.67),0.10); im=shade(im,155,65); d=ImageDraw.Draw(im)
-        label(d,110,120,'GOTHAMCHESS  /  THE GM QUESTION')
-        text(d,(105,235),'WILL LEVY ROZMAN',95,WHITE,'black')
-        text(d,(105,345),'BECOME A',110,WHITE,'black')
-        text(d,(105,460),'GRANDMASTER',110,WHITE,'black')
-        text(d,(105,585),'BEFORE HE DIES?',95,GOLD,'black')
-        text(d,(110,760),'A rating. A title. A very difficult question.',42,MUTED,'bold')
-        rule(d,110,835,620,835,GOLD,8)
-        king(d,1514,319,2.05,'#15191F')
-        king(d,1510,315,2.05,'#D6B565')
-        text(d,(1450,745),'IM → GM?',42,GOLD,'extra')
-    elif mode=='requirements':
-        label(d,110,115,'THE USUAL ROUTE  /  FIDE')
-        text(d,(105,185),'TWO THINGS. ONE TITLE.',72,WHITE,'black')
-        card(d,(105,320,900,730)); card(d,(1020,320,1815,730))
-        label(d,145,355,'01  /  RATING')
-        text(d,(145,430),'2500',150,GOLD,'black')
-        text(d,(150,620),'FIDE CLASSICAL',34,WHITE,'extra')
-        label(d,1060,355,'02  /  NORMS')
-        text(d,(1060,430),'27',150,GOLD,'black')
-        text(d,(1320,520),'GAMES',58,WHITE,'black')
-        text(d,(1060,620),'TYPICALLY 3 NORMS',34,WHITE,'extra')
-        text(d,(110,790),'A 2600+ performance in qualifying events. Direct-title routes also exist.',34,MUTED,'bold')
-    elif mode=='norms':
-        label(d,110,115,'THE HARD PART  /  GRANDMASTER NORMS')
-        text(d,(105,180),'NOT JUST A TOURNAMENT WIN.',70,WHITE,'black')
-        for i in range(3):
-            x=110+i*575; card(d,(x,340,x+520,720))
-            label(d,x+32,375,f'NORM 0{i+1}')
-            text(d,(x+32,450),'2600+',78,GOLD,'black')
-            text(d,(x+32,565),'PERFORMANCE',29,WHITE,'extra')
-            text(d,(x+32,620),'STRONG / INTERNATIONAL',22,MUTED,'bold')
-        text(d,(110,790),'27 games in total on the usual route. 2500 alone is not enough.',36,MUTED,'bold')
-    elif mode=='rating':
-        label(d,110,115,'FIDE CLASSICAL  /  DECEMBER 2026')
-        text(d,(105,180),'THE GAP TO GRANDMASTER.',72,WHITE,'black')
-        x1,x2=170,1750; y=540
-        rule(d,x1,y,x2,y,LINE,14)
-        for value,color in [(2318,WHITE),(2421,TEAL),(2500,GOLD)]:
-            x=x1+(value-2200)/(2500-2200)*(x2-x1)
-            d.ellipse((x-18,y-18,x+18,y+18),fill=color)
-            text(d,(x,y-110),str(value),70,color,'black','mt')
-        for value,caption in [(2318,'CURRENT'),(2421,'2018 PEAK'),(2500,'TARGET')]:
-            x=x1+(value-2200)/(2500-2200)*(x2-x1)
-            text(d,(x,650),caption,27,MUTED,'bold','mt')
-        if variant==0:
-            text(d,(110,790),'2318  /  LEVY TODAY',54,WHITE,'black')
-        elif variant==1:
-            text(d,(110,790),'2421  /  HIS PEAK IN 2018',54,WHITE,'black')
-        else:
-            text(d,(110,790),'182 POINTS TO 2500',62,GOLD,'black')
-            text(d,(1150,805),'79 FROM HIS PEAK',34,TEAL,'extra')
-    elif mode=='peak':
-        label(d,110,115,'THE PEAK  /  2018')
-        text(d,(105,185),'EVEN AT HIS BEST…',76,WHITE,'black')
-        card(d,(105,340,900,740)); card(d,(1020,340,1815,740))
-        label(d,145,375,'AUGUST 2018')
-        text(d,(145,455),'2421',145,TEAL,'black')
-        text(d,(145,635),'HIGHEST CLASSICAL RATING',29,WHITE,'extra')
-        label(d,1060,375,'STILL SHORT')
-        text(d,(1060,455),'79',155,GOLD,'black')
-        text(d,(1060,635),'POINTS BELOW 2500',31,WHITE,'extra')
-    elif mode=='projection':
-        label(d,110,115,'A THOUGHT EXPERIMENT  /  NOT A FORECAST')
-        text(d,(105,180),'IF HE IMPROVES EVERY YEAR…',72,WHITE,'black')
-        for idx,(points,years,width) in enumerate([(20,'9.1',475),(10,'18.2',950)]):
-            y=365+idx*215
-            text(d,(110,y),f'+{points}',72,GOLD,'black')
-            text(d,(360,y+17),'POINTS / YEAR',31,WHITE,'extra')
-            rule(d,760,y+45,760+width,y+45,GOLD if idx==0 else TEAL,18)
-            text(d,(760,y+82),f'{years} YEARS',43,WHITE,'black')
-        text(d,(110,840),'182 points / annual gain. Constant improvement is not guaranteed.',32,MUTED,'bold')
-    elif mode=='cohort':
-        label(d,110,115,'THE CITED COHORT  /  5 YEARS')
-        text(d,(105,180),'281 INTERNATIONAL MASTERS.',72,WHITE,'black')
-        startx,starty=115,335; gap=45; cols=28
-        for i in range(281):
-            x=startx+(i%cols)*gap; y=starty+(i//cols)*gap
-            c=GOLD if i==140 else '#38434C'
-            d.ellipse((x,y,x+22,y+22),fill=c)
-        text(d,(1450,340),'1',155,GOLD,'black')
-        text(d,(1450,535),'BECAME GM',36,WHITE,'extra')
-        text(d,(1450,610),'IN 5 YEARS',28,MUTED,'bold')
-        text(d,(110,845),'Cited Chess.com analysis; original not independently located.',28,MUTED,'bold')
-    elif mode=='percent':
-        label(d,110,115,'THE CITED STATISTIC  /  NOT A PERSONAL PROBABILITY')
-        text(d,(105,230),'0.36%',210,GOLD,'black')
-        text(d,(115,535),'1 IN 281',76,WHITE,'black')
-        text(d,(115,650),'A five-year cohort result, not Levy’s lifetime odds.',38,MUTED,'bold')
-        rule(d,115,755,900,755,GOLD,8)
-        text(d,(115,815),'Source: cited Chess.com analysis; original not independently located.',28,MUTED,'bold')
-    elif mode=='individual':
-        label(d,110,115,'WHY THIS IS NOT LEVY’S PERSONAL ODDS')
-        text(d,(105,180),'ONE PLAYER. DIFFERENT CIRCUMSTANCES.',67,WHITE,'black')
-        card(d,(105,340,900,750)); card(d,(1020,340,1815,750))
-        label(d,145,375,'THE COHORT')
-        lines(d,(145,460),['AGES 28–32','RATING 2280–2370','5-YEAR WINDOW'],43,17,fill=WHITE,weight='extra')
-        label(d,1060,375,'LEVY')
-        lines(d,(1060,460),['TRAINING','OPPORTUNITIES','COMPETITIVE EXPERIENCE'],39,22,fill=GOLD,weight='extra')
-        text(d,(110,820),'A cohort result does not assign an exact probability to one person.',32,MUTED,'bold')
-    elif mode=='quote':
-        p=FOOTAGE/'levy_face.jpg'
-        if p.exists(): im=photo(p,(0.52,0.50),0.18); im=shade(im,145,35); d=ImageDraw.Draw(im)
-        label(d,110,115,'EL MUNDO  /  18 OCTOBER 2026')
-        if variant==1:
-            text(d,(105,270),'YOUNGER PLAYERS.',76,WHITE,'black')
-            text(d,(105,380),'MORE TIME & ENERGY.',70,GOLD,'black')
-            text(d,(110,540),'— LEVY ROZMAN',38,WHITE,'extra')
-            text(d,(110,630),'On the challenge of competing at the highest level.',35,MUTED,'bold')
-        else:
-            text(d,(105,270),'“I probably will never',76,WHITE,'black')
-            text(d,(105,380),'be a GM.”',76,GOLD,'black')
-            text(d,(110,540),'— LEVY ROZMAN',38,WHITE,'extra')
-            text(d,(110,630),'On competing with younger players and their energy.',35,MUTED,'bold')
-        rule(d,110,740,650,740,GOLD,8)
-    elif mode=='verdict':
-        label(d,110,115,'THE VERDICT')
-        text(d,(105,235),'POSSIBLE.',142,WHITE,'black')
-        text(d,(105,425),'NOT LIKELY.',142,GOLD,'black')
-        text(d,(110,675),'No lifetime probability can be inferred from a five-year cohort.',36,MUTED,'bold')
-        rule(d,110,790,850,790,GOLD,8)
-    elif mode=='comparison':
-        label(d,110,115,'THE TITLE  /  THE JOURNEY')
-        card(d,(105,300,900,760)); card(d,(1020,300,1815,760))
-        label(d,145,345,'INTERNATIONAL MASTER')
-        text(d,(145,445),'IM',150,WHITE,'black')
-        text(d,(145,650),'2018  /  CURRENT TITLE',31,MUTED,'extra')
-        label(d,1060,345,'GRANDMASTER')
-        text(d,(1060,445),'GM',150,GOLD,'black')
-        text(d,(1060,650),'2500 + QUALIFYING NORMS',29,MUTED,'extra')
-    elif mode=='legacy':
-        p=FOOTAGE/'levy_close.jpg'
-        if p.exists(): im=photo(p,(0.52,0.50),0.18); im=shade(im,145,35); d=ImageDraw.Draw(im)
-        label(d,110,115,'THE IRONY')
-        text(d,(105,300),'MILLIONS TAUGHT.',108,WHITE,'black')
-        text(d,(105,460),'TITLE ≠ IMPACT.',108,GOLD,'black')
-        text(d,(110,675),'A title is one measure. His influence is another.',38,MUTED,'bold')
-    elif mode=='end':
-        label(d,110,115,'SOURCES  /  FACT CHECK')
-        text(d,(105,240),'THE GM QUESTION.',100,WHITE,'black')
-        text(d,(110,395),'FIDE profile & title regulations  •  El Mundo interview',36,WHITE,'bold')
-        text(d,(110,470),'Chess.com cohort: cited in the supplied script; original not located.',31,MUTED,'bold')
-        text(d,(110,570),'No lifetime odds are claimed. The 0.36% figure is illustrative.',31,MUTED,'bold')
-        rule(d,110,690,850,690,GOLD,8)
-        text(d,(110,760),'LEVY ROZMAN  /  GOTHAMCHESS',42,WHITE,'extra')
+def graphic(mode:str,variant:int=0,transparent:bool=False)->Image.Image:
+    if mode in DYNAMIC:
+        im=dark_base(media_for(mode,variant),transparent); d=ImageDraw.Draw(im)
+    elif mode in SPLIT:
+        side,name=media_for(mode,variant); im,d,px=split_base(side,name,transparent); cx=px+PAPER_W//2
     else:
-        label(d,110,115,'THE GM QUESTION')
-        text(d,(105,300),'LEVY ROZMAN',110,WHITE,'black')
-        text(d,(110,460),'GOTHAMCHESS',72,GOLD,'black')
-    if mode not in {'title','quote','legacy'}:
-        footer(d)
-    return im.convert('RGB')
+        im=paper(); d=ImageDraw.Draw(im); px=0; cx=960
+
+    if mode=='title':
+        if variant==1:
+            text(d,(960,265),'GRANDMASTER?',220,GOLD,'display','mt',3,'#111111')
+            text(d,(960,625),'Before he dies?',110,WHITE,'serif','mt',2,'#111111')
+            underline(d,650,790,620,GOLD,8)
+        else:
+            text(d,(960,130),'WILL LEVY ROZMAN',92,WHITE,'display','mt',2,'#111111')
+            text(d,(960,290),'BECOME A GRANDMASTER',150,GOLD,'display','mt',3,'#111111')
+            text(d,(960,530),'Before he dies?',102,WHITE,'serif','mt',2,'#111111')
+            underline(d,680,685,560,GOLD,8)
+    elif mode=='still_im':
+        text(d,(960,170),'Still an',80,INK,'serif','mt')
+        text(d,(960,315),'INTERNATIONAL MASTER',132,INK,'display','mt')
+        text(d,(960,515),'IM',250,INK,'display','mt')
+        text(d,(960,760),'not yet a Grandmaster',76,RED,'hand','mt')
+        underline(d,650,850,620,RED,7)
+    elif mode=='comparison':
+        text(d,(cx,165),'The title gap',70,INK,'serif','mt')
+        text(d,(px+270,335),'IM',190,INK,'display','mt')
+        text(d,(px+810,335),'GM',190,INK,'display','mt')
+        arrow(d,(px+410,460),(px+670,460),RED,8)
+        small(d,px+270,585,'2018 / CURRENT',INK,'mt'); small(d,px+810,585,'2500 + NORMS',INK,'mt')
+        text(d,(cx,745),'same player, different title',68,RED,'hand','mt')
+    elif mode=='requirements':
+        text(d,(cx,155),'Two things. One title.',66,INK,'serif','mt')
+        if variant==1:
+            text(d,(cx,320),'27',245,INK,'display','mt'); text(d,(cx,620),'GAMES',95,INK,'display','mt')
+            text(d,(cx,770),'usually three norms',66,RED,'hand','mt')
+        else:
+            text(d,(px+270,325),'2500',180,INK,'display','mt'); text(d,(px+810,325),'27',180,INK,'display','mt')
+            small(d,px+270,570,'FIDE CLASSICAL',INK,'mt'); small(d,px+810,570,'GAMES / NORMS',INK,'mt')
+            text(d,(cx,720),'rating + norms',78,RED,'hand','mt'); underline(d,px+255,830,570,RED,6)
+    elif mode=='norms':
+        if variant==2:
+            text(d,(960,140),'27 games.',96,INK,'serif','mt'); tally(d,280,360,27,1.05); text(d,(960,720),'qualifying events',80,RED,'hand','mt')
+        elif variant==1:
+            text(d,(960,155),'A strong field matters.',88,INK,'serif','mt'); text(d,(960,320),'2600+',245,INK,'display','mt')
+            text(d,(960,670),'performance, not just wins',76,RED,'hand','mt'); underline(d,530,800,860,RED,7)
+        else:
+            text(d,(960,145),'Not just a tournament win.',86,INK,'serif','mt')
+            for x,n in [(320,'01'),(960,'02'),(1600,'03')]:
+                small(d,x,315,'NORM '+n,INK,'mt'); text(d,(x,385),'2600+',150,INK,'display','mt'); small(d,x,610,'PERFORMANCE',INK,'mt')
+            line(d,[(620,320),(620,650)],'#7C7057',3); line(d,[(1300,320),(1300,650)],'#7C7057',3)
+            text(d,(960,760),'27 games on the usual route',72,RED,'hand','mt')
+    elif mode=='rating':
+        if variant==3:
+            small(d,cx,160,'THE RATING REQUIREMENT',INK,'mt'); text(d,(cx,300),'2500',230,INK,'display','mt'); text(d,(cx,620),'FIDE classical',78,INK,'serif','mt'); text(d,(cx,770),'minimum rating',72,RED,'hand','mt')
+        elif variant==1:
+            small(d,cx,160,'HIGHEST CLASSICAL RATING',INK,'mt'); text(d,(cx,300),'2421',230,INK,'display','mt'); text(d,(cx,620),'2018 peak',78,INK,'serif','mt'); text(d,(cx,770),'22 years old',72,RED,'hand','mt')
+        elif variant==2:
+            small(d,cx,160,'THE GAP TO 2500',INK,'mt'); text(d,(cx,300),'182',245,INK,'display','mt'); text(d,(cx,635),'points to go',78,INK,'serif','mt'); circle(d,(px+220,320,px+860,650),RED,8)
+        else:
+            small(d,cx,160,'FIDE CLASSICAL',INK,'mt'); text(d,(cx,300),'2318',230,INK,'display','mt'); text(d,(cx,620),'Levy today',78,INK,'serif','mt'); text(d,(cx,770),'December 2026',70,RED,'hand','mt')
+    elif mode=='peak':
+        text(d,(cx,155),'Even at his best…',68,INK,'serif','mt')
+        if variant==1:
+            text(d,(cx,320),'79',245,INK,'display','mt'); text(d,(cx,635),'points below 2500',66,INK,'serif','mt'); underline(d,px+220,770,640,RED,7)
+        else:
+            text(d,(cx,320),'2421',220,INK,'display','mt'); text(d,(cx,635),'August 2018',68,INK,'serif','mt'); text(d,(cx,765),'79 short',78,RED,'hand','mt')
+    elif mode=='projection':
+        text(d,(960,145),'If he improves every year…',82,INK,'serif','mt')
+        if variant==1:
+            text(d,(960,320),'+10',235,INK,'display','mt'); text(d,(960,625),'18.2 years',115,INK,'display','mt'); text(d,(960,780),'not guaranteed',78,RED,'hand','mt'); circle(d,(570,590,1350,760),RED,8)
+        elif variant==2:
+            text(d,(960,320),'182 ÷ 20',175,INK,'display','mt'); text(d,(960,590),'9.1 years',140,INK,'display','mt'); text(d,(960,780),'a thought experiment',76,RED,'hand','mt')
+        else:
+            text(d,(340,350),'+20',145,INK,'display','mt'); text(d,(1260,350),'9.1 years',140,INK,'display','mt'); arrow(d,(620,450),(820,450),RED,8)
+            text(d,(340,620),'+10',145,INK,'display','mt'); text(d,(1260,620),'18.2 years',140,INK,'display','mt'); arrow(d,(620,720),(820,720),RED,8)
+            text(d,(960,785),'constant improvement is not guaranteed',64,RED,'hand','mt')
+    elif mode=='cohort':
+        if variant==1:
+            text(d,(cx,155),'Just one.',82,INK,'serif','mt'); text(d,(cx,320),'1',260,RED,'display','mt'); text(d,(cx,650),'became GM',72,INK,'serif','mt'); text(d,(cx,780),'in five years',72,RED,'hand','mt')
+        elif variant==2:
+            text(d,(cx,155),'The five-year window',65,INK,'serif','mt'); text(d,(cx,320),'281',230,INK,'display','mt'); text(d,(cx,630),'International Masters',62,INK,'serif','mt'); text(d,(cx,780),'one became GM',72,RED,'hand','mt')
+        else:
+            text(d,(cx,155),'The cited cohort',72,INK,'serif','mt'); text(d,(cx,320),'281',230,INK,'display','mt'); text(d,(cx,630),'International Masters',62,INK,'serif','mt'); small(d,cx,740,'AGES 28–32 / 2280–2370',INK,'mt'); text(d,(cx,780),'five years',68,RED,'hand','mt')
+    elif mode=='percent':
+        if variant==1:
+            text(d,(960,170),'1 in 281',100,INK,'serif','mt'); text(d,(960,330),'0.36%',250,INK,'display','mt'); text(d,(960,700),'not a personal probability',76,RED,'hand','mt')
+        else:
+            text(d,(960,140),'The cited statistic',88,INK,'serif','mt'); text(d,(960,320),'0.36%',260,INK,'display','mt'); text(d,(960,700),'not lifetime odds',80,RED,'hand','mt'); underline(d,600,810,720,RED,7)
+        small(d,960,825,'CITED CHESS.COM ANALYSIS / NOT INDEPENDENTLY VERIFIED',MUTED,'mt')
+    elif mode=='individual':
+        text(d,(cx,155),'Not Levy’s odds',70,INK,'serif','mt')
+        if variant==1:
+            text(d,(cx,340),'An individual.',95,INK,'display','mt'); text(d,(cx,520),'Different circumstances.',62,INK,'serif','mt'); text(d,(cx,740),'training • opportunities • experience',62,RED,'hand','mt')
+        else:
+            for y,v in [(345,'TRAINING'),(505,'OPPORTUNITIES'),(665,'EXPERIENCE')]: text(d,(cx,y),v,88,INK,'display','mt')
+            underline(d,px+180,460,600,RED,6); underline(d,px+120,620,720,RED,6); underline(d,px+190,780,580,RED,6)
+    elif mode=='quote':
+        if variant==1:
+            text(d,(cx,155),'Younger players.',75,INK,'serif','mt'); text(d,(cx,340),'MORE TIME',112,INK,'display','mt'); text(d,(cx,505),'& ENERGY.',112,INK,'display','mt'); text(d,(cx,740),'— Levy Rozman',64,RED,'hand','mt')
+        elif variant==2:
+            text(d,(cx,155),'His own words.',75,INK,'serif','mt'); text(d,(cx,330),'OCTOBER',120,INK,'display','mt'); text(d,(cx,500),'2026',160,INK,'display','mt'); text(d,(cx,740),'El Mundo interview',66,RED,'hand','mt')
+        else:
+            text(d,(cx,155),'“I probably will never',66,INK,'serif','mt'); text(d,(cx,280),'be a GM.”',100,INK,'serif','mt'); underline(d,px+240,430,600,RED,7)
+            small(d,cx,560,'— LEVY ROZMAN',INK,'mt'); text(d,(cx,730),'October 2026 / El Mundo',64,RED,'hand','mt')
+    elif mode=='verdict':
+        text(d,(960,150),'The verdict',92,WHITE,'serif','mt',2,'#111111')
+        if variant==1:
+            text(d,(960,340),'STILL POSSIBLE.',155,WHITE,'display','mt',3,'#111111'); text(d,(960,590),'NOT LIKELY.',170,GOLD,'display','mt',3,'#111111')
+        else:
+            text(d,(960,340),'POSSIBLE.',175,WHITE,'display','mt',3,'#111111'); text(d,(960,600),'NOT LIKELY.',175,GOLD,'display','mt',3,'#111111')
+    elif mode=='legacy':
+        if variant==1:
+            text(d,(cx,155),'The title?',82,INK,'serif','mt'); text(d,(cx,330),'NOT THE',125,INK,'display','mt'); text(d,(cx,500),'LEGACY.',145,INK,'display','mt'); text(d,(cx,720),'His impact is bigger.',76,RED,'hand','mt'); underline(d,px+210,830,660,RED,7)
+        else:
+            text(d,(cx,155),'The irony',75,INK,'serif','mt'); text(d,(cx,330),'MILLIONS',125,INK,'display','mt'); text(d,(cx,490),'TAUGHT.',145,INK,'display','mt'); text(d,(cx,720),'Title ≠ impact.',82,RED,'hand','mt'); underline(d,px+250,830,580,RED,7)
+    elif mode=='end':
+        text(d,(960,190),'THE GM QUESTION.',145,INK,'display','mt'); text(d,(960,440),'What do you think?',100,INK,'serif','mt'); underline(d,620,590,680,RED,7)
+        small(d,960,710,'LEVY ROZMAN / GOTHAMCHESS',INK,'mt'); small(d,960,805,'FIDE • EL MUNDO • CITED CHESS.COM ANALYSIS',MUTED,'mt')
+    else:
+        text(d,(960,400),'LEVY ROZMAN',150,INK,'display','mt')
+    return im if transparent else im.convert('RGB')
 
 
-def overlay_label(value: str) -> Image.Image:
-    im=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(im)
-    d.rounded_rectangle((78,82,78+min(700, len(value)*19+65),151),radius=15,fill=(15,19,25,215),outline=GOLD,width=2)
-    text(d,(105,101),value.upper(),27,WHITE,'extra')
-    return im
+def overlay_label(value:str)->Image.Image:
+    im=Image.new('RGBA',(W,H),(0,0,0,0)); d=ImageDraw.Draw(im); width=min(760,len(value)*18+56)
+    d.rounded_rectangle((72,74,72+width,142),radius=8,fill=(0,0,0,190)); text(d,(100,93),value.upper(),28,WHITE,'sans'); return im
 
 
 def main():
     import argparse
-    p=argparse.ArgumentParser(); p.add_argument('--out',type=Path,default=ROOT/'.cache'/'graphics'); args=p.parse_args(); args.out.mkdir(parents=True,exist_ok=True)
-    for mode in ['title','requirements','norms','rating','peak','projection','cohort','percent','individual','quote','verdict','comparison','legacy','end']:
-        for variant in range(3 if mode=='rating' else 1):
-            name=f'{mode}-{variant}.png'; graphic(mode,variant).save(args.out/name)
-    print(args.out)
-
+    p=argparse.ArgumentParser(); p.add_argument('--out',type=Path,default=ROOT/'.cache'/'graphics'); a=p.parse_args(); a.out.mkdir(parents=True,exist_ok=True)
+    for mode in ['title','still_im','comparison','requirements','norms','rating','peak','projection','cohort','percent','individual','quote','verdict','legacy','end']:
+        variants=4 if mode=='rating' else (3 if mode in {'norms','projection','cohort','quote'} else (2 if mode in {'title','requirements','peak','percent','individual','verdict','legacy'} else 1))
+        for v in range(variants): graphic(mode,v).save(a.out/f'{mode}-{v}.png')
+    print(a.out)
 
 if __name__=='__main__': main()

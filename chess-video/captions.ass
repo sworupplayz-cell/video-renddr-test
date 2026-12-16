@@ -8,102 +8,102 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Montserrat ExtraBold,54,&H00E3EFF4,&H004CC9F2,&H00101418,&H80101418,1,0,0,0,100,100,0,0,1,3,2,2,90,90,68,1
+Style: Default,Montserrat ExtraBold,56,&H00F4F4F4,&H003DC8F2,&H00101010,&H00101010,1,0,0,0,100,100,0,0,3,12,0,2,90,90,120,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.14,0:00:02.36,Default,,0,0,0,,Levy Rozman has beaten {\c&H004CC9F2&}Grandmasters,{\c&H00E3EFF4&}
+Dialogue: 0,0:00:00.14,0:00:02.36,Default,,0,0,0,,Levy Rozman has beaten {\c&H003DC8F2&}Grandmasters,{\c&H00F4F4F4&}
 Dialogue: 0,0:00:02.65,0:00:04.20,Default,,0,0,0,,teaches millions of people how to
-Dialogue: 0,0:00:04.23,0:00:06.28,Default,,0,0,0,,play chess, and is probably {\c&H004CC9F2&}one{\c&H00E3EFF4&}
+Dialogue: 0,0:00:04.23,0:00:06.28,Default,,0,0,0,,play chess, and is probably {\c&H003DC8F2&}one{\c&H00F4F4F4&}
 Dialogue: 0,0:00:06.32,0:00:08.36,Default,,0,0,0,,of the most recognizable chess players
 Dialogue: 0,0:00:08.39,0:00:09.29,Default,,0,0,0,,on the internet.
 Dialogue: 0,0:00:09.62,0:00:11.08,Default,,0,0,0,,But here's something interesting.
 Dialogue: 0,0:00:11.40,0:00:12.49,Default,,0,0,0,,Despite all of that,
-Dialogue: 0,0:00:12.87,0:00:14.73,Default,,0,0,0,,he's still an International Master.
+Dialogue: 0,0:00:12.87,0:00:14.73,Default,,0,0,0,,he's {\c&H003DC8F2&}still{\c&H00F4F4F4&} an International Master.
 Dialogue: 0,0:00:15.10,0:00:16.62,Default,,0,0,0,,And today, we're going to use
 Dialogue: 0,0:00:16.66,0:00:18.90,Default,,0,0,0,,mathematics to explore how likely he
-Dialogue: 0,0:00:18.94,0:00:20.96,Default,,0,0,0,,is to become a {\c&H004CC9F2&}Grandmaster{\c&H00E3EFF4&} before
+Dialogue: 0,0:00:18.94,0:00:20.96,Default,,0,0,0,,is to become a {\c&H003DC8F2&}Grandmaster{\c&H00F4F4F4&} before
 Dialogue: 0,0:00:21.00,0:00:21.71,Default,,0,0,0,,he dies.
 Dialogue: 0,0:00:22.15,0:00:24.40,Default,,0,0,0,,First, let's look at the requirements.
 Dialogue: 0,0:00:24.75,0:00:25.77,Default,,0,0,0,,On the usual route,
-Dialogue: 0,0:00:26.12,0:00:28.49,Default,,0,0,0,,Levy needs a {\c&H004CC9F2&}FIDE{\c&H00E3EFF4&} classical rating
-Dialogue: 0,0:00:28.71,0:00:31.61,Default,,0,0,0,,of at least {\c&H004CC9F2&}2500{\c&H00E3EFF4&} and {\c&H004CC9F2&}Grandmaster{\c&H00E3EFF4&}
-Dialogue: 0,0:00:31.65,0:00:34.85,Default,,0,0,0,,norms covering at least 27 games.
+Dialogue: 0,0:00:26.12,0:00:28.49,Default,,0,0,0,,Levy needs a {\c&H003DC8F2&}FIDE{\c&H00F4F4F4&} classical rating
+Dialogue: 0,0:00:28.71,0:00:31.61,Default,,0,0,0,,of at least {\c&H003DC8F2&}2500{\c&H00F4F4F4&} and {\c&H003DC8F2&}Grandmaster{\c&H00F4F4F4&}
+Dialogue: 0,0:00:31.65,0:00:34.85,Default,,0,0,0,,norms covering at least {\c&H003DC8F2&}27{\c&H00F4F4F4&} games.
 Dialogue: 0,0:00:35.17,0:00:37.28,Default,,0,0,0,,That's typically three norms.
 Dialogue: 0,0:00:37.61,0:00:39.83,Default,,0,0,0,,A norm isn't just winning a tournament.
 Dialogue: 0,0:00:40.16,0:00:42.53,Default,,0,0,0,,It requires an exceptional performance,
-Dialogue: 0,0:00:42.90,0:00:45.36,Default,,0,0,0,,usually at least a {\c&H004CC9F2&}2600{\c&H00E3EFF4&} performance
+Dialogue: 0,0:00:42.90,0:00:45.36,Default,,0,0,0,,usually at least a {\c&H003DC8F2&}2600{\c&H00F4F4F4&} performance
 Dialogue: 0,0:00:45.40,0:00:48.42,Default,,0,0,0,,rating against a sufficiently strong and
 Dialogue: 0,0:00:48.46,0:00:50.86,Default,,0,0,0,,internationally diverse group of opponents.
-Dialogue: 0,0:00:51.38,0:00:54.21,Default,,0,0,0,,Now, according to his December {\c&H004CC9F2&}2026{\c&H00E3EFF4&}
-Dialogue: 0,0:00:54.24,0:00:57.27,Default,,0,0,0,,{\c&H004CC9F2&}FIDE{\c&H00E3EFF4&} rating, Levy currently sits at
-Dialogue: 0,0:00:57.30,0:00:58.81,Default,,0,0,0,,{\c&H004CC9F2&}2318.{\c&H00E3EFF4&}
-Dialogue: 0,0:00:59.21,0:01:02.02,Default,,0,0,0,,That means he needs another {\c&H004CC9F2&}182{\c&H00E3EFF4&}
+Dialogue: 0,0:00:51.38,0:00:54.21,Default,,0,0,0,,Now, according to his December {\c&H003DC8F2&}2026{\c&H00F4F4F4&}
+Dialogue: 0,0:00:54.24,0:00:57.27,Default,,0,0,0,,{\c&H003DC8F2&}FIDE{\c&H00F4F4F4&} rating, Levy currently sits at
+Dialogue: 0,0:00:57.30,0:00:58.81,Default,,0,0,0,,{\c&H003DC8F2&}2318.{\c&H00F4F4F4&}
+Dialogue: 0,0:00:59.21,0:01:02.02,Default,,0,0,0,,That means he needs another {\c&H003DC8F2&}182{\c&H00F4F4F4&}
 Dialogue: 0,0:01:02.05,0:01:03.93,Default,,0,0,0,,rating points just to reach the
 Dialogue: 0,0:01:03.96,0:01:05.17,Default,,0,0,0,,rating requirement.
 Dialogue: 0,0:01:05.43,0:01:07.24,Default,,0,0,0,,And here's where things get interesting.
 Dialogue: 0,0:01:07.53,0:01:09.63,Default,,0,0,0,,His highest-ever classical rating was
-Dialogue: 0,0:01:09.66,0:01:12.94,Default,,0,0,0,,{\c&H004CC9F2&}2421,{\c&H00E3EFF4&} which he achieved back in
-Dialogue: 0,0:01:12.97,0:01:15.89,Default,,0,0,0,,{\c&H004CC9F2&}2018,{\c&H00E3EFF4&} when he was just 22
+Dialogue: 0,0:01:09.66,0:01:12.94,Default,,0,0,0,,{\c&H003DC8F2&}2421,{\c&H00F4F4F4&} which he achieved back in
+Dialogue: 0,0:01:12.97,0:01:15.89,Default,,0,0,0,,{\c&H003DC8F2&}2018,{\c&H00F4F4F4&} when he was just {\c&H003DC8F2&}22{\c&H00F4F4F4&}
 Dialogue: 0,0:01:15.92,0:01:16.72,Default,,0,0,0,,years old.
 Dialogue: 0,0:01:17.01,0:01:19.04,Default,,0,0,0,,So even at his absolute peak,
-Dialogue: 0,0:01:19.46,0:01:21.61,Default,,0,0,0,,he was still {\c&H004CC9F2&}79{\c&H00E3EFF4&} points away
+Dialogue: 0,0:01:19.46,0:01:21.61,Default,,0,0,0,,he was {\c&H003DC8F2&}still{\c&H00F4F4F4&} {\c&H003DC8F2&}79{\c&H00F4F4F4&} points away
 Dialogue: 0,0:01:21.64,0:01:22.95,Default,,0,0,0,,from the required rating.
 Dialogue: 0,0:01:23.42,0:01:25.38,Default,,0,0,0,,But let's calculate how long it could take.
-Dialogue: 0,0:01:25.75,0:01:28.15,Default,,0,0,0,,Imagine Levy improves by 20 rating
+Dialogue: 0,0:01:25.75,0:01:28.15,Default,,0,0,0,,Imagine Levy improves by {\c&H003DC8F2&}20{\c&H00F4F4F4&} rating
 Dialogue: 0,0:01:28.19,0:01:29.31,Default,,0,0,0,,points every year.
-Dialogue: 0,0:01:29.66,0:01:32.97,Default,,0,0,0,,At that rate, gaining {\c&H004CC9F2&}182{\c&H00E3EFF4&} points
-Dialogue: 0,0:01:33.16,0:01:35.45,Default,,0,0,0,,would take approximately 9 years.
-Dialogue: 0,0:01:35.76,0:01:37.43,Default,,0,0,0,,If he improves by just 10
+Dialogue: 0,0:01:29.66,0:01:32.97,Default,,0,0,0,,At that rate, gaining {\c&H003DC8F2&}182{\c&H00F4F4F4&} points
+Dialogue: 0,0:01:33.16,0:01:35.45,Default,,0,0,0,,would take approximately {\c&H003DC8F2&}9{\c&H00F4F4F4&} years.
+Dialogue: 0,0:01:35.76,0:01:37.43,Default,,0,0,0,,If he improves by just {\c&H003DC8F2&}10{\c&H00F4F4F4&}
 Dialogue: 0,0:01:37.47,0:01:39.40,Default,,0,0,0,,points per year, it would take
-Dialogue: 0,0:01:39.44,0:01:41.27,Default,,0,0,0,,more than 18 years.
+Dialogue: 0,0:01:39.44,0:01:41.27,Default,,0,0,0,,more than {\c&H003DC8F2&}18{\c&H00F4F4F4&} years.
 Dialogue: 0,0:01:41.64,0:01:43.45,Default,,0,0,0,,And that's assuming he keeps improving
-Dialogue: 0,0:01:43.49,0:01:46.20,Default,,0,0,0,,consistently, which is extremely difficult
+Dialogue: 0,0:01:43.49,0:01:46.20,Default,,0,0,0,,consistently, which is extremely {\c&H003DC8F2&}difficult{\c&H00F4F4F4&}
 Dialogue: 0,0:01:46.24,0:01:47.03,Default,,0,0,0,,at this level.
 Dialogue: 0,0:01:47.34,0:01:49.61,Default,,0,0,0,,But rating isn't even the biggest problem.
-Dialogue: 0,0:01:50.03,0:01:51.79,Default,,0,0,0,,Remember those {\c&H004CC9F2&}Grandmaster{\c&H00E3EFF4&} norms?
+Dialogue: 0,0:01:50.03,0:01:51.79,Default,,0,0,0,,Remember those {\c&H003DC8F2&}Grandmaster{\c&H00F4F4F4&} norms?
 Dialogue: 0,0:01:52.17,0:01:53.42,Default,,0,0,0,,Levy needs to perform at a
-Dialogue: 0,0:01:53.46,0:01:55.77,Default,,0,0,0,,{\c&H004CC9F2&}Grandmaster{\c&H00E3EFF4&} level in separate qualifying
+Dialogue: 0,0:01:53.46,0:01:55.77,Default,,0,0,0,,{\c&H003DC8F2&}Grandmaster{\c&H00F4F4F4&} level in separate qualifying
 Dialogue: 0,0:01:55.81,0:01:56.42,Default,,0,0,0,,tournaments.
-Dialogue: 0,0:01:56.84,0:01:59.44,Default,,0,0,0,,Even reaching {\c&H004CC9F2&}2500{\c&H00E3EFF4&} doesn't automatically
-Dialogue: 0,0:01:59.48,0:02:00.87,Default,,0,0,0,,make someone a {\c&H004CC9F2&}Grandmaster.{\c&H00E3EFF4&}
+Dialogue: 0,0:01:56.84,0:01:59.44,Default,,0,0,0,,Even reaching {\c&H003DC8F2&}2500{\c&H00F4F4F4&} doesn't automatically
+Dialogue: 0,0:01:59.48,0:02:00.87,Default,,0,0,0,,make someone a {\c&H003DC8F2&}Grandmaster.{\c&H00F4F4F4&}
 Dialogue: 0,0:02:01.45,0:02:04.18,Default,,0,0,0,,Now, let's look at some statistics.
-Dialogue: 0,0:02:04.62,0:02:09.49,Default,,0,0,0,,A cited Chess.com analysis examined {\c&H004CC9F2&}281{\c&H00E3EFF4&}
-Dialogue: 0,0:02:09.74,0:02:13.26,Default,,0,0,0,,International Masters who were between 28
-Dialogue: 0,0:02:13.43,0:02:16.03,Default,,0,0,0,,and 32 years old and rated
-Dialogue: 0,0:02:16.06,0:02:19.50,Default,,0,0,0,,between 2280 and 2370.
+Dialogue: 0,0:02:04.62,0:02:09.49,Default,,0,0,0,,A cited Chess.com analysis examined {\c&H003DC8F2&}281{\c&H00F4F4F4&}
+Dialogue: 0,0:02:09.74,0:02:13.26,Default,,0,0,0,,International Masters who were between {\c&H003DC8F2&}28{\c&H00F4F4F4&}
+Dialogue: 0,0:02:13.43,0:02:16.03,Default,,0,0,0,,and {\c&H003DC8F2&}32{\c&H00F4F4F4&} years old and rated
+Dialogue: 0,0:02:16.06,0:02:19.50,Default,,0,0,0,,between {\c&H003DC8F2&}2280{\c&H00F4F4F4&} and {\c&H003DC8F2&}2370.{\c&H00F4F4F4&}
 Dialogue: 0,0:02:19.82,0:02:21.21,Default,,0,0,0,,These players were in a similar
 Dialogue: 0,0:02:21.24,0:02:22.28,Default,,0,0,0,,position to Levy.
-Dialogue: 0,0:02:22.67,0:02:24.69,Default,,0,0,0,,And guess how many became {\c&H004CC9F2&}Grandmasters{\c&H00E3EFF4&}
+Dialogue: 0,0:02:22.67,0:02:24.69,Default,,0,0,0,,And guess how many became {\c&H003DC8F2&}Grandmasters{\c&H00F4F4F4&}
 Dialogue: 0,0:02:24.72,0:02:26.39,Default,,0,0,0,,within the following five years?
-Dialogue: 0,0:02:26.71,0:02:27.42,Default,,0,0,0,,Just {\c&H004CC9F2&}one.{\c&H00E3EFF4&}
-Dialogue: 0,0:02:27.80,0:02:31.74,Default,,0,0,0,,That's approximately a {\c&H004CC9F2&}0.36%{\c&H00E3EFF4&} success rate,
-Dialogue: 0,0:02:32.10,0:02:34.67,Default,,0,0,0,,or roughly {\c&H004CC9F2&}one{\c&H00E3EFF4&} in {\c&H004CC9F2&}281.{\c&H00E3EFF4&}
+Dialogue: 0,0:02:26.71,0:02:27.42,Default,,0,0,0,,Just {\c&H003DC8F2&}one.{\c&H00F4F4F4&}
+Dialogue: 0,0:02:27.80,0:02:31.74,Default,,0,0,0,,That's approximately a {\c&H003DC8F2&}0.36%{\c&H00F4F4F4&} success rate,
+Dialogue: 0,0:02:32.10,0:02:34.67,Default,,0,0,0,,or roughly {\c&H003DC8F2&}one{\c&H00F4F4F4&} in {\c&H003DC8F2&}281.{\c&H00F4F4F4&}
 Dialogue: 0,0:02:34.97,0:02:36.77,Default,,0,0,0,,Of course, this doesn't mean Levy
-Dialogue: 0,0:02:36.80,0:02:40.60,Default,,0,0,0,,personally has exactly a {\c&H004CC9F2&}0.36%{\c&H00E3EFF4&} chance.
+Dialogue: 0,0:02:36.80,0:02:40.60,Default,,0,0,0,,personally has exactly a {\c&H003DC8F2&}0.36%{\c&H00F4F4F4&} chance.
 Dialogue: 0,0:02:40.97,0:02:42.43,Default,,0,0,0,,He's an individual with different
 Dialogue: 0,0:02:42.46,0:02:44.95,Default,,0,0,0,,circumstances, training opportunities and
 Dialogue: 0,0:02:44.98,0:02:46.25,Default,,0,0,0,,competitive experience.
-Dialogue: 0,0:02:46.49,0:02:48.23,Default,,0,0,0,,But it illustrates how difficult this
+Dialogue: 0,0:02:46.49,0:02:48.23,Default,,0,0,0,,But it illustrates how {\c&H003DC8F2&}difficult{\c&H00F4F4F4&} this
 Dialogue: 0,0:02:48.26,0:02:49.18,Default,,0,0,0,,journey can be.
-Dialogue: 0,0:02:49.89,0:02:51.91,Default,,0,0,0,,And there's {\c&H004CC9F2&}one{\c&H00E3EFF4&} more interesting detail.
-Dialogue: 0,0:02:52.15,0:02:54.38,Default,,0,0,0,,In an October {\c&H004CC9F2&}2026{\c&H00E3EFF4&} interview,
+Dialogue: 0,0:02:49.89,0:02:51.91,Default,,0,0,0,,And there's {\c&H003DC8F2&}one{\c&H00F4F4F4&} more interesting detail.
+Dialogue: 0,0:02:52.15,0:02:54.38,Default,,0,0,0,,In an October {\c&H003DC8F2&}2026{\c&H00F4F4F4&} interview,
 Dialogue: 0,0:02:54.71,0:02:56.70,Default,,0,0,0,,Levy himself said he probably would
-Dialogue: 0,0:02:56.73,0:02:58.34,Default,,0,0,0,,never become a {\c&H004CC9F2&}Grandmaster,{\c&H00E3EFF4&}
-Dialogue: 0,0:02:58.68,0:03:00.15,Default,,0,0,0,,mentioning how difficult it is to
+Dialogue: 0,0:02:56.73,0:02:58.34,Default,,0,0,0,,{\c&H003DC8F2&}never{\c&H00F4F4F4&} become a {\c&H003DC8F2&}Grandmaster,{\c&H00F4F4F4&}
+Dialogue: 0,0:02:58.68,0:03:00.15,Default,,0,0,0,,mentioning how {\c&H003DC8F2&}difficult{\c&H00F4F4F4&} it is to
 Dialogue: 0,0:03:00.18,0:03:02.09,Default,,0,0,0,,compete with younger players who have
 Dialogue: 0,0:03:02.12,0:03:04.17,Default,,0,0,0,,enormous amounts of energy and time
 Dialogue: 0,0:03:04.35,0:03:05.66,Default,,0,0,0,,to dedicate to chess.
 Dialogue: 0,0:03:06.22,0:03:08.21,Default,,0,0,0,,So, what's the final verdict?
-Dialogue: 0,0:03:08.60,0:03:11.18,Default,,0,0,0,,Mathematically, becoming a {\c&H004CC9F2&}Grandmaster{\c&H00E3EFF4&} is
-Dialogue: 0,0:03:11.21,0:03:12.66,Default,,0,0,0,,still possible for Levy.
+Dialogue: 0,0:03:08.60,0:03:11.18,Default,,0,0,0,,Mathematically, becoming a {\c&H003DC8F2&}Grandmaster{\c&H00F4F4F4&} is
+Dialogue: 0,0:03:11.21,0:03:12.66,Default,,0,0,0,,{\c&H003DC8F2&}still{\c&H00F4F4F4&} {\c&H003DC8F2&}possible{\c&H00F4F4F4&} for Levy.
 Dialogue: 0,0:03:12.97,0:03:14.67,Default,,0,0,0,,But based on his current rating,
 Dialogue: 0,0:03:15.07,0:03:16.57,Default,,0,0,0,,the remaining requirements and the
 Dialogue: 0,0:03:16.60,0:03:18.40,Default,,0,0,0,,statistics of similar players,
-Dialogue: 0,0:03:18.80,0:03:20.64,Default,,0,0,0,,the odds are clearly against him.
-Dialogue: 0,0:03:21.07,0:03:23.20,Default,,0,0,0,,And honestly, even if Levy never
-Dialogue: 0,0:03:23.23,0:03:24.85,Default,,0,0,0,,gets that {\c&H004CC9F2&}Grandmaster{\c&H00E3EFF4&} title,
+Dialogue: 0,0:03:18.80,0:03:20.64,Default,,0,0,0,,the {\c&H003DC8F2&}odds{\c&H00F4F4F4&} are clearly against him.
+Dialogue: 0,0:03:21.07,0:03:23.20,Default,,0,0,0,,And honestly, even if Levy {\c&H003DC8F2&}never{\c&H00F4F4F4&}
+Dialogue: 0,0:03:23.23,0:03:24.85,Default,,0,0,0,,gets that {\c&H003DC8F2&}Grandmaster{\c&H00F4F4F4&} title,
 Dialogue: 0,0:03:25.20,0:03:27.02,Default,,0,0,0,,there's something pretty ironic about the
 Dialogue: 0,0:03:27.05,0:03:28.50,Default,,0,0,0,,fact that a man who has
 Dialogue: 0,0:03:28.53,0:03:30.75,Default,,0,0,0,,taught millions of people chess might
-Dialogue: 0,0:03:30.78,0:03:33.17,Default,,0,0,0,,never hold the game's highest playing title.
+Dialogue: 0,0:03:30.78,0:03:33.17,Default,,0,0,0,,{\c&H003DC8F2&}never{\c&H00F4F4F4&} hold the game's {\c&H003DC8F2&}highest{\c&H00F4F4F4&} playing title.

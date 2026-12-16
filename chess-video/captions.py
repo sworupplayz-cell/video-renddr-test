@@ -133,14 +133,21 @@ def ass_time(t: float) -> str:
 def srt_time(t: float) -> str:
     ms=int(round(max(0,t)*1000)); return f'{ms//3600000:02d}:{(ms//60000)%60:02d}:{(ms//1000)%60:02d},{ms%1000:03d}'
 
-HIGHLIGHT={'grandmaster','grandmasters','2500','2600','2318','2421','182','79','281','0.36%','one','im','gm','fide','2018','2026'}
+HIGHLIGHT={'grandmaster':2,'grandmasters':2,'2500':1,'2600':1,'2318':1,'2421':1,'182':1,'79':1,'281':1,'0.36%':1,'one':3,'im':4,'gm':4,'fide':6,'2018':5,'2026':5,'not':3,'never':3,'still':4,'possible':4,'odds':4,'difficult':4,'highest':4,'27':1,'20':1,'10':1,'9':1,'18':1,'28':1,'32':1,'2280':1,'2370':1,'22':1}
+
+
+def emphasized(text: str) -> set[int]:
+    tokens=text.split(); options=[]
+    for i,token in enumerate(tokens):
+        clean=token.strip('.,!?;:()"“”').lower()
+        if clean in HIGHLIGHT: options.append((HIGHLIGHT[clean],i))
+    return {i for _,i in sorted(options)[:2]}
 
 
 def ass_text(text: str) -> str:
-    out=[]
-    for token in text.split():
-        clean=token.strip('.,!?;:()"“”').lower()
-        if clean in HIGHLIGHT: out.append(r'{\c&H004CC9F2&}'+token+r'{\c&H00E3EFF4&}')
+    out=[]; selected=emphasized(text)
+    for i,token in enumerate(text.split()):
+        if i in selected: out.append(r'{\c&H003DC8F2&}'+token+r'{\c&H00F4F4F4&}')
         else: out.append(token)
     return ' '.join(out)
 
@@ -156,7 +163,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Montserrat ExtraBold,54,&H00E3EFF4,&H004CC9F2,&H00101418,&H80101418,1,0,0,0,100,100,0,0,1,3,2,2,90,90,68,1
+Style: Default,Montserrat ExtraBold,56,&H00F4F4F4,&H003DC8F2,&H00101010,&H00101010,1,0,0,0,100,100,0,0,3,12,0,2,90,90,120,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -167,6 +174,41 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         if b-a<0.08: continue
         lines.append(f'Dialogue: 0,{ass_time(a-offset)},{ass_time(b-offset)},Default,,0,0,0,,{ass_text(c["text"])}\n')
     path.parent.mkdir(parents=True,exist_ok=True); path.write_text(''.join(lines))
+
+
+CAPTION_WIDTH=1920
+CAPTION_HEIGHT=140
+CAPTION_TOP=840
+
+
+def caption_sprite(path: Path, cues_: list[dict], offset: float, end: float, fps=30) -> tuple[int,str]:
+    """One vertical sprite strip per cue; a single FFmpeg crop switches strips.
+
+    This makes real rounded dark pills with a transparent canvas, without 12
+    simultaneous 1080p PNG inputs per render chunk.
+    """
+    from PIL import Image, ImageDraw, ImageFont
+    total=round((end-offset)*fps); rows=[]
+    for c in cues_:
+        a=max(offset,c['start']); b=min(end,c['end'])
+        if b-a<0.08: continue
+        fa=max(0,round((a-offset)*fps)); fb=min(total,round((b-offset)*fps))
+        if fb>fa: rows.append((fa,fb,c['text']))
+    sprite=Image.new('RGBA',(CAPTION_WIDTH,CAPTION_HEIGHT*(len(rows)+1)),(0,0,0,0)); d=ImageDraw.Draw(sprite)
+    f=ImageFont.truetype(str(ROOT/'assets'/'fonts'/'Montserrat-ExtraBold.ttf'),56)
+    for row,(_,_,value) in enumerate(rows,1):
+        tokens=value.split(); selected=emphasized(value); space=f.getlength(' '); widths=[f.getlength(t) for t in tokens]; total_width=sum(widths)+space*(len(tokens)-1)
+        x=(CAPTION_WIDTH-total_width)/2; y=row*CAPTION_HEIGHT+42
+        left=max(16,int(x-24)); right=min(CAPTION_WIDTH-16,int(x+total_width+24))
+        d.rounded_rectangle((left,row*CAPTION_HEIGHT+22,right,row*CAPTION_HEIGHT+118),radius=18,fill=(18,18,15,220))
+        for i,(token,width) in enumerate(zip(tokens,widths)):
+            d.text((x,y),token,font=f,fill='#F2CC3D' if i in selected else '#F6F6F1',anchor='lt',stroke_width=0)
+            x+=width+space
+    path.parent.mkdir(parents=True,exist_ok=True); sprite.save(path)
+    expr='0'
+    for i,(fa,fb,_) in enumerate(rows,1):
+        expr=f'if(between(n,{fa},{fb-1}),{i*CAPTION_HEIGHT},{expr})'
+    return len(rows),expr
 
 
 def write_srt(path: Path, cues_: list[dict]):

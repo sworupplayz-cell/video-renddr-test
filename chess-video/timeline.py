@@ -1,58 +1,49 @@
 #!/usr/bin/env python3
+"""Semantic, frame-quantized edit plan; hard cuts, short holds, real chess footage."""
 from __future__ import annotations
 import json
-import math
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
 NARRATION=json.loads((ROOT/'narration.json').read_text())
 
-# Every shot changes at ~3 seconds. A mix of real B-roll, sourced stills and
-# purposeful data graphics; no random effects or neon overlays.
-SECTIONS={
- 'hook': [('title',0,None),('levy_intro',0,'LEVY ROZMAN • GOTHAMCHESS'),('stock_board',0,None),('dark_knight',0,None),('stream_board',0,'ONLINE • GOTHAMCHESS'),('comparison',0,None),('levy_face',0,None)],
- 'requirements': [('requirements',0,None),('dark_pieces',0,None),('norms',0,None),('warm_pieces',0,None),('requirements',0,None),('stream_alt',0,'CHESS ANALYSIS • GOTHAMCHESS'),('norms',0,None)],
- 'rating': [('rating',0,None),('warm_board',0,None),('rating',1,None),('peak',0,None),('rating',2,None),('levy_face',0,'LEVY ROZMAN • FIDE CLASSICAL'),('rating',2,None)],
- 'projection': [('projection',0,None),('dark_knight',0,None),('projection',0,None),('norms',0,None),('stream_board',0,'CONSISTENCY IS THE PROBLEM'),('warm_pieces',0,None),('norms',0,None),('warm_board',0,None),('projection',0,None),('dark_pieces',0,None),('stock_board',0,None),('projection',0,None)],
- 'statistics': [('cohort',0,None),('percent',0,None),('stock_board',0,None),('cohort',0,None),('percent',0,None),('individual',0,None),('dark_pieces',0,None),('warm_board',0,None)],
- 'interview': [('quote',0,None),('levy_face',0,'EL MUNDO • OCTOBER 2026'),('quote',1,None),('warm_board',0,None),('quote',0,None)],
- 'verdict': [('verdict',0,None),('comparison',0,None),('dark_knight',0,None),('legacy',0,None),('levy_close',0,None),('stock_board',0,None),('verdict',0,None),('levy_face',0,None),('end',0,None)],
+# Each tuple is (spoken anchor, visual mode, variant). Anchors come from the
+# aligned narration. The 72-shot cut averages ~2.97 seconds, with short 1.5–2s
+# emphasis cuts and occasional 4s holds, matching the supplied reference pacing.
+EDIT={
+ 'hook': [(0,'title',0),(3.6,'levy_intro',0),(6.8,'levy_side',0),(9.3,'warm_pieces',0),(11.4,'still_im',0),(14.3,'comparison',0),(17.0,'levy_face',0),(19.3,'title',1)],
+ 'requirements': [(22.058367346938773,'requirements',0),(24.7,'dark_knight',0),(27.0,'requirements',0),(29.3,'rating',3),(32.3,'norms',2),(35.2,'warm_board',0),(37.6,'norms',0),(40.2,'stream_face',0),(43.6,'norms',1),(47.0,'dark_close',0)],
+ 'rating': [(51.26365079365079,'rating',0),(54.0,'levy_face',0),(57.1,'rating',0),(59.2,'rating',2),(62.4,'warm_board',0),(65.4,'levy_side',0),(67.5,'rating',1),(71.7,'peak',0),(75.0,'levy_close',0),(79.5,'peak',1)],
+ 'projection': [(83.33659863945579,'projection',0),(85.7,'warm_pieces',0),(89.7,'projection',2),(93.0,'dark_knight',0),(95.8,'projection',1),(98.8,'dark_close',0),(101.6,'projection',0),(105.0,'warm_board',0),(107.3,'norms',0),(110.0,'stream_board',0),(112.2,'requirements',1),(115.2,'warm_close',0),(118.6,'requirements',0)],
+ 'statistics': [(121.33419501133787,'cohort',0),(124.6,'dark_pieces',0),(127.5,'cohort',0),(131.6,'cohort',2),(135.5,'warm_close',0),(139.8,'levy_face',0),(142.7,'cohort',2),(146.7,'cohort',1),(149.0,'percent',0),(152.1,'percent',1),(155.0,'individual',0),(158.5,'percent',1),(161.0,'individual',1),(163.7,'levy_close',0),(166.5,'dark_knight',0)],
+ 'interview': [(169.66018140589568,'quote',2),(172.2,'levy_face',0),(174.7,'quote',0),(177.5,'levy_close',0),(180.2,'quote',1),(183.0,'warm_board',0)],
+ 'verdict': [(186.07126984126984,'verdict',0),(188.6,'dark_pieces',0),(191.5,'verdict',1),(194.2,'comparison',0),(197.3,'dark_knight',0),(200.4,'levy_face',0),(203.0,'legacy',0),(206.0,'levy_intro',0),(209.0,'legacy',1),(211.5,'end',0)],
 }
 
-FOOTAGE={'levy_intro','levy_face','levy_close','stream_board','stream_alt','tournament','dark_knight','dark_pieces','warm_board','warm_pieces'}
+FOOTAGE={'levy_intro','levy_face','levy_close','levy_side','stream_board','stream_face','stream_alt','tournament','dark_knight','dark_pieces','warm_board','warm_pieces','dark_close','warm_close'}
 STOCK={'stock_board':'unsplash-chess.jpg','stock_king':'pexels-king.jpg','stock_pieces':'pexels-board.jpg'}
 
 
 def load_timings(path: Path) -> list[dict]:
     if path.exists(): return json.loads(path.read_text())
-    # Fallback is only for a plan preview; final renders require aligned timings.
     return [{'id':n['id'],'start':i*28,'duration':28,'end':i*28+28,'words':[]} for i,n in enumerate(NARRATION)]
 
 
-def plan(timings: list[dict], target: float=3.15, fps: int=30) -> dict:
+def plan(timings: list[dict], target: float=3.0, fps: int=30) -> dict:
     shots=[]; sections=[]; cursor=0.0
     for n in NARRATION:
         item=next((x for x in timings if x['id']==n['id']),None)
         if not item: raise ValueError(f'Missing timing: {n["id"]}')
         start=float(item['start']); end=float(item['end']); duration=end-start
         if duration<=0: raise ValueError(f'Bad timing for {n["id"]}')
-        count=max(1,round(duration/target))
-        # Avoid tiny last shots and enforce 2–4s where possible.
-        if count>1 and duration/count<2.0: count=math.floor(duration/2.0)
-        if count<1: count=1
-        if duration/count>4.0: count=math.ceil(duration/4.0)
-        seq=SECTIONS[n['section']]
+        seq=EDIT[n['section']]; boundaries=[start]+[a for a,_,_ in seq[1:]]+[end]
+        if any(a>=b for a,b in zip(boundaries,boundaries[1:])): raise ValueError(f'Non-increasing edit anchors in {n["id"]}')
         section={'id':n['id'],'section':n['section'],'start':start,'end':end,'shots':[]}
-        for i in range(count):
-            # Quantize cumulative boundaries, not each shot independently: otherwise
-            # every boundary can accumulate a frame of drift across parallel chunks.
-            fa=round((start+duration*i/count)*fps); fb=round((start+duration*(i+1)/count)*fps)
-            a=fa/fps; b=fb/fps
-            mode,variant,label=seq[i%len(seq)]
-            if n['section']=='statistics' and mode=='stock_board' and i>=8: variant=1
-            # First and last shots have deliberate fades; internal shots are clean cuts.
-            transition='fade_in' if i==0 and n['section']!='hook' else ('fade_out' if n['id']=='07-verdict' and i==count-1 else 'cut')
-            shot={'index':len(shots),'section':n['section'],'mode':mode,'variant':variant,'label':label,'start':a,'end':b,'duration':b-a,'frame_start':fa,'frame_end':fb,'frames':fb-fa,'transition':transition}
+        for i,(_,mode,variant) in enumerate(seq):
+            fa=round(boundaries[i]*fps); fb=round(boundaries[i+1]*fps); a=fa/fps; b=fb/fps
+            if fb<=fa: raise ValueError(f'Empty frame range in {n["id"]}: {i}')
+            transition='fade_out' if n['id']=='07-verdict' and i==len(seq)-1 else 'cut'
+            shot={'index':len(shots),'section':n['section'],'mode':mode,'variant':variant,'label':None,'start':a,'end':b,'duration':b-a,'frame_start':fa,'frame_end':fb,'frames':fb-fa,'transition':transition}
             shots.append(shot); section['shots'].append(shot['index'])
         sections.append(section); cursor=max(cursor,end)
     return {'fps':30,'width':1920,'height':1080,'duration':cursor,'shots':shots,'sections':sections}

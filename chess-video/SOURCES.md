@@ -16,10 +16,11 @@
 
 - User-supplied `Will-Levy-Become-a-Grandmaster-QHD-60fps.mp4`: short sanitized B-roll crops only; old subtitles and narration are not used. The full private original is not committed to Git.
 - User-supplied `Nobody Will Ever Reach 4000 Elo V3 - No Music - 1440p60.mp4`: style/pacing reference only; not copied into the final edit.
-- Unsplash photo, Nathan Bailly: https://unsplash.com/photos/chess-pieces-on-a-board-with-dark-background-QL412-8eQhI — Unsplash License (https://unsplash.com/license).
+- Optional Unsplash photo (not used in the final timeline), Nathan Bailly: https://unsplash.com/photos/chess-pieces-on-a-board-with-dark-background-QL412-8eQhI — Unsplash License (https://unsplash.com/license).
 - Optional Pexels photo (not used in the final timeline), 세훈 예 / yesehoon: https://www.pexels.com/photo/white-against-black-16965506/ — Pexels License (https://www.pexels.com/license).
 - Optional Pexels photo (not used in the final timeline), Nothing Ahead / Ian Panelo: https://www.pexels.com/photo/close-up-of-a-chess-king-piece-4576332/ — Pexels License (https://www.pexels.com/license).
-- Montserrat font: SIL Open Font License 1.1; license included in `assets/fonts/OFL.txt`.
+- Montserrat, Anton, Playfair Display Italic and Caveat fonts: SIL Open Font License 1.1; licenses included in `assets/fonts/`.
+- Local crumpled-paper texture from the workspace toolkit, used as a subtle paper background.
 - Background score and sound design: original synthesis in `audio.py`; no third-party music is used.
 
 ## Arithmetic
