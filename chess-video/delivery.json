@@ -1,72 +1,72 @@
 {
   "file": "chess-delivery.tar",
-  "size": 102656000,
-  "sha256": "36d15e245d53f3947d42adb6de872cd2cf2042bff555620d164c3d8923d1237b",
+  "size": 102328320,
+  "sha256": "332f58d02aefec9c58418d6f06fb933eda4fef321268b5c9fe84d2aeee9c4920",
   "chunks": [
     {
-      "sha": "17d68b9b594070e54d871273c0e646a803044a64",
+      "sha": "7a96f1252416b4a704b240984bfd98ecd6d9cc28",
       "size": 8388608,
-      "sha256": "6987c8ccb3595c54ba1d0584f4900eb4b0823f94bad81a9194c81c1cc71c3be7"
+      "sha256": "d03b60651cf0bc34a76c5a2b27ea2b7dba6a3bf69606a4180b476df0777e5516"
     },
     {
-      "sha": "c2d7790120bae0db572fc6fc040fa3a221b4f3b0",
+      "sha": "b175399971a837d71e0c6895139daacbff211869",
       "size": 8388608,
-      "sha256": "b317884b29d8571325782d2a3d212fb0323bf57172d53eff5e54cc518bec792b"
+      "sha256": "0ae07549407e570844337962b238c330deb0121fa56657d0a6f1f647a5b5d74c"
     },
     {
-      "sha": "83add0726fe1f359fced4a3f9ccb2946f20afe12",
+      "sha": "3ada8ae11e5a293dc2c4ecff45e4c33e7c0d9ffb",
       "size": 8388608,
-      "sha256": "2079e14cd64a1c92bdf46a12431c68b86fae3bc1bb11aaa1f72fcdb3b854a585"
+      "sha256": "dc02dc54365169f1025a6c58937f56e6db5e3715b253f4f57cbffd629817a9bc"
     },
     {
-      "sha": "8caa9426c4c301b45cd3cc25f38a40a34dc9897c",
+      "sha": "f895e76c0c24d402276e597d76299b1caf591be3",
       "size": 8388608,
-      "sha256": "1ea9559f328ee2363ef036585705ceb88b6bdb5e5aebba5df2a1764306af1057"
+      "sha256": "b807f4460e91333c73f6ac57ffb83898da6222597c6e8390e61212f9f16d5886"
     },
     {
-      "sha": "0c3934dd1515cfaf949096988e4de89963429878",
+      "sha": "731af669aa7d54cae83ca7f48f43c8993e5bdbdf",
       "size": 8388608,
-      "sha256": "6223da23c8b62685c70d49d30cb209873719882ecc43386fddde387446e27f78"
+      "sha256": "d66792d925be4422bd499a044bb46e63ac60268df09fd6a6134a1082aeaf30e1"
     },
     {
-      "sha": "678e5de789eab3df0c6f606d8daf939b394ea9c0",
+      "sha": "dfca09638c3efd713a5c839ef9d0e84c669a4f19",
       "size": 8388608,
-      "sha256": "492a95650c22ab39224d161b8725e76d4d1986377d6c572ba8dbd7ca67eba316"
+      "sha256": "a20722484a0e29a470930c30d390a38320f3296c93b3571b4fef926ecc233b74"
     },
     {
-      "sha": "d887ca340352502640025ff7dc0bb533d112486a",
+      "sha": "690d1ed68ef788b8c899704e52855efb7565a203",
       "size": 8388608,
-      "sha256": "5e016bd6cc460def27cad99360160bf86902c48b69ccc5df9a8f94f5d6415afb"
+      "sha256": "8e507e45cbfe228822cd05b7cd8c98afb980564517d2197880343b76fe076330"
     },
     {
-      "sha": "922fe4fd032323c15bd92adba7d6e670b8b2ebae",
+      "sha": "b04f5eaf201b8896149d853f6fe93960cf72c972",
       "size": 8388608,
-      "sha256": "b322d90c1e895d9e83bbdb0304f0a8db4a2f8c4d3831019f01caec046afba233"
+      "sha256": "20cd9c7992089f46a9540896a62180d1858de5090a7594f78065aba544822e81"
     },
     {
-      "sha": "a3d80651fb1dc29b31c1015f542679433ff50969",
+      "sha": "37410cd7ee01cf1d6a5a4e521ba668751a2814b5",
       "size": 8388608,
-      "sha256": "8f28203b9f48632b452c99d9e83a7ad8bc24e1d1dfd4f0c406ff5f248adf6bea"
+      "sha256": "96125384f82290d1e378d149676e16e2191fe26cbc1665411d00dc217679cfc5"
     },
     {
-      "sha": "50c44913fad9d90f2d3f92725227c2fa607eb8ee",
+      "sha": "a130fa89076148bd89f5f5b8699f6d774256a0fa",
       "size": 8388608,
-      "sha256": "6bd135dcf70ff35846299a4ce6a270aa65e7773bd85595dff5de6a42816ea40b"
+      "sha256": "79ecb7bab29a10e8f811e488e0b8974c02d3f6d3b9fc164b93c1aef7d47f9925"
     },
     {
-      "sha": "efc3326fe9ad83bac800e371836ffa4aac6b141b",
+      "sha": "d7e6b020c99f6cf9c1bd280b8797320c6d7c731b",
       "size": 8388608,
-      "sha256": "7d3f6df91690d60c529be8b3a120e57a4f54c61709b3d6a4aa44dd5f0c040a50"
+      "sha256": "459ac85e5b9ec1c8c59ea1c5576e7f543c54c63f514fdb7bd45f624e8b348400"
     },
     {
-      "sha": "df3a3e49ce52777d40df04136e68833decc81188",
+      "sha": "1c590ff20ab3b71728c9cd67dadf2a16f0f795c3",
       "size": 8388608,
-      "sha256": "7cc19f09c05d197cd35741830029dc7c7f7cb14c91e549b4b521cf0dd0986f38"
+      "sha256": "5558451b76982212f3d14d60ff8900a9c5fa5dc6cf8ea6e9a542646338e3d073"
     },
     {
-      "sha": "16880bf319116ccef1722099e309fd8eecc5c87b",
-      "size": 1992704,
-      "sha256": "4faac8b768b29dca3e57c45950059cb8e34dde53b9a01f966d6746981fddab11"
+      "sha": "26d2ce9979d18f9f7a4591868e30f753fbbe1bd1",
+      "size": 1665024,
+      "sha256": "d856a2a6b91fedd00c0a9e7a65353ff8398752c94a98694ed826f468ae8268a1"
     }
   ]
 }
