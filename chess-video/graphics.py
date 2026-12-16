@@ -18,7 +18,7 @@ FONTS=ROOT/'assets'/'fonts'; STOCK=ROOT/'assets'/'stock'; FOOTAGE=ROOT/'assets'/
 # Paper/footage split layouts. The renderer replaces the poster half with real
 # motion from the same supplied clip; the poster is also a clean preview fallback.
 SPLIT={'comparison':('left','levy_face'),'requirements':('left','warm_board'),'rating':('right','warm_board'),
-       'peak':('left','levy_face'),'cohort':('left','tournament'),'individual':('right','levy_face'),
+       'peak':('left','levy_face'),'cohort':('left','warm_board'),'individual':('right','levy_face'),
        'quote':('left','levy_face'),'legacy':('right','levy_close')}
 DYNAMIC={'title':'dark_knight','verdict':'dark_pieces'}
 
@@ -26,7 +26,7 @@ DYNAMIC={'title':'dark_knight','verdict':'dark_pieces'}
 def media_for(mode,variant=0):
     if mode in SPLIT:
         side,name=SPLIT[mode]
-        choices={'rating':{1:'dark_knight',2:'warm_pieces'},'cohort':{1:'dark_pieces',2:'warm_close',3:'dark_knight',4:'warm_close'},
+        choices={'rating':{1:'dark_knight',2:'warm_pieces'},'cohort':{1:'dark_pieces',2:'warm_pieces',3:'dark_knight',4:'warm_board'},
                  'quote':{1:'levy_close',2:'levy_intro'},'individual':{1:'levy_close'},
                  'peak':{1:'levy_side'},'requirements':{1:'warm_pieces'},'legacy':{1:'levy_intro'}}
         return side,choices.get(mode,{}).get(variant,name)
