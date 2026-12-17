@@ -1,0 +1,101 @@
+name: Render Goat 3D Video (Blender)
+
+# Renders goat_3d/goat_scene.py on GitHub-hosted runners (CPU Cycles).
+# The 792 frames (33 s at 24 fps) are split into 8 parallel jobs, joined in a
+# final job, and muxed with goat_3d/voice.wav.
+
+on:
+  push:
+    branches:
+      - arena/ee129742-video-renddr-test
+    paths:
+      - 'goat_3d/**'
+      - '.github/workflows/render-goat-3d.yml'
+  workflow_dispatch:
+
+env:
+  BLENDER_VERSION: 4.2.18
+  TOTAL_FRAMES: 792
+  SAMPLES: 32
+
+jobs:
+  render_chunks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blender and system libraries
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libxxf86vm1 xz-utils
+          wget -q "https://download.blender.org/release/Blender4.2/blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          tar -xf "blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          echo "$PWD/blender-${BLENDER_VERSION}-linux-x64" >> "$GITHUB_PATH"
+
+      - name: Render frame range for chunk ${{ matrix.chunk }}
+        working-directory: goat_3d
+        run: |
+          CHUNKS=8
+          CHUNK_SIZE=$(( (TOTAL_FRAMES + CHUNKS - 1) / CHUNKS ))
+          START=$(( ${{ matrix.chunk }} * CHUNK_SIZE + 1 ))
+          END=$(( START + CHUNK_SIZE - 1 ))
+          if [ "$END" -gt "$TOTAL_FRAMES" ]; then END=$TOTAL_FRAMES; fi
+          if [ "$START" -gt "$END" ]; then
+            echo "Nothing to render for chunk ${{ matrix.chunk }}"
+            mkdir -p frames
+            exit 0
+          fi
+          echo "Rendering frames ${START}-${END} of ${TOTAL_FRAMES}"
+          mkdir -p frames
+          blender -b -P goat_scene.py -- --start "$START" --end "$END" --out frames --samples "$SAMPLES"
+
+      - name: Upload frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: chunk-${{ matrix.chunk }}
+          path: goat_3d/frames/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  stitch:
+    needs: render_chunks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all frames
+        uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          merge-multiple: true
+          path: goat_3d/frames
+
+      - name: Check frame count
+        working-directory: goat_3d
+        run: |
+          COUNT=$(ls frames/frame_*.png | wc -l)
+          echo "Found $COUNT frames (expected $TOTAL_FRAMES)"
+          if [ "$COUNT" -ne "$TOTAL_FRAMES" ]; then
+            echo "Missing frames - a render chunk failed." >&2
+            exit 1
+          fi
+
+      - name: Encode video and add voiceover
+        working-directory: goat_3d
+        run: |
+          ffmpeg -y -framerate 24 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 video_only.mp4
+          ffmpeg -y -i video_only.mp4 -i voice.wav -c:v copy -af apad -c:a aac -b:a 192k -shortest goat_final.mp4
+          ls -lh goat_final.mp4
+
+      - name: Upload final MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: goat-final-720p
+          path: goat_3d/goat_final.mp4
+          retention-days: 14
