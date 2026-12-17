@@ -1,0 +1,66 @@
+name: Stitch Goat 3D Video
+
+# Joins the frames rendered by "Render Goat 3D Video (Blender)" and adds the
+# voiceover. Uses the frames from RENDER_RUN_ID so the 8 render jobs don't run
+# again. Set RENDER_RUN_ID to a newer run if you re-render.
+
+on:
+  push:
+    branches:
+      - arena/ee129742-video-renddr-test
+    paths:
+      - '.github/workflows/stitch-goat-3d.yml'
+  workflow_dispatch:
+
+env:
+  RENDER_RUN_ID: 50144851998
+  TOTAL_FRAMES: 792
+
+jobs:
+  stitch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -version | head -n 1
+
+      - name: Download frames from render run
+        uses: actions/download-artifact@v4
+        with:
+          pattern: chunk-*
+          merge-multiple: true
+          path: goat_3d/frames
+          run-id: 50144851998
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check frame count
+        working-directory: goat_3d
+        run: |
+          COUNT=$(ls frames/frame_*.png | wc -l)
+          echo "Found $COUNT frames (expected $TOTAL_FRAMES)"
+          if [ "$COUNT" -ne "$TOTAL_FRAMES" ]; then
+            echo "Missing frames - a render chunk failed." >&2
+            exit 1
+          fi
+
+      - name: Encode video and add voiceover
+        working-directory: goat_3d
+        run: |
+          ffmpeg -y -framerate 24 -i frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 video_only.mp4
+          ffmpeg -y -i video_only.mp4 -i voice.wav -c:v copy -af apad -c:a aac -b:a 192k -shortest goat_final.mp4
+          ls -lh goat_final.mp4
+
+      - name: Upload final MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: goat-final-720p
+          path: goat_3d/goat_final.mp4
+          retention-days: 14
