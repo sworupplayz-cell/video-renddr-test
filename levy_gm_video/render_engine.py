@@ -421,14 +421,19 @@ class EditorialRenderer:
         d.rectangle([cx - lw, 676, cx + lw, 681], fill=(245, 241, 234))
         return bg
 
-    def _render_gm_requirements(self, shot: dict, local_t: float, dur: float) -> Image.Image:
+    def _render_gm_requirements(self, shot: dict, local_t: float, dur: float, timeline_t: float) -> Image.Image:
         im = self._paper_frame()
         self._add_paper_ledger_grid(im, spacing=80, alpha=90)
         d = ImageDraw.Draw(im)
         self._draw_editorial_header(d, "FIDE TITLE REGULATIONS", "TWO SEPARATE HURDLES", on_cream=True, y=96)
 
         phase = shot["phase"]
-        p_bar = 1.0 if phase == "norms" else ease_out_cubic(local_t / 1.45)
+        # Use absolute narration time, not scene-entry time (the scene starts
+        # earlier, and cross-dissolves may pre-roll it). Land on 2500 during
+        # the spoken "rating of 2500" cue, then keep it visible.
+        start = shot.get("counter_start", shot["start"])
+        end = shot.get("counter_end", start + 1.45)
+        p_bar = ease_in_out_cubic((timeline_t - start) / max(0.01, end - start))
         p_norm = ease_out_cubic(local_t / 0.50) if phase == "norms" else 0.0
 
         # Card 1: Rating 2500
@@ -438,13 +443,14 @@ class EditorialRenderer:
         d = ImageDraw.Draw(im)
         d.text((185, 315), "REQUIREMENT 01", font=self.fonts.get("bold", 22), fill=CRIMSON)
         d.text((185, 355), "FIDE CLASSICAL", font=self.fonts.get("xbold", 34), fill=INK)
-        val_now = int(round(2000 + 500 * p_bar))
+        val_now = int(round(2500 * p_bar))
         d.text((185, 412), str(val_now), font=self.fonts.get("black", 136), fill=EMERALD)
         # Progress bar
         bx0, by0, bx1, by1 = 185, 595, 865, 642
         d.rounded_rectangle([bx0, by0, bx1, by1], radius=10, fill=(228, 222, 210))
-        fill_w = int((bx1 - bx0) * (0.20 + 0.80 * p_bar))
-        d.rounded_rectangle([bx0, by0, bx0 + fill_w, by1], radius=10, fill=EMERALD)
+        fill_w = int((bx1 - bx0) * p_bar)
+        if fill_w > 0:
+            d.rounded_rectangle([bx0, by0, bx0 + fill_w, by1], radius=min(10, fill_w // 2), fill=EMERALD)
         d.text((185, 668), "Published classical standard rating", font=self.fonts.get("bold", 24), fill=SLATE)
         d.text((185, 704), "Blitz & Rapid ratings do NOT count", font=self.fonts.get("bold", 22), fill=SLATE)
 
@@ -922,7 +928,7 @@ class EditorialRenderer:
         if k == "title_hook":
             return self._render_title_hook(shot, local_t, dur, frame_idx)
         if k == "gm_requirements":
-            return self._render_gm_requirements(shot, local_t, dur)
+            return self._render_gm_requirements(shot, local_t, dur, t)
         if k == "profile_card":
             return self._render_profile_card(shot, local_t, dur)
         if k == "rating_scale":

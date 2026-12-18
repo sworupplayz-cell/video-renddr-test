@@ -9,7 +9,7 @@ def build_timeline(use_ffprobe=False):
         (0.0, 'clip', 'levy_red_hands.mp4', {'badge': ('GOTHAMCHESS', 'CHESS FOR MILLIONS')}),
         (7.2, 'photo_split', 'levy_suit_skeptical.jpg', {'eyebrow':'CURRENT FIDE TITLE', 'big':'IM', 'sub':'INTERNATIONAL MASTER', 'accent':'crimson'}),
         (13.4, 'title_hook', 'wood_mist_duel.mp4', {'line1':'WILL LEVY ROZMAN', 'line2':'BECOME A GRANDMASTER?'}),
-        (19.0, 'gm_requirements', '', {'phase':'rating', 'phase_changes':[(26.2, 'norms')]}),
+        (19.0, 'gm_requirements', '', {'phase':'rating', 'counter_start':22.118, 'counter_end':25.65, 'phase_changes':[(26.2, 'norms')]}),
         (28.4, 'clip', 'wood_king_rim.mp4', {'badge':('GM PERFORMANCE','2600+ TPR')}),
         (36.0, 'photo', 'tournament_hall.jpg', {'badge':('NORM CONDITIONS','TITLES · FEDERATIONS')}),
         (44.7, 'profile_card', 'levy_cutout_black.png', {}),
