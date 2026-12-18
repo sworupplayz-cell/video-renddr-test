@@ -1,0 +1,226 @@
+name: Render Levy Rozman GM Documentary (1080p30 Parallel)
+
+on:
+  push:
+    branches:
+      - arena/ae3c68f2-video-renddr-test
+    paths:
+      - 'levy_gm_video/**'
+      - '.github/workflows/render-levy-gm.yml'
+  workflow_dispatch:
+    inputs:
+      chunks:
+        description: 'Number of parallel render chunks'
+        required: false
+        default: '8'
+      crf:
+        description: 'x264 CRF quality'
+        required: false
+        default: '21'
+
+jobs:
+  plan:
+    name: Plan timeline
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      total_frames: ${{ steps.plan.outputs.total_frames }}
+      total_duration: ${{ steps.plan.outputs.total_duration }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ffmpeg + Python core deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python -m pip install --quiet numpy pillow scipy
+      - id: plan
+        env:
+          CHUNKS: ${{ inputs.chunks || '8' }}
+        run: |
+          PLAN=$(python levy_gm_video/render_engine.py --print-plan --chunks "$CHUNKS" | grep '^RENDER_PLAN=' | tail -1 | cut -d= -f2-)
+          echo "Plan: $PLAN"
+          python - "$PLAN" <<'PY'
+          import json, os, sys
+          plan = json.loads(sys.argv[1])
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"matrix={json.dumps({'include': plan['include']})}\n")
+              out.write(f"total_frames={plan['total_frames']}\n")
+              out.write(f"total_duration={plan['total_duration']}\n")
+          PY
+
+  audio:
+    name: Master audio + align subtitles
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: levy_gm_video/requirements.txt
+      - name: Install ffmpeg + deps (incl. faster-whisper)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python -m pip install --quiet -r levy_gm_video/requirements.txt
+      - name: Build mastered WAV + exact aligned SRT
+        run: |
+          mkdir -p out_audio
+          python levy_gm_video/audio_build.py \
+            --out-wav out_audio/master.wav \
+            --out-cues out_audio/aligned_cues.json \
+            --out-srt out_audio/Will-Levy-Become-a-Grandmaster-1080p30.en.srt
+          ls -lh out_audio/
+          head -n 20 out_audio/Will-Levy-Become-a-Grandmaster-1080p30.en.srt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-and-subs
+          path: out_audio/*
+          retention-days: 3
+
+  render:
+    name: Render chunk ${{ matrix.index }}
+    needs: [plan, audio]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install ffmpeg + Python deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python -m pip install --quiet numpy pillow scipy
+      - uses: actions/download-artifact@v4
+        with:
+          name: audio-and-subs
+          path: out_audio
+      - name: Render frames ${{ matrix.start }}-${{ matrix.end }}
+        env:
+          CRF: ${{ inputs.crf || '21' }}
+        run: |
+          python levy_gm_video/render_engine.py \
+            --cues out_audio/aligned_cues.json \
+            --start-frame "${{ matrix.start }}" \
+            --end-frame "${{ matrix.end }}" \
+            --crf "$CRF" --preset fast \
+            --out "chunk-${{ matrix.index }}.mp4"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: render-chunk-${{ matrix.index }}
+          path: chunk-${{ matrix.index }}.mp4
+          retention-days: 1
+
+  stitch:
+    name: Stitch, QA & mux final 1080p30 MP4
+    needs: [plan, audio, render]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ffmpeg + Pillow
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install --quiet pillow
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: render-chunk-*
+          merge-multiple: true
+          path: chunks
+      - uses: actions/download-artifact@v4
+        with:
+          name: audio-and-subs
+          path: out_audio
+      - name: Concatenate chunks, mux mastered audio & verify decode
+        env:
+          DURATION: ${{ needs.plan.outputs.total_duration }}
+        run: |
+          mkdir -p out_final
+          : > concat.txt
+          for f in $(find chunks -name 'chunk-*.mp4' | sort -t- -k2 -n); do
+            echo "file '$PWD/$f'" >> concat.txt
+          done
+          cat concat.txt
+          ffmpeg -y -v warning -f concat -safe 0 -i concat.txt -c copy video_only.mp4
+          OUT="out_final/Will-Levy-Become-a-Grandmaster-1080p30.mp4"
+          ffmpeg -y -v warning -i video_only.mp4 -i out_audio/master.wav \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k \
+            -movflags +faststart -t "$DURATION" "$OUT"
+          cp out_audio/Will-Levy-Become-a-Grandmaster-1080p30.en.srt out_final/
+          ls -lh out_final/
+          ffprobe -v error -show_entries \
+            format=duration,size,bit_rate:stream=codec_name,width,height,r_frame_rate,sample_rate,channels \
+            -of default=noprint_wrappers=1 "$OUT"
+          ffmpeg -v error -i "$OUT" -f null - && echo "FULL DECODE CHECK: OK"
+          # Build 16-frame QA contact sheet straight from final stitched MP4
+          python3 - <<'PY'
+          import subprocess, os
+          from PIL import Image, ImageDraw
+          mp4 = "out_final/Will-Levy-Become-a-Grandmaster-1080p30.mp4"
+          dur = float(subprocess.check_output(
+              ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+               "-of", "default=noprint_wrappers=1:nokey=1", mp4], text=True).strip())
+          n = 16
+          sheet = Image.new("RGB", (4 * 480, 4 * 270), (16, 18, 20))
+          d = ImageDraw.Draw(sheet)
+          for i in range(n):
+              t = min(dur - 0.8, 1.5 + i * (dur - 4.0) / (n - 1))
+              jpg = f"/tmp/qa_{i:02d}.jpg"
+              subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.2f}", "-i", mp4,
+                              "-frames:v", "1", "-vf", "scale=480:270", "-q:v", "4", jpg], check=True)
+              im = Image.open(jpg).convert("RGB")
+              x, y = (i % 4) * 480, (i // 4) * 270
+              sheet.paste(im, (x, y))
+              d.rectangle([x + 6, y + 6, x + 135, y + 28], fill=(0, 0, 0))
+              d.text((x + 12, y + 10), f"{int(t // 60)}:{t % 60:04.1f}", fill=(255, 224, 120))
+          sheet.save("out_final/qa_contact_sheet.jpg", quality=88)
+          PY
+          ls -lh out_final/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Levy-Rozman-GM-1080p30
+          path: out_final/*
+          retention-days: 14
+
+  gdrive_upload:
+    name: Upload to Google Drive (when configured)
+    needs: stitch
+    runs-on: ubuntu-latest
+    env:
+      GDRIVE_CREDENTIALS_JSON: ${{ secrets.GDRIVE_CREDENTIALS_JSON }}
+      GDRIVE_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+    steps:
+      - uses: actions/download-artifact@v4
+        if: ${{ env.GDRIVE_CREDENTIALS_JSON != '' && env.GDRIVE_FOLDER_ID != '' }}
+        with:
+          name: Levy-Rozman-GM-1080p30
+          path: out_final
+      - name: Upload MP4 and SRT via Drive API
+        run: |
+          if [ -z "${GDRIVE_CREDENTIALS_JSON:-}" ] || [ -z "${GDRIVE_FOLDER_ID:-}" ]; then
+            echo "Drive secrets not configured; skipping in-workflow Drive upload (artifact ready for download/upload)."
+            exit 0
+          fi
+          python3 -m pip install --quiet google-api-python-client google-auth
+          python3 - <<'PY'
+          import json, os
+          from google.oauth2 import service_account
+          from googleapiclient.discovery import build
+          from googleapiclient.http import MediaFileUpload
+          creds_info = json.loads(os.environ["GDRIVE_CREDENTIALS_JSON"])
+          creds = service_account.Credentials.from_service_account_info(
+              creds_info, scopes=["https://www.googleapis.com/auth/drive.file"])
+          service = build("drive", "v3", credentials=creds)
+          folder_id = os.environ["GDRIVE_FOLDER_ID"]
+          for fname, mime in [
+              ("Will-Levy-Become-a-Grandmaster-1080p30.mp4", "video/mp4"),
+              ("Will-Levy-Become-a-Grandmaster-1080p30.en.srt", "application/x-subrip"),
+          ]:
+              media = MediaFileUpload(os.path.join("out_final", fname), mimetype=mime, resumable=True)
+              res = service.files().create(body={"name": fname, "parents": [folder_id]},
+                                           media_body=media, fields="id,webViewLink").execute()
+              print("Uploaded:", res)
+          PY
