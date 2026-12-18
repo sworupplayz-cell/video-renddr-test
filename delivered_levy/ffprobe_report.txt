@@ -1,9 +1,9 @@
 === FILE SIZES ===
-total 48M
--rw-r--r-- 1 runner runner 6.5K Dec 18 18:22 Will-Levy-Become-a-Grandmaster-1080p30.en.srt
--rw-r--r-- 1 runner runner  47M Dec 18 18:22 Will-Levy-Become-a-Grandmaster-1080p30.mp4
--rw-r--r-- 1 runner runner   19 Dec 18 18:22 ffprobe_report.txt
--rw-r--r-- 1 runner runner 279K Dec 18 18:22 qa_contact_sheet.jpg
+total 35M
+-rw-r--r-- 1 runner runner 6.5K Dec 18 23:18 Will-Levy-Become-a-Grandmaster-1080p30.en.srt
+-rw-r--r-- 1 runner runner  35M Dec 18 23:18 Will-Levy-Become-a-Grandmaster-1080p30.mp4
+-rw-r--r-- 1 runner runner   19 Dec 18 23:18 ffprobe_report.txt
+-rw-r--r-- 1 runner runner 289K Dec 18 23:18 qa_contact_sheet.jpg
 === FFPROBE ===
 codec_name=h264
 profile=High
@@ -17,7 +17,7 @@ sample_rate=48000
 channels=2
 r_frame_rate=0/0
 duration=209.200000
-size=49208555
-bit_rate=1881780
+size=35822756
+bit_rate=1369895
 === DECODE CHECK ===
 FULL DECODE: OK
