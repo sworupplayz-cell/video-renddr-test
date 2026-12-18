@@ -905,6 +905,11 @@ class EditorialRenderer:
     def render_shot(self, shot: dict, t: float, frame_idx: int) -> Image.Image:
         local_t = max(0.0, t - shot["start"])
         dur = max(0.1, shot["end"] - shot["start"])
+        # Update facts on the same graphic at the spoken beat, without a shot change.
+        for phase_time, phase_name in shot.get("phase_changes", []):
+            if t >= phase_time:
+                shot = dict(shot, phase=phase_name)
+                local_t = t - phase_time
         k = shot["kind"]
         if k == "clip":
             return self._render_clip(shot, local_t, dur, frame_idx)
@@ -1005,8 +1010,8 @@ class EditorialRenderer:
         sh = shots[cur_idx]
         if cur_idx > 0:
             prev = shots[cur_idx - 1]
-            same_graphic = prev["kind"] == sh["kind"] and sh["kind"] not in ("clip", "photo", "photo_split")
-            overlap = min(0.36, (prev["end"] - prev["start"]) * 0.20,
+            same_graphic = prev["kind"] == sh["kind"] and sh["kind"] not in ("clip", "photo", "photo_split", "big_stat_slam")
+            overlap = min(0.55, (prev["end"] - prev["start"]) * 0.20,
                           (sh["end"] - sh["start"]) * 0.20)
             active = sh if same_graphic else dict(sh, start=sh["start"] - overlap)
         else:
@@ -1017,8 +1022,8 @@ class EditorialRenderer:
         # during the overlap; shot times are deterministic across chunk boundaries.
         if cur_idx + 1 < len(shots):
             nxt = shots[cur_idx + 1]
-            same_graphic = sh["kind"] == nxt["kind"] and sh["kind"] not in ("clip", "photo", "photo_split")
-            overlap = min(0.36, (sh["end"] - sh["start"]) * 0.20,
+            same_graphic = sh["kind"] == nxt["kind"] and sh["kind"] not in ("clip", "photo", "photo_split", "big_stat_slam")
+            overlap = min(0.55, (sh["end"] - sh["start"]) * 0.20,
                           (nxt["end"] - nxt["start"]) * 0.20)
             if not same_graphic and t >= sh["end"] - overlap:
                 incoming = dict(nxt, start=nxt["start"] - overlap)
