@@ -1,4 +1,4 @@
-name: Stage Levy GM Render onto Working Branch
+name: Stage Revised Levy GM Render onto Working Branch
 
 on:
   push:
@@ -20,11 +20,11 @@ jobs:
         with:
           ref: arena/ae3c68f2-video-renddr-test
           fetch-depth: 1
-      - name: Download artifact from run 50334883436
+      - name: Download artifact from run 50358436393
         uses: actions/download-artifact@v4
         with:
           name: Levy-Rozman-GM-1080p30
-          run-id: 50334883436
+          run-id: 50358436393
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: delivered_levy
       - name: Write ffprobe report and verify file sizes
@@ -48,5 +48,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add delivered_levy
-          git commit -m "Stage rendered Levy Rozman GM 1080p30 video, SRT, and QA sheet [skip ci]"
+          git commit -m "Stage revised original-narration render and QA [skip ci]"
           git push origin arena/ae3c68f2-video-renddr-test
