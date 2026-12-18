@@ -87,10 +87,8 @@ class MediaCache:
     def __init__(self):
         self.clip_durs = {}
         self.stills = {}
-        self._active_clip = None
-        self._clip_proc = None
-        self._clip_frame_idx = -1
-        self._last_frame = None
+        self._readers = {}
+        self._reader_clock = 0
 
         # Pre-build reusable textures
         yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
@@ -129,51 +127,42 @@ class MediaCache:
             self.clip_durs[name] = max(0.5, float(out))
         return self.clip_durs[name]
 
-    def _close_clip(self):
-        if self._clip_proc is not None:
-            try:
-                self._clip_proc.stdout.close()
-                self._clip_proc.kill()
-                self._clip_proc.wait(timeout=2)
-            except Exception:
-                pass
-            self._clip_proc = None
-        self._active_clip = None
-        self._clip_frame_idx = -1
+    def _close_clip(self, name):
+        reader = self._readers.pop(name, None)
+        if reader:
+            proc = reader["proc"]
+            proc.stdout.close()
+            proc.kill()
+            proc.wait()
 
     def get_clip_frame(self, name: str, t_src: float) -> Image.Image:
         dur = self.get_clip_dur(name)
-        t_src = max(0.0, min(dur - 0.05, t_src))
-        target_idx = int(round(t_src * FPS))
-        need_open = (
-            self._active_clip != name
-            or self._clip_proc is None
-            or target_idx < self._clip_frame_idx
-            or target_idx > self._clip_frame_idx + 18
-        )
-        if need_open:
-            self._close_clip()
-            seek_t = max(0.0, target_idx / float(FPS))
-            cmd = [
-                "ffmpeg", "-v", "error", "-ss", f"{seek_t:.4f}",
-                "-i", os.path.join(CLIPS_DIR, name),
-                "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-",
-            ]
-            self._clip_proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, bufsize=W * H * 3 * 2)
-            self._active_clip = name
-            self._clip_frame_idx = target_idx - 1
-
-        frame_bytes_len = W * H * 3
-        while self._clip_frame_idx < target_idx:
-            raw = self._clip_proc.stdout.read(frame_bytes_len)
-            if len(raw) < frame_bytes_len:
+        target = int(round(max(0.0, min(dur - 0.05, t_src)) * FPS))
+        reader = self._readers.get(name)
+        if reader is not None and (target < reader["idx"] or target > reader["idx"] + 18):
+            self._close_clip(name)
+            reader = None
+        if reader is None:
+            if len(self._readers) >= 2:
+                oldest = min(self._readers, key=lambda key: self._readers[key]["used"])
+                self._close_clip(oldest)
+            cmd = ["ffmpeg", "-v", "error", "-ss", f"{target / FPS:.4f}",
+                   "-i", os.path.join(CLIPS_DIR, name), "-f", "rawvideo", "-pix_fmt", "rgb24",
+                   "-s", f"{W}x{H}", "-r", str(FPS), "-"]
+            reader = {"proc": subprocess.Popen(cmd, stdout=subprocess.PIPE, bufsize=W * H * 3 * 2),
+                      "idx": target - 1, "frame": None, "used": 0}
+            self._readers[name] = reader
+        self._reader_clock += 1
+        reader["used"] = self._reader_clock
+        while reader["idx"] < target:
+            raw = reader["proc"].stdout.read(W * H * 3)
+            if len(raw) != W * H * 3:
                 break
-            self._last_frame = np.frombuffer(raw, dtype=np.uint8).reshape((H, W, 3))
-            self._clip_frame_idx += 1
-
-        if self._last_frame is None:
+            reader["frame"] = np.frombuffer(raw, dtype=np.uint8).reshape((H, W, 3)).copy()
+            reader["idx"] += 1
+        if reader["frame"] is None:
             return Image.fromarray(self.dark_bg.copy())
-        return Image.fromarray(self._last_frame.copy())
+        return Image.fromarray(reader["frame"].copy())
 
     def get_still(self, name: str) -> Image.Image:
         if name not in self.stills:
@@ -182,7 +171,8 @@ class MediaCache:
         return self.stills[name]
 
     def close(self):
-        self._close_clip()
+        for name in list(self._readers):
+            self._close_clip(name)
 
     def grade_film(self, im: Image.Image, frame_idx: int, sat: float = 0.94,
                    darken: float = 1.0, grain: bool = True) -> Image.Image:
@@ -859,8 +849,8 @@ class EditorialRenderer:
         rows = [
             ("MATHEMATICALLY POSSIBLE?", "YES", EMERALD, True),
             ("RATING GAP REMAINING", "+182 PTS", CRIMSON, phase in ("factors", "final")),
-            ("GM NORMS REMAINING", "3 NORMS", CRIMSON, phase in ("factors", "final")),
-            ("REPORTED COHORT ODDS*", "1 IN 281", GOLD_BRIGHT, phase in ("factors", "final")),
+            ("GM NORMS REQUIRED", "NORM TOTAL", CRIMSON, phase in ("factors", "final")),
+            ("PERSONAL PROBABILITY", "UNKNOWN", GOLD_BRIGHT, phase in ("factors", "final")),
         ]
         y = 262
         for lbl, val, vc, show in rows:
@@ -884,7 +874,7 @@ class EditorialRenderer:
             draw_rounded_shadow_rect(im, [x0, y0, x0 + bw, y0 + bh], radius=10,
                                      fill=CRIMSON + (255,), shadow_alpha=120, blur=20)
             d = ImageDraw.Draw(im)
-            self._draw_center_text(d, W * 0.5, y0 + 24, "ODDS ARE CLEARLY AGAINST HIM",
+            self._draw_center_text(d, W * 0.5, y0 + 24, "DIFFICULT PATH · NO PRECISE ODDS",
                                    self.fonts.get("black", int(42 * sc)), IVORY)
         self._chapter_pill(im, shot.get("chapter", ""), on_cream=False)
         return im
@@ -906,7 +896,7 @@ class EditorialRenderer:
         d.text((tx, 294), "8.2M+", font=self.fonts.get("black", 118), fill=INK)
         d.text((tx, 424), "YOUTUBE SUBSCRIBERS", font=self.fonts.get("xbold", 30), fill=SLATE)
         d.rectangle([tx, 488, tx + 640, 492], fill=CREAM_RULE)
-        d.text((tx, 520), "0 GM NORMS  ·  STILL AN IM", font=self.fonts.get("black", 38), fill=(158, 108, 18))
+        d.text((tx, 520), "STILL AN INTERNATIONAL MASTER", font=self.fonts.get("black", 38), fill=(158, 108, 18))
         d.text((tx, 582), "One of chess's greatest teachers", font=self.fonts.get("bold", 30), fill=INK)
         d.text((tx, 624), "may never hold its highest title.", font=self.fonts.get("bold", 30), fill=INK)
         self._chapter_pill(im, shot.get("chapter", ""), on_cream=True)
@@ -1013,30 +1003,28 @@ class EditorialRenderer:
                 cur_idx = i
                 break
         sh = shots[cur_idx]
-        im = self.render_shot(sh, t, frame_idx)
+        if cur_idx > 0:
+            prev = shots[cur_idx - 1]
+            same_graphic = prev["kind"] == sh["kind"] and sh["kind"] not in ("clip", "photo", "photo_split")
+            overlap = min(0.36, (prev["end"] - prev["start"]) * 0.20,
+                          (sh["end"] - sh["start"]) * 0.20)
+            active = sh if same_graphic else dict(sh, start=sh["start"] - overlap)
+        else:
+            active = sh
+        im = self.render_shot(active, t, frame_idx)
 
-        # Clean deterministic transitions at shot entry
-        tr = sh.get("tr", "cut")
-        local_t = t - sh["start"]
-        if cur_idx > 0 and tr == "dissolve" and local_t < 0.24:
-            prev_sh = shots[cur_idx - 1]
-            prev_im = self.render_shot(prev_sh, prev_sh["end"] - 0.02, frame_idx)
-            alpha = ease_in_out_cubic(local_t / 0.24)
-            im = Image.blend(prev_im, im, alpha)
-        elif cur_idx > 0 and tr == "wipe" and local_t < 0.22:
-            prev_sh = shots[cur_idx - 1]
-            prev_im = self.render_shot(prev_sh, prev_sh["end"] - 0.02, frame_idx)
-            p = ease_in_out_cubic(local_t / 0.22)
-            wx = int(W * p)
-            comp = prev_im.copy()
-            comp.paste(im.crop((0, 0, wx, H)), (0, 0))
-            if 4 < wx < W - 4:
-                ImageDraw.Draw(comp).rectangle([wx - 3, 0, wx + 3, H], fill=GOLD)
-            im = comp
-        elif cur_idx > 0 and tr == "flash" and local_t < 0.14:
-            p = 1.0 - local_t / 0.14
-            white = Image.new("RGB", (W, H), (248, 244, 236))
-            im = Image.blend(im, white, 0.55 * p * p)
+        # Dissolve across the lead-in to the next narration beat. Both shots move
+        # during the overlap; shot times are deterministic across chunk boundaries.
+        if cur_idx + 1 < len(shots):
+            nxt = shots[cur_idx + 1]
+            same_graphic = sh["kind"] == nxt["kind"] and sh["kind"] not in ("clip", "photo", "photo_split")
+            overlap = min(0.36, (sh["end"] - sh["start"]) * 0.20,
+                          (nxt["end"] - nxt["start"]) * 0.20)
+            if not same_graphic and t >= sh["end"] - overlap:
+                incoming = dict(nxt, start=nxt["start"] - overlap)
+                next_im = self.render_shot(incoming, t, frame_idx)
+                alpha = ease_in_out_cubic((t - (sh["end"] - overlap)) / overlap)
+                im = Image.blend(im, next_im, alpha)
 
         # Outro fade to black
         if sh.get("fade_out"):

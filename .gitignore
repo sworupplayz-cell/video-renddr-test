@@ -1,3 +1,7 @@
 __pycache__/
 *.py[cod]
 .DS_Store
+
+# Local virtual environment and private source downloads
+.venv/
+google_drive/

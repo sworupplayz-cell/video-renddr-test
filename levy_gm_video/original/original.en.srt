@@ -1,0 +1,383 @@
+1
+00:00:00,125 --> 00:00:02,295
+Levy Rozman teaches millions of people how
+
+2
+00:00:02,335 --> 00:00:05,492
+to play chess, and GothamChess is one of the internet's
+
+3
+00:00:05,532 --> 00:00:07,142
+most recognizable chess channels.
+
+4
+00:00:07,182 --> 00:00:08,428
+But despite that reach,
+
+5
+00:00:08,468 --> 00:00:10,269
+he remains an International Master.
+
+6
+00:00:10,309 --> 00:00:12,389
+So how realistic is a Grandmaster title
+
+7
+00:00:12,429 --> 00:00:13,340
+in his future?
+
+8
+00:00:13,380 --> 00:00:14,938
+Let's examine the FIDE rules,
+
+9
+00:00:14,978 --> 00:00:15,853
+the rating gap,
+
+10
+00:00:15,893 --> 00:00:18,923
+and what the available evidence can—and can't—tell us.
+
+11
+00:00:18,963 --> 00:00:20,554
+First, the formal requirements.
+
+12
+00:00:20,594 --> 00:00:22,078
+Under FIDE's title regulations,
+
+13
+00:00:22,118 --> 00:00:24,198
+a Grandmaster needs to reach a standard
+
+14
+00:00:24,238 --> 00:00:27,461
+rating of 2500 and achieve three qualifying
+
+15
+00:00:27,501 --> 00:00:28,382
+GM norms.
+
+16
+00:00:28,422 --> 00:00:31,569
+A GM performance is at least 2600
+
+17
+00:00:31,609 --> 00:00:33,838
+against opponents whose average rating is at
+
+18
+00:00:33,878 --> 00:00:35,961
+least 2380.
+
+19
+00:00:36,001 --> 00:00:38,639
+For a norm, the event and the mix of titled
+
+20
+00:00:38,679 --> 00:00:41,623
+players and federations must also satisfy FIDE's conditions.
+
+21
+00:00:41,663 --> 00:00:44,405
+The rating and the norms are separate hurdles.
+
+22
+00:00:44,740 --> 00:00:46,894
+On FIDE's December 2026 list,
+
+23
+00:00:46,934 --> 00:00:49,991
+Levy's standard rating is 2318.
+
+24
+00:00:50,031 --> 00:00:53,738
+That leaves 182 points to 2500.
+
+25
+00:00:53,778 --> 00:00:57,323
+His standard rating peaked at 2421 in
+
+26
+00:00:57,363 --> 00:01:00,272
+August 2018, according to FIDE's historical list.
+
+27
+00:01:00,312 --> 00:01:02,440
+He was 22 then—79 points short of
+
+28
+00:01:02,480 --> 00:01:03,570
+the rating threshold.
+
+29
+00:01:03,610 --> 00:01:04,678
+That peak is real,
+
+30
+00:01:04,719 --> 00:01:05,787
+but it's history,
+
+31
+00:01:05,827 --> 00:01:06,743
+not a forecast.
+
+32
+00:01:06,783 --> 00:01:08,364
+Here's a thought experiment.
+
+33
+00:01:08,404 --> 00:01:10,442
+If he gained 20 points every year,
+
+34
+00:01:10,482 --> 00:01:14,043
+182 points would take a little over nine years.
+
+35
+00:01:14,083 --> 00:01:15,369
+At ten points a year,
+
+36
+00:01:15,409 --> 00:01:17,235
+it would take more than eighteen.
+
+37
+00:01:17,275 --> 00:01:19,738
+But improvement doesn't arrive on a schedule.
+
+38
+00:01:19,778 --> 00:01:21,557
+Those are simple arithmetic scenarios,
+
+39
+00:01:21,597 --> 00:01:23,915
+not predictions—and the calculation still ignores
+
+40
+00:01:23,955 --> 00:01:24,811
+the norms.
+
+41
+00:01:25,146 --> 00:01:26,523
+The norms are a second,
+
+42
+00:01:26,563 --> 00:01:27,578
+independent challenge.
+
+43
+00:01:27,618 --> 00:01:29,696
+Levy would need to produce the required
+
+44
+00:01:29,736 --> 00:01:32,140
+Grandmaster-level results in qualifying events and
+
+45
+00:01:32,180 --> 00:01:33,950
+complete the necessary norm total.
+
+46
+00:01:33,990 --> 00:01:37,536
+Reaching 2500 alone would not award the title.
+
+47
+00:01:37,576 --> 00:01:39,277
+Strong performance, event conditions,
+
+48
+00:01:39,317 --> 00:01:41,500
+and a suitable opponent mix all matter.
+
+49
+00:01:41,540 --> 00:01:44,091
+The supplied script also cites a Chess.com
+
+50
+00:01:44,131 --> 00:01:46,917
+analysis of 281 International Masters,
+
+51
+00:01:46,957 --> 00:01:48,734
+ages 28 to 32,
+
+52
+00:01:48,774 --> 00:01:53,002
+rated from 2280 to 2370.
+
+53
+00:01:53,042 --> 00:01:55,209
+I couldn't locate the original analysis or
+
+54
+00:01:55,249 --> 00:01:57,270
+verify the reported five-year outcome.
+
+55
+00:01:57,310 --> 00:01:59,739
+So the cohort and its result are unconfirmed,
+
+56
+00:01:59,779 --> 00:02:02,154
+and we should not treat them as evidence.
+
+57
+00:02:02,194 --> 00:02:04,360
+That means we shouldn't repeat the claimed
+
+58
+00:02:04,400 --> 00:02:07,054
+one in 281 rate or turn it
+
+59
+00:02:07,094 --> 00:02:08,655
+into a percentage for Levy.
+
+60
+00:02:08,695 --> 00:02:10,221
+The exact source is missing,
+
+61
+00:02:10,261 --> 00:02:12,338
+and even a verified cohort result would
+
+62
+00:02:12,378 --> 00:02:14,763
+describe those players—not necessarily him.
+
+63
+00:02:15,248 --> 00:02:17,338
+A player's path depends on more than
+
+64
+00:02:17,378 --> 00:02:19,268
+age and rating: training,
+
+65
+00:02:19,308 --> 00:02:21,298
+tournament activity, time,
+
+66
+00:02:21,338 --> 00:02:24,153
+health, and personal priorities all matter.
+
+67
+00:02:24,538 --> 00:02:26,328
+We don't have a verified dataset that
+
+68
+00:02:26,368 --> 00:02:29,113
+can give Levy an honest personal probability.
+
+69
+00:02:29,518 --> 00:02:31,753
+The careful answer is uncertainty,
+
+70
+00:02:31,818 --> 00:02:33,013
+not a made-up number.
+
+71
+00:02:33,678 --> 00:02:35,148
+Levy did speak about the goal in
+
+72
+00:02:35,188 --> 00:02:37,733
+an October 2026 interview with El Mundo.
+
+73
+00:02:38,088 --> 00:02:39,428
+Asked if he still hoped to become
+
+74
+00:02:39,468 --> 00:02:41,193
+a Grandmaster, he said no,
+
+75
+00:02:41,318 --> 00:02:42,828
+that he felt too old for it,
+
+76
+00:02:42,868 --> 00:02:45,033
+and pointed to the energy of younger players.
+
+77
+00:02:45,488 --> 00:02:47,048
+He also said that when playing well
+
+78
+00:02:47,088 --> 00:02:48,733
+he could beat almost anyone,
+
+79
+00:02:48,848 --> 00:02:50,853
+but probably would never be a GM.
+
+80
+00:02:51,708 --> 00:02:53,093
+So what's the verdict?
+
+81
+00:02:53,398 --> 00:02:55,558
+Becoming a Grandmaster remains mathematically
+
+82
+00:02:55,598 --> 00:02:58,008
+possible: Levy is an International Master,
+
+83
+00:02:58,048 --> 00:02:59,663
+and the rules define a route.
+
+84
+00:03:00,038 --> 00:03:03,878
+But today's 2318 rating is 182 points
+
+85
+00:03:03,918 --> 00:03:06,738
+below 2500, and the norms are another
+
+86
+00:03:06,778 --> 00:03:07,933
+demanding hurdle.
+
+87
+00:03:08,278 --> 00:03:10,738
+The evidence supports a difficult path—not a
+
+88
+00:03:10,778 --> 00:03:12,093
+precise probability.
+
+89
+00:03:12,918 --> 00:03:14,168
+And there's a kind of irony in
+
+90
+00:03:14,208 --> 00:03:16,508
+all this: the teacher who introduced chess
+
+91
+00:03:16,548 --> 00:03:18,288
+to millions may never earn one of
+
+92
+00:03:18,328 --> 00:03:20,033
+its highest competitive titles.
+
+93
+00:03:20,448 --> 00:03:22,403
+But a title isn't the whole legacy.
+
+94
+00:03:22,728 --> 00:03:24,318
+The game is bigger than any rating,
+
+95
+00:03:24,358 --> 00:03:25,678
+and the people he brought to the
+
+96
+00:03:25,718 --> 00:03:27,179
+board are part of it.

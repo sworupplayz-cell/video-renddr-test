@@ -51,7 +51,7 @@ jobs:
           PY
 
   audio:
-    name: Master audio + align subtitles
+    name: Prepare original soundtrack + subtitles
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,14 +60,13 @@ jobs:
           python-version: '3.11'
           cache: pip
           cache-dependency-path: levy_gm_video/requirements.txt
-      - name: Install ffmpeg + deps (incl. faster-whisper)
+      - name: Install ffmpeg
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          python -m pip install --quiet -r levy_gm_video/requirements.txt
-      - name: Build mastered WAV + exact aligned SRT
+      - name: Prepare original soundtrack and matching SRT
         run: |
           mkdir -p out_audio
-          python levy_gm_video/audio_build.py \
+          python levy_gm_video/original_audio_build.py \
             --out-wav out_audio/master.wav \
             --out-cues out_audio/aligned_cues.json \
             --out-srt out_audio/Will-Levy-Become-a-Grandmaster-1080p30.en.srt
