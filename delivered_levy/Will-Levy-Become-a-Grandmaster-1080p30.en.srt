@@ -1,320 +1,320 @@
 1
-00:00:00,125 --> 00:00:02,295
+00:00:00,270 --> 00:00:02,630
 Levy Rozman teaches millions of people how
 
 2
-00:00:02,335 --> 00:00:05,492
+00:00:02,630 --> 00:00:05,170
 to play chess, and GothamChess is one of the internet's
 
 3
-00:00:05,532 --> 00:00:07,142
+00:00:05,170 --> 00:00:06,970
 most recognizable chess channels.
 
 4
-00:00:07,182 --> 00:00:08,428
+00:00:07,440 --> 00:00:08,730
 But despite that reach,
 
 5
-00:00:08,468 --> 00:00:10,269
+00:00:08,730 --> 00:00:10,560
 he remains an International Master.
 
 6
-00:00:10,309 --> 00:00:12,389
+00:00:11,030 --> 00:00:13,290
 So how realistic is a Grandmaster title
 
 7
-00:00:12,429 --> 00:00:13,340
+00:00:13,290 --> 00:00:13,800
 in his future?
 
 8
-00:00:13,380 --> 00:00:14,938
+00:00:14,400 --> 00:00:15,740
 Let's examine the FIDE rules,
 
 9
-00:00:14,978 --> 00:00:15,853
+00:00:15,740 --> 00:00:16,720
 the rating gap,
 
 10
-00:00:15,893 --> 00:00:18,923
+00:00:16,720 --> 00:00:19,510
 and what the available evidence can—and can't—tell us.
 
 11
-00:00:18,963 --> 00:00:20,554
+00:00:20,428 --> 00:00:21,708
 First, the formal requirements.
 
 12
-00:00:20,594 --> 00:00:22,078
+00:00:22,278 --> 00:00:23,808
 Under FIDE's title regulations,
 
 13
-00:00:22,118 --> 00:00:24,198
+00:00:24,058 --> 00:00:25,748
 a Grandmaster needs to reach a standard
 
 14
-00:00:24,238 --> 00:00:27,461
+00:00:25,748 --> 00:00:28,818
 rating of 2500 and achieve three qualifying
 
 15
-00:00:27,501 --> 00:00:28,382
+00:00:28,818 --> 00:00:29,608
 GM norms.
 
 16
-00:00:28,422 --> 00:00:31,569
+00:00:30,100 --> 00:00:32,550
 A GM performance is at least 2600
 
 17
-00:00:31,609 --> 00:00:33,838
+00:00:32,550 --> 00:00:34,290
 against opponents whose average rating is at
 
 18
-00:00:33,878 --> 00:00:35,961
+00:00:34,290 --> 00:00:35,460
 least 2380.
 
 19
-00:00:36,001 --> 00:00:38,639
+00:00:36,010 --> 00:00:38,300
 For a norm, the event and the mix of titled
 
 20
-00:00:38,679 --> 00:00:41,623
+00:00:38,300 --> 00:00:41,710
 players and federations must also satisfy FIDE's conditions.
 
 21
-00:00:41,663 --> 00:00:44,405
+00:00:41,995 --> 00:00:44,045
 The rating and the norms are separate hurdles.
 
 22
-00:00:44,740 --> 00:00:46,894
+00:00:44,835 --> 00:00:47,425
 On FIDE's December 2026 list,
 
 23
-00:00:46,934 --> 00:00:49,991
+00:00:47,425 --> 00:00:50,015
 Levy's standard rating is 2318.
 
 24
-00:00:50,031 --> 00:00:53,738
+00:00:50,395 --> 00:00:53,315
 That leaves 182 points to 2500.
 
 25
-00:00:53,778 --> 00:00:57,323
+00:00:53,765 --> 00:00:56,312
 His standard rating peaked at 2421 in
 
 26
-00:00:57,363 --> 00:01:00,272
+00:00:56,312 --> 00:00:59,420
 August 2018, according to FIDE's historical list.
 
 27
-00:01:00,312 --> 00:01:02,440
+00:00:59,820 --> 00:01:02,490
 He was 22 then—79 points short of
 
 28
-00:01:02,480 --> 00:01:03,570
+00:01:02,490 --> 00:01:03,270
 the rating threshold.
 
 29
-00:01:03,610 --> 00:01:04,678
+00:01:03,790 --> 00:01:04,760
 That peak is real,
 
 30
-00:01:04,719 --> 00:01:05,787
+00:01:04,760 --> 00:01:05,660
 but it's history,
 
 31
-00:01:05,827 --> 00:01:06,743
+00:01:05,963 --> 00:01:06,773
 not a forecast.
 
 32
-00:01:06,783 --> 00:01:08,364
+00:01:07,373 --> 00:01:08,353
 Here's a thought experiment.
 
 33
-00:01:08,404 --> 00:01:10,442
+00:01:08,743 --> 00:01:10,763
 If he gained 20 points every year,
 
 34
-00:01:10,482 --> 00:01:14,043
+00:01:11,073 --> 00:01:14,173
 182 points would take a little over nine years.
 
 35
-00:01:14,083 --> 00:01:15,369
+00:01:14,583 --> 00:01:15,553
 At ten points a year,
 
 36
-00:01:15,409 --> 00:01:17,235
+00:01:15,732 --> 00:01:17,052
 it would take more than eighteen.
 
 37
-00:01:17,275 --> 00:01:19,738
+00:01:17,552 --> 00:01:19,492
 But improvement doesn't arrive on a schedule.
 
 38
-00:01:19,778 --> 00:01:21,557
+00:01:19,762 --> 00:01:21,452
 Those are simple arithmetic scenarios,
 
 39
-00:01:21,597 --> 00:01:23,915
+00:01:21,452 --> 00:01:24,102
 not predictions—and the calculation still ignores
 
 40
-00:01:23,955 --> 00:01:24,811
+00:01:24,102 --> 00:01:24,632
 the norms.
 
 41
-00:01:25,146 --> 00:01:26,523
+00:01:25,288 --> 00:01:26,768
 The norms are a second,
 
 42
-00:01:26,563 --> 00:01:27,578
+00:01:26,768 --> 00:01:27,938
 independent challenge.
 
 43
-00:01:27,618 --> 00:01:29,696
+00:01:28,358 --> 00:01:30,048
 Levy would need to produce the required
 
 44
-00:01:29,736 --> 00:01:32,140
+00:01:30,048 --> 00:01:32,998
 Grandmaster-level results in qualifying events and
 
 45
-00:01:32,180 --> 00:01:33,950
+00:01:32,998 --> 00:01:34,668
 complete the necessary norm total.
 
 46
-00:01:33,990 --> 00:01:37,536
+00:01:35,110 --> 00:01:38,000
 Reaching 2500 alone would not award the title.
 
 47
-00:01:37,576 --> 00:01:39,277
+00:01:38,470 --> 00:01:40,350
 Strong performance, event conditions,
 
 48
-00:01:39,317 --> 00:01:41,500
+00:01:40,500 --> 00:01:42,550
 and a suitable opponent mix all matter.
 
 49
-00:01:41,500 --> 00:01:43,590
+00:01:42,940 --> 00:01:45,060
 A player's path depends on more than
 
 50
-00:01:43,630 --> 00:01:45,520
+00:01:45,060 --> 00:01:47,000
 age and rating: training,
 
 51
-00:01:45,560 --> 00:01:47,550
+00:01:47,000 --> 00:01:48,785
 tournament activity, time,
 
 52
-00:01:47,590 --> 00:01:50,405
+00:01:48,785 --> 00:01:51,670
 health, and personal priorities all matter.
 
 53
-00:01:50,602 --> 00:01:52,837
+00:01:52,000 --> 00:01:54,070
 The careful answer is uncertainty,
 
 54
-00:01:52,902 --> 00:01:54,097
+00:01:54,300 --> 00:01:55,330
 not a made-up number.
 
 55
-00:01:54,762 --> 00:01:56,232
+00:01:56,128 --> 00:01:57,598
 Levy did speak about the goal in
 
 56
-00:01:56,272 --> 00:01:58,817
+00:01:57,638 --> 00:02:00,183
 an October 2026 interview with El Mundo.
 
 57
-00:01:59,172 --> 00:02:00,512
+00:02:00,538 --> 00:02:01,878
 Asked if he still hoped to become
 
 58
-00:02:00,552 --> 00:02:02,277
+00:02:01,918 --> 00:02:03,643
 a Grandmaster, he said no,
 
 59
-00:02:02,402 --> 00:02:03,912
+00:02:03,768 --> 00:02:05,278
 that he felt too old for it,
 
 60
-00:02:03,952 --> 00:02:06,117
+00:02:05,355 --> 00:02:07,355
 and pointed to the energy of younger players.
 
 61
-00:02:06,572 --> 00:02:08,132
+00:02:07,965 --> 00:02:09,575
 He also said that when playing well
 
 62
-00:02:08,172 --> 00:02:09,817
+00:02:09,575 --> 00:02:11,065
 he could beat almost anyone,
 
 63
-00:02:09,932 --> 00:02:11,937
+00:02:11,335 --> 00:02:13,175
 but probably would never be a GM.
 
 64
-00:02:12,792 --> 00:02:14,177
+00:02:14,185 --> 00:02:15,405
 So what's the verdict?
 
 65
-00:02:14,482 --> 00:02:16,642
+00:02:15,540 --> 00:02:18,080
 Becoming a Grandmaster remains mathematically
 
 66
-00:02:16,682 --> 00:02:19,092
+00:02:18,080 --> 00:02:20,590
 possible: Levy is an International Master,
 
 67
-00:02:19,132 --> 00:02:20,747
+00:02:20,590 --> 00:02:21,980
 and the rules define a route.
 
 68
-00:02:21,122 --> 00:02:24,962
+00:02:22,540 --> 00:02:26,400
 But today's 2318 rating is 182 points
 
 69
-00:02:25,002 --> 00:02:27,822
+00:02:26,400 --> 00:02:29,280
 below 2500, and the norms are another
 
 70
-00:02:27,862 --> 00:02:29,017
+00:02:29,520 --> 00:02:30,250
 demanding hurdle.
 
 71
-00:02:29,362 --> 00:02:31,822
+00:02:30,770 --> 00:02:33,270
 The evidence supports a difficult path—not a
 
 72
-00:02:31,862 --> 00:02:33,177
+00:02:33,270 --> 00:02:34,440
 precise probability.
 
 73
-00:02:34,002 --> 00:02:35,252
+00:02:35,380 --> 00:02:36,690
 And there's a kind of irony in
 
 74
-00:02:35,292 --> 00:02:37,592
+00:02:36,690 --> 00:02:38,811
 all this: the teacher who introduced chess
 
 75
-00:02:37,632 --> 00:02:39,372
+00:02:38,811 --> 00:02:40,811
 to millions may never earn one of
 
 76
-00:02:39,412 --> 00:02:41,117
+00:02:40,811 --> 00:02:42,351
 its highest competitive titles.
 
 77
-00:02:41,532 --> 00:02:43,487
+00:02:42,931 --> 00:02:44,721
 But a title isn't the whole legacy.
 
 78
-00:02:43,812 --> 00:02:45,402
+00:02:45,171 --> 00:02:46,851
 The game is bigger than any rating,
 
 79
-00:02:45,442 --> 00:02:46,762
+00:02:46,851 --> 00:02:48,200
 and the people he brought to the
 
 80
-00:02:46,802 --> 00:02:48,263
+00:02:48,200 --> 00:02:49,629
 board are part of it.
 
