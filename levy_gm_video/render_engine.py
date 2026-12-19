@@ -921,7 +921,7 @@ class EditorialRenderer:
         d.rectangle([85, 88, 1835, 92], fill=(45, 55, 66))
         d.rectangle([85, 88, 85 + int(160 * ease_out_cubic(local_t / .45)), 92], fill=gold)
         vis = shot["visual"]
-        has_media = vis in ("photo", "clip")
+        has_media = vis in ("photo", "clip", "subscribers")
         enter = ease_out_cubic(local_t / .38)
         xoff = int((1-enter)*38)
         if has_media:
@@ -951,7 +951,7 @@ class EditorialRenderer:
             size -= 4
         x = (115 if has_media else (W-d.textbbox((0,0), title, font=font)[2])//2) - xoff
         y = 420 if has_media else 205
-        if vis != "quote":
+        if vis not in ("quote", "outro"):
             if left:
                 d.text((x,y), left, font=font, fill=white)
                 x += d.textlength(left + " ", font=font)
@@ -971,10 +971,27 @@ class EditorialRenderer:
             elif vis == "gap79": value="79"
             elif vis == "projection": value="9  /  18"
             else: value="2421" if "2421" in title else "+20"
-            if p > 0:
-                d.rounded_rectangle([x0,y0,x0+max(2,int((x1-x0)*p)),y0+24], radius=8, fill=gold)
+            if vis == "gap":
+                start_fraction, end_fraction = 2318/2500, (2318+182*p)/2500
+            elif vis == "gap79":
+                start_fraction, end_fraction = 2421/2500, (2421+79*p)/2500
+            elif vis == "graph" and "2421" in title:
+                start_fraction, end_fraction = 0, (2421/2500)*p
+            else:
+                start_fraction, end_fraction = 0, p
+            if end_fraction > start_fraction:
+                d.rounded_rectangle([x0+int((x1-x0)*start_fraction),y0,x0+max(2,int((x1-x0)*end_fraction)),y0+24], radius=8, fill=gold)
             f=self.fonts.get("black", 168)
             self._draw_center_text(d,W/2,370,value,f,white)
+            if vis in ("gap", "gap79") or (vis == "graph" and "2421" in title):
+                label_start = "2318" if vis == "gap" else ("2421" if vis == "gap79" else "0")
+                d.text((x0, 700), label_start, font=self.fonts.get("bold", 38), fill=muted)
+                label = "2500 REQUIRED"
+                faxis = self.fonts.get("bold", 38)
+                d.text((x1-d.textlength(label,font=faxis),700), label, font=faxis, fill=muted)
+                if vis == "graph":
+                    mx=x0+int((x1-x0)*end_fraction)
+                    d.ellipse([mx-15,y0-15,mx+15,y0+39],fill=white)
             if vis == "counter" and t >= 26.2:
                 for i in range(3):
                     cx = 780 + i * 180
@@ -984,9 +1001,16 @@ class EditorialRenderer:
             if vis == "norms":
                 for i in range(3):
                     cx=660+i*300; cy=550
-                    col=gold if local_t > .3+i*.8 else (64,73,82)
+                    # Illustrative checklist, not a statement of norms already earned.
+                    active = (t >= 87.7 + i*1.5) if t >= 84 else local_t > .3+i*.8
+                    col=gold if active else (64,73,82)
                     d.ellipse([cx-70,cy-70,cx+70,cy+70],outline=col,width=7)
-                    self._draw_center_text(d,cx,cy-30,str(i+1),self.fonts.get("black",65),white)
+                    if active:
+                        d.line([(cx-32,cy),(cx-8,cy+25),(cx+36,cy-27)], fill=gold,width=10)
+                    else:
+                        self._draw_center_text(d,cx,cy-30,str(i+1),self.fonts.get("black",65),muted)
+                if t >= 84:
+                    self._draw_center_text(d,W/2,685,"REQUIRED · ILLUSTRATIVE",self.fonts.get("bold",30),muted)
             else:
                 for i in range(50):
                     x=390+(i%10)*125; y=395+(i//10)*75
@@ -996,17 +1020,35 @@ class EditorialRenderer:
             rows=[("POSSIBLE", "YES"), ("RATING GAP", "+182"), ("NORMS", "REQUIRED"), ("PROBABILITY", "UNKNOWN")]
             for i,(label,value) in enumerate(rows):
                 yy=360+i*105
-                active=i <= shot.get("row",0)
+                active=t >= [173.4, 180.038, 186.778, 190.778][i]
                 d.rounded_rectangle([420,yy,1500,yy+75],radius=9,fill=panel,outline=(52,62,73),width=2)
                 d.text((465,yy+19),label,font=self.fonts.get("xbold",30),fill=white if active else muted)
                 f=self.fonts.get("black",34)
                 d.text((1450-d.textlength(value,font=f),yy+17),value,font=f,fill=gold if active else muted)
         elif vis == "quote":
-            d.rounded_rectangle([290,365,1630,690],radius=12,fill=panel,outline=(54,65,78),width=3)
-            self._draw_center_text(d,W/2,425,"“TOO OLD”",self.fonts.get("black",110),gold)
+            img = self.media.get_still("levy_suit_skeptical.jpg")
+            img = cover_crop(img, 540, 590, zoom=1.0+0.045*local_t/max(.1,dur))
+            im.paste(self.media.grade_film(img, frame_idx, sat=.8, grain=False), (1190,210))
+            d = ImageDraw.Draw(im)
+            d.rounded_rectangle([190,365,1150,690],radius=12,fill=panel,outline=(54,65,78),width=3)
+            self._draw_center_text(d,670,425,"“TOO OLD”",self.fonts.get("black",100),gold)
+            self._draw_center_text(d,670,600,"LEVY ROZMAN · INTERVIEW",self.fonts.get("bold",30),muted)
         elif vis in ("warning", "graphic"):
             width=int(600*p)
             d.rectangle([W//2-width//2,590,W//2+width//2,597], fill=red if vis == "warning" else gold)
+            if 119 <= t < 131:
+                self._draw_center_text(d,W/2,390,"1 IN 281",self.fonts.get("black",100),muted)
+                d.line([(720,470),(720+int(480*p),470)],fill=red,width=9)
+        elif vis == "subscribers":
+            n = 8.5*ease_out_cubic(local_t/3)
+            d.text((115,535),f"{n:.1f}M+",font=self.fonts.get("black",125),fill=gold)
+            d.text((115,700),"SUBSCRIBERS · NOV 2026",font=self.fonts.get("bold",28),fill=muted)
+        elif vis == "outro":
+            self._draw_center_text(d,W/2,210,"THE GAME IS BIGGER",self.fonts.get("black",75),gold)
+            self._draw_center_text(d,W/2,380,"SUBSCRIBE  /  WATCH NEXT",self.fonts.get("bold",48),white)
+            self._draw_center_text(d,W/2,580,"SOURCES",self.fonts.get("bold",32),gold)
+            self._draw_center_text(d,W/2,635,"FIDE ratings & title regulations  ·  El Mundo interview",self.fonts.get("bold",28),white)
+            self._draw_center_text(d,W/2,685,"The Observer, 14 Nov 2026  ·  Cohort source unverified",self.fonts.get("bold",27),muted)
         return im
 
     def render_shot(self, shot: dict, t: float, frame_idx: int) -> Image.Image:

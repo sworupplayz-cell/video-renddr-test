@@ -51,7 +51,8 @@ def main():
         out.writeframes(samples.tobytes())
     filters = ("[0:a][1:a]amix=inputs=2:duration=first:normalize=0,"
                "loudnorm=I=-17:TP=-3:LRA=11,"
-               f"afade=t=out:st={TOTAL_DURATION-1.5}:d=1.5[out]")
+               "atrim=duration=209.2,afade=t=out:st=207.7:d=1.5,"
+               f"apad=whole_dur={TOTAL_DURATION}[out]")
     subprocess.run(['ffmpeg','-y','-v','error','-i',src,'-i',effects_path,
                     '-filter_complex',filters,'-map','[out]','-t',str(TOTAL_DURATION),
                     '-ar',str(sr),'-ac','2',a.out_wav], check=True)
