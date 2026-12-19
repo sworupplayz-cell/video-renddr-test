@@ -994,7 +994,17 @@ class EditorialRenderer:
             else:
                 img = self.media.get_still("levy_suit_skeptical.jpg" if vis == "quote" else shot["src"])
             zoom = 1.015 + 0.035 * min(1.0, local_t/max(.1,dur))
-            img = cover_crop(img, W, H, zoom=zoom)
+            if vis == "photo" and shot["src"] == "tournament_hall.jpg":
+                # The source has a large empty ceiling. Frame the players and
+                # boards rather than centering the camera on that dead space.
+                sw, sh = img.size
+                crop_w = sw / (1.22 + .02 * min(1.0, local_t / max(.1, dur)))
+                crop_h = crop_w * H / W
+                x0 = (sw-crop_w)/2
+                y0 = max(0, sh-crop_h)
+                img = img.crop((int(x0), int(y0), int(x0+crop_w), int(y0+crop_h))).resize((W,H), Image.Resampling.LANCZOS)
+            else:
+                img = cover_crop(img, W, H, zoom=zoom)
             img = self.media.grade_film(img, frame_idx, sat=.78, darken=.85, grain=False)
             # Directional shadow for readable editorial type, not a separate card.
             arr = np.asarray(img, dtype=np.float32)
@@ -1092,6 +1102,31 @@ class EditorialRenderer:
                     x=390+(i%10)*125; y=395+(i//10)*75
                     col=gold if i < round(50*p) else (55,65,75)
                     d.ellipse([x-9,y-9,x+9,y+9],fill=col)
+        elif vis == "photo" and title in ("2380 AVERAGE", "PERFORMANCE · FIELD · RULES"):
+            # Compact, narration-led labels add context without covering the
+            # subtitles or filling the scene with unrelated decoration.
+            if title == "2380 AVERAGE":
+                labels = (("EVENT", 36.01), ("TITLED PLAYERS", 36.85), ("FEDERATIONS", 38.30))
+            else:
+                labels = (("PERFORMANCE", 98.47), ("EVENT CONDITIONS", 99.32), ("OPPONENT MIX", 100.50))
+            layer = Image.new("RGBA", (W,H), (0,0,0,0))
+            ld = ImageDraw.Draw(layer)
+            for i, (label, cue_time) in enumerate(labels):
+                reveal = ease_out_cubic(max(0.0, (t-cue_time)/.38))
+                if reveal <= 0:
+                    continue
+                cx = 500 + i * 460
+                yy = 410 + int(12*(1-reveal))
+                a = round(225 * reveal)
+                ld.rounded_rectangle((cx-200, yy, cx+200, yy+102), radius=9,
+                                     fill=(12,18,26,round(190*reveal)),
+                                     outline=(214,176,100,round(145*reveal)), width=2)
+                ld.rectangle((cx-170, yy+23, cx-162, yy+79), fill=(214,176,100,a))
+                f = self.fonts.get("bold", 26)
+                tw = ld.textlength(label, font=f)
+                ld.text((cx-tw/2+8, yy+34), label, font=f, fill=(245,243,234,a))
+            im.paste(layer, (0,0), layer)
+            d = ImageDraw.Draw(im)
         elif vis == "verdict":
             rows=[("POSSIBLE", "YES"), ("RATING GAP", "+182"), ("NORMS", "REQUIRED"), ("PROBABILITY", "UNKNOWN")]
             for i,(label,value) in enumerate(rows):
