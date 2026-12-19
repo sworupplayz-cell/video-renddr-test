@@ -1242,7 +1242,7 @@ class EditorialRenderer:
                 im = Image.blend(old, im, ease_in_out_cubic(elapsed / blend_dur))
 
         # Introduce the real Levy portrait as his name is spoken (about 0.27s).
-        # Place it to the right of the centered title and above the subtitles.
+        # Center it below the heading, reaching the subtitle area.
         if .27 <= t < 3.02:
             key = "intro-levy-cutout"
             if key not in self._static_cache:
@@ -1257,7 +1257,7 @@ class EditorialRenderer:
             frame = portrait.resize((max(1,round(portrait.width*scale)), max(1,round(portrait.height*scale))), Image.Resampling.LANCZOS)
             if exit_fade < 1:
                 frame.putalpha(frame.getchannel("A").point(lambda a: round(a*exit_fade)))
-            im.paste(frame, (1450-round(frame.width/2), 990-frame.height+round(70*(1-entrance))), frame)
+            im.paste(frame, (W//2-round(frame.width/2), 990-frame.height+round(70*(1-entrance))), frame)
 
         # Outro fade to black
         if sh.get("fade_out"):
