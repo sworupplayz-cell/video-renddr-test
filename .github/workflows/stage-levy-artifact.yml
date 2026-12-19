@@ -20,11 +20,11 @@ jobs:
         with:
           ref: arena/ae3c68f2-video-renddr-test
           fetch-depth: 1
-      - name: Download artifact from run 50430764291
+      - name: Download artifact from run 50432319011
         uses: actions/download-artifact@v4
         with:
           name: Levy-Rozman-GM-1080p30
-          run-id: 50430764291
+          run-id: 50432319011
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: delivered_levy
       - name: Write ffprobe report and verify file sizes
