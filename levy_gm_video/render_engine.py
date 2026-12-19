@@ -946,6 +946,20 @@ class EditorialRenderer:
                 d.ellipse([xx-70,cy-70,xx+70,cy+70],outline=col,width=5)
                 self._draw_center_text(d,xx,cy-50,str(i+1),self.fonts.get("bold",85),col)
 
+    def _draw_norm_pop(self, im, cx, cy, elapsed, gold):
+        """Soft staggered entrance, with no placeholder before its spoken cue."""
+        if elapsed <= 0:
+            return
+        p = ease_out_cubic(min(1.0, elapsed / .46))
+        size = max(1, round(170 * (.65 + .35 * p)))
+        symbol = Image.new("RGBA", (180, 180), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(symbol)
+        color = (*gold, round(255 * p))
+        draw.ellipse((20, 20, 160, 160), outline=color, width=7)
+        draw.line([(58, 90), (82, 115), (126, 63)], fill=color, width=10, joint="curve")
+        symbol = symbol.resize((size, size), Image.Resampling.LANCZOS)
+        im.paste(symbol, (round(cx-size/2), round(cy-size/2)), symbol)
+
     def _render_dark_explainer(self, shot: dict, local_t: float, dur: float, frame_idx: int, t: float) -> Image.Image:
         """Consistent dark explainer frame; short text, restrained motion."""
         bg = (15, 22, 33)
@@ -1006,10 +1020,20 @@ class EditorialRenderer:
         x = (W-d.textlength(title, font=font))/2
         y = 205
         if vis not in ("quote", "outro"):
+            # A subtle cue-led fade and rise, rather than an immediate title flash.
+            # Repeat graphics use absolute source time to remain uninterrupted.
+            entrance_t = (t-84 if vis == "norms" and t >= 84 else
+                          t-172 if vis == "verdict" else local_t)
+            alpha = round(255*ease_out_cubic(max(0, entrance_t)/.45))
+            title_layer = Image.new("RGBA", (W,H), (0,0,0,0))
+            td = ImageDraw.Draw(title_layer)
+            y += round(10*(1-alpha/255))
             if left:
-                d.text((x,y), left, font=font, fill=white, stroke_width=2, stroke_fill=(10,14,20))
-                x += d.textlength(left + " ", font=font)
-            d.text((x,y), right, font=font, fill=red if vis == "warning" else white, stroke_width=2, stroke_fill=(10,14,20))
+                td.text((x,y), left, font=font, fill=(*white,alpha), stroke_width=2, stroke_fill=(10,14,20,alpha))
+                x += td.textlength(left + " ", font=font)
+            td.text((x,y), right, font=font, fill=(*(red if vis == "warning" else white),alpha), stroke_width=2, stroke_fill=(10,14,20,alpha))
+            im.paste(title_layer, (0,0), title_layer)
+            d = ImageDraw.Draw(im)
         # Moving visual element is independent of the title and updates within 5s.
         p = ease_in_out_cubic(local_t / min(2.4, max(.6,dur*.65)))
         if vis in ("counter", "bar", "gap", "gap79", "graph", "projection"):
@@ -1046,23 +1070,18 @@ class EditorialRenderer:
                 if vis == "graph":
                     mx=x0+int((x1-x0)*end_fraction)
                     d.ellipse([mx-15,y0-15,mx+15,y0+39],fill=white)
-            if vis == "counter" and t >= 26.2:
+            if vis == "counter":
+                # Start only as the narrator reaches "three qualifying GM norms".
                 for i in range(3):
-                    cx = 780 + i * 180
-                    col = gold if t >= 26.2 + i * .35 else (64,73,82)
-                    d.ellipse([cx-18,735,cx+18,771], fill=col)
+                    self._draw_norm_pop(im, 780 + i*180, 755, t-(26.65+i*.36), gold)
         elif vis in ("norms", "cohort"):
             if vis == "norms":
-                for i in range(3):
-                    cx=660+i*300; cy=550
-                    # Illustrative checklist, not a statement of norms already earned.
-                    active = (t >= 87.7 + i*1.5) if t >= 84 else local_t > .3+i*.8
-                    col=gold if active else (64,73,82)
-                    d.ellipse([cx-70,cy-70,cx+70,cy+70],outline=col,width=7)
-                    if active:
-                        d.line([(cx-32,cy),(cx-8,cy+25),(cx+36,cy-27)], fill=gold,width=10)
-                    else:
-                        self._draw_center_text(d,cx,cy-30,str(i+1),self.fonts.get("bold",65),muted)
+                # Reuse the same smooth stagger each time norms are discussed.
+                # Absolute source time keeps consecutive shots continuous.
+                starts = (87.85, 88.25, 88.65) if t >= 84 else (41.85, 42.25, 42.65)
+                for i, start in enumerate(starts):
+                    self._draw_norm_pop(im, 660+i*300, 550, t-start, gold)
+                d = ImageDraw.Draw(im)
                 if t >= 84:
                     self._draw_center_text(d,W/2,685,"REQUIRED · ILLUSTRATIVE",self.fonts.get("bold",30),muted)
             else:
@@ -1215,7 +1234,7 @@ class EditorialRenderer:
         if cur_idx > 0:
             prev = shots[cur_idx-1]
             # Leave repeated verdict updates continuous and avoid unnecessary flashes.
-            same_verdict = sh.get("visual") == prev.get("visual") == "verdict"
+            same_verdict = sh.get("visual") == prev.get("visual") and sh.get("visual") in ("verdict", "norms")
             blend_dur = min(.22, (sh["end"]-sh["start"])*.15)
             elapsed = t - sh["start"]
             if not same_verdict and 0 <= elapsed < blend_dur:
