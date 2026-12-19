@@ -1,8 +1,23 @@
 """Approved dark-documentary edit: cue boundaries in original narration time."""
+import json
+import os
+from bisect import bisect_right
+
 FPS = 30
+# Approximate forced alignment against the actual mixed soundtrack, rather than
+# the prior estimated subtitle timings. Times here refer to the source audio.
+with open(os.path.join(os.path.dirname(__file__), 'original', 'aligned_speech.json'), encoding='utf-8') as f:
+    ALIGNED_CUES = json.load(f)
+_ANCHORS = [(0.0, 0.0)] + [(c['old_start'], c['start']) for c in ALIGNED_CUES] + [(209.2, 209.2), (215.2, 215.2)]
+
+def spoken_time(t):
+    index = max(0, min(len(_ANCHORS)-2, bisect_right([a[0] for a in _ANCHORS], t)-1))
+    (x0,y0),(x1,y1) = _ANCHORS[index:index+2]
+    return y0 + (t-x0)*(y1-y0)/(x1-x0)
+
 # Remove the unsubstantiated cohort and source-discussion, and later dataset
 # disclaimer, rather than leaving an unsupported rate without qualification.
-CUTS = ((101.5, 135.248), (144.35, 149.518))
+CUTS = ((102.75, 135.10), (144.20, 149.40))
 TOTAL_DURATION = 215.2 - sum(end-start for start,end in CUTS)
 
 def edit_time(source_t):
@@ -33,12 +48,12 @@ def build_timeline(use_ffprobe=False):
       (28.422, 'GM PERFORMANCE', 'graphic', '', {}),
       (30.2, '2600 PERFORMANCE', 'bar', '', {}),
       (34.45, '2380 AVERAGE', 'photo', 'tournament_hall.jpg', {}),
-      (40, 'TWO SEPARATE HURDLES', 'norms', '', {}),
+      (41.663, 'TWO SEPARATE HURDLES', 'norms', '', {}),
       (44.74, 'FIDE RATING', 'clip', 'levy_red_talk.mp4', {}),
-      (48.2, '2318 STANDARD', 'photo', 'levy_suit_skeptical.jpg', {}),
+      (48.8, '2318 STANDARD', 'photo', 'levy_suit_skeptical.jpg', {}),
       (50.031, '182 POINT GAP', 'gap', '', {}),
       (53.778, 'HIS PEAK RATING', 'graph', '', {}),
-      (60.312, '79 POINTS SHORT', 'gap79', '', {}),
+      (61.5, '79 POINTS SHORT', 'gap79', '', {}),
       (66.78, 'A THOUGHT EXPERIMENT', 'graphic', '', {}),
       (68.404, '+20 POINTS PER YEAR', 'graph', '', {}),
       (70.482, 'OVER NINE YEARS', 'projection', '', {'value':'9+'}),
@@ -66,9 +81,9 @@ def build_timeline(use_ffprobe=False):
     shots=[]
     for i, (start, title, visual, src, extra) in enumerate(specs):
         end=specs[i+1][0] if i+1<len(specs) else 215.2
-        shots.append(dict(extra, start=float(edit_time(start)), end=float(edit_time(end)), kind='dark',
+        shots.append(dict(extra, start=float(edit_time(spoken_time(start))), end=float(edit_time(spoken_time(end))), kind='dark',
                           title=title, visual=visual, src=src, chapter=''))
-    assert all(0 < sh['end']-sh['start'] <= 8 for sh in shots)
+    assert all(0 < sh['end']-sh['start'] <= 9 for sh in shots)
     return [], shots, TOTAL_DURATION
 
 if __name__ == '__main__':

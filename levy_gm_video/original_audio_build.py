@@ -1,7 +1,7 @@
 """Prepare the original video's mixed audio and its matching subtitle cues."""
 import argparse, json, os, re, subprocess, wave, math, random, array
 from timeline import build_timeline
-from timeline import TOTAL_DURATION, CUTS, edit_time
+from timeline import TOTAL_DURATION, CUTS, edit_time, ALIGNED_CUES
 from script_manifest import BASE_DIR
 
 def timestamp(s):
@@ -16,20 +16,13 @@ def main():
     a = p.parse_args()
     src = os.path.join(BASE_DIR, 'original', 'original_audio.m4a')
     srt = os.path.join(BASE_DIR, 'original', 'original.en.srt')
-    with open(srt, encoding='utf-8') as f:
-        text = f.read()
     cues = []
-    for block in re.split(r'\n\s*\n', text.strip()):
-        lines = block.splitlines()
-        if len(lines) < 3:
+    for cue in ALIGNED_CUES:
+        start, end = cue['start'], cue['end']
+        # Drop an entire caption if it intersects a removed source passage.
+        if any(start < cut_end and end > cut_start for cut_start, cut_end in CUTS):
             continue
-        start, end = lines[1].split(' --> ')
-        start, end = timestamp(start), timestamp(end)
-        # Keep captions synchronized with the corresponding source-audio cuts.
-        if any(start >= cut_start and end <= cut_end for cut_start, cut_end in CUTS):
-            continue
-        cue_text = ' '.join(lines[2:])
-        cues.append({'start': edit_time(start), 'end': edit_time(end), 'text': cue_text})
+        cues.append({'start': edit_time(start), 'end': edit_time(end), 'text': cue['text']})
     assert cues and cues[-1]['end'] < TOTAL_DURATION
     with open(a.out_cues, 'w', encoding='utf-8') as f:
         json.dump({'cues':cues}, f, ensure_ascii=False)

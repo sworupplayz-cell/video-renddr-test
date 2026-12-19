@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 from script_manifest import BASE_DIR, HIGHLIGHT_WORDS
-from timeline import FPS, build_timeline, source_time
+from timeline import FPS, build_timeline, source_time, spoken_time
 
 W, H = 1920, 1080
 REPO_ROOT = os.path.dirname(BASE_DIR)
@@ -1042,7 +1042,7 @@ class EditorialRenderer:
             if vis == "counter":
                 # Source subtitle cue: narration begins at 22.118s; 2500 is
                 # reached during the spoken rating number, not at scene entry.
-                p = ease_in_out_cubic((t-24.238)/(26.2-24.238))
+                p = ease_in_out_cubic((t-spoken_time(24.238))/(spoken_time(26.2)-spoken_time(24.238)))
                 value=str(round(2500*p))
             elif vis == "bar": value="2600"
             elif vis == "gap": value="+" + str(round(182*p))
@@ -1073,12 +1073,12 @@ class EditorialRenderer:
             if vis == "counter":
                 # Start only as the narrator reaches "three qualifying GM norms".
                 for i in range(3):
-                    self._draw_norm_pop(im, 780 + i*180, 755, t-(26.65+i*.36), gold)
+                    self._draw_norm_pop(im, 780 + i*180, 755, t-(28.05+i*.38), gold)
         elif vis in ("norms", "cohort"):
             if vis == "norms":
                 # Reuse the same smooth stagger each time norms are discussed.
                 # Absolute source time keeps consecutive shots continuous.
-                starts = (87.85, 88.25, 88.65) if t >= 84 else (41.85, 42.25, 42.65)
+                starts = (88.65, 89.05, 89.45) if t >= 84 else (42.68, 43.08, 43.48)
                 for i, start in enumerate(starts):
                     self._draw_norm_pop(im, 660+i*300, 550, t-start, gold)
                 d = ImageDraw.Draw(im)
@@ -1093,7 +1093,7 @@ class EditorialRenderer:
             rows=[("POSSIBLE", "YES"), ("RATING GAP", "+182"), ("NORMS", "REQUIRED"), ("PROBABILITY", "UNKNOWN")]
             for i,(label,value) in enumerate(rows):
                 yy=360+i*105
-                active=t >= [175.598, 181.8, 186.778, 190.778][i]
+                active=t >= spoken_time([175.598, 181.8, 186.778, 190.778][i])
                 d.line([(420, yy+74), (1500, yy+74)], fill=(70,77,82), width=2)
                 d.text((465,yy+19),label,font=self.fonts.get("xbold",30),fill=white if active else muted)
                 f=self.fonts.get("bold",34)
