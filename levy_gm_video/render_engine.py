@@ -1249,7 +1249,7 @@ class EditorialRenderer:
         if .27 <= t < 3.02:
             key = "intro-levy-cutout"
             if key not in self._static_cache:
-                portrait = Image.open(os.path.join(STILLS_DIR, "levy_cutout_black.png")).convert("RGBA")
+                portrait = Image.open(os.path.join(STILLS_DIR, "levy_forward_intro.png")).convert("RGBA")
                 portrait = portrait.crop(portrait.getchannel("A").getbbox())
                 portrait.thumbnail((480, 690), Image.Resampling.LANCZOS)
                 self._static_cache[key] = portrait
