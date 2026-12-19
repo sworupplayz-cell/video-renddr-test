@@ -1032,7 +1032,11 @@ class EditorialRenderer:
                 break
             size -= 4
         x = (W-total_width)/2
-        y = 195
+        # On footage and photos, use the existing heading as the focal point
+        # in the middle of the frame instead of adding separate text boxes.
+        # Keep the opening title above the centered Levy pop-up and retain the
+        # upper heading for infographics that already occupy the center.
+        y = 430 if vis in ("clip", "photo") and title != "CAN LEVY BECOME GM?" else 195
         if vis not in ("quote", "outro"):
             entrance_t = (t-84 if vis == "norms" and t >= 84 else
                           t-172 if vis == "verdict" else local_t)
@@ -1102,71 +1106,6 @@ class EditorialRenderer:
                     x=390+(i%10)*125; y=395+(i//10)*75
                     col=gold if i < round(50*p) else (55,65,75)
                     d.ellipse([x-9,y-9,x+9,y+9],fill=col)
-        elif vis == "photo" and title in ("2380 AVERAGE", "PERFORMANCE · FIELD · RULES"):
-            # Compact, narration-led labels add context without covering the
-            # subtitles or filling the scene with unrelated decoration.
-            if title == "2380 AVERAGE":
-                labels = (("EVENT", 36.01), ("TITLED PLAYERS", 36.85), ("FEDERATIONS", 38.30))
-            else:
-                labels = (("PERFORMANCE", 98.47), ("EVENT CONDITIONS", 99.32), ("OPPONENT MIX", 100.50))
-            layer = Image.new("RGBA", (W,H), (0,0,0,0))
-            ld = ImageDraw.Draw(layer)
-            for i, (label, cue_time) in enumerate(labels):
-                reveal = ease_out_cubic(max(0.0, (t-cue_time)/.38))
-                if reveal <= 0:
-                    continue
-                cx = 500 + i * 460
-                yy = 410 + int(12*(1-reveal))
-                a = round(225 * reveal)
-                ld.rounded_rectangle((cx-200, yy, cx+200, yy+102), radius=9,
-                                     fill=(12,18,26,round(190*reveal)),
-                                     outline=(214,176,100,round(145*reveal)), width=2)
-                ld.rectangle((cx-170, yy+23, cx-162, yy+79), fill=(214,176,100,a))
-                f = self.fonts.get("bold", 26)
-                tw = ld.textlength(label, font=f)
-                ld.text((cx-tw/2+8, yy+34), label, font=f, fill=(245,243,234,a))
-            im.paste(layer, (0,0), layer)
-            d = ImageDraw.Draw(im)
-        elif title in ("WILL LEVY BE A GM?", "INTERNATIONAL MASTER", "FIDE RATING",
-                       "A PLAYER’S PATH", "TRAINING · TIME · HEALTH", "EL MUNDO · OCT 2026",
-                       "YOUNGER PLAYERS", "MORE THAN A TITLE"):
-            # Brief, context-specific visual beats occupy the middle/lower
-            # part of live footage without obscuring subtitles. Absolute source
-            # cue times keep each label behind the narration, not ahead of it.
-            beats = {
-                "WILL LEVY BE A GM?": ((2.63,"GOTHAMCHESS"), (5.17,"CHESS EDUCATION")),
-                "INTERNATIONAL MASTER": ((11.03,"THE GRANDMASTER QUESTION"),),
-                "FIDE RATING": ((44.84,"DECEMBER 2026"), (47.42,"STANDARD · 2318")),
-                "A PLAYER’S PATH": ((135.29,"BEYOND THE RATING"), (137.41,"TRAINING")),
-                "TRAINING · TIME · HEALTH": ((139.35,"TOURNAMENTS"), (140.20,"TIME"), (141.13,"HEALTH")),
-                "EL MUNDO · OCT 2026": ((155.19,"THE INTERVIEW"), (158.09,"GRANDMASTER GOAL"), (159.47,"HE SAID NO")),
-                "YOUNGER PLAYERS": ((167.12,"PLAYING AT HIS BEST"), (168.88,"THE GM GOAL")),
-                "MORE THAN A TITLE": ((202.72,"CHESS"), (204.40,"COMMUNITY"), (205.75,"LEGACY")),
-            }[title]
-            active = [(start,label) for start,label in beats if t >= start]
-            if active:
-                layer = Image.new("RGBA", (W,H), (0,0,0,0))
-                ld = ImageDraw.Draw(layer)
-                count = len(beats)
-                span = min(1100, count * 340 + (count-1)*20)
-                width = (span-(count-1)*20)/count
-                left = (W-span)/2
-                for i, (start, label) in enumerate(beats):
-                    reveal = ease_out_cubic(max(0., min(1., (t-start)/.42)))
-                    if reveal <= 0:
-                        continue
-                    x0 = left+i*(width+20)
-                    y0 = 650+round(14*(1-reveal))
-                    a = round(230*reveal)
-                    ld.rounded_rectangle((int(x0), y0, int(x0+width), y0+84), radius=8,
-                                         fill=(12,18,26,round(200*reveal)),
-                                         outline=(214,176,100,round(160*reveal)), width=2)
-                    ld.rectangle((int(x0+18),y0+20,int(x0+24),y0+64),fill=(214,176,100,a))
-                    f = self.fonts.get("bold", 23)
-                    tw = ld.textlength(label, font=f)
-                    ld.text((x0+(width-tw)/2+5,y0+28), label, font=f, fill=(245,243,234,a))
-                im.paste(layer,(0,0),layer)
-                d = ImageDraw.Draw(im)
         elif vis == "verdict":
             rows=[("POSSIBLE", "YES"), ("RATING GAP", "+182"), ("NORMS", "REQUIRED"), ("PROBABILITY", "UNKNOWN")]
             for i,(label,value) in enumerate(rows):
