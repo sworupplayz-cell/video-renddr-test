@@ -1127,6 +1127,46 @@ class EditorialRenderer:
                 ld.text((cx-tw/2+8, yy+34), label, font=f, fill=(245,243,234,a))
             im.paste(layer, (0,0), layer)
             d = ImageDraw.Draw(im)
+        elif title in ("WILL LEVY BE A GM?", "INTERNATIONAL MASTER", "FIDE RATING",
+                       "A PLAYER’S PATH", "TRAINING · TIME · HEALTH", "EL MUNDO · OCT 2026",
+                       "YOUNGER PLAYERS", "MORE THAN A TITLE"):
+            # Brief, context-specific visual beats occupy the middle/lower
+            # part of live footage without obscuring subtitles. Absolute source
+            # cue times keep each label behind the narration, not ahead of it.
+            beats = {
+                "WILL LEVY BE A GM?": ((2.63,"GOTHAMCHESS"), (5.17,"CHESS EDUCATION")),
+                "INTERNATIONAL MASTER": ((11.03,"THE GRANDMASTER QUESTION"),),
+                "FIDE RATING": ((44.84,"DECEMBER 2026"), (47.42,"STANDARD · 2318")),
+                "A PLAYER’S PATH": ((135.29,"BEYOND THE RATING"), (137.41,"TRAINING")),
+                "TRAINING · TIME · HEALTH": ((139.35,"TOURNAMENTS"), (140.20,"TIME"), (141.13,"HEALTH")),
+                "EL MUNDO · OCT 2026": ((155.19,"THE INTERVIEW"), (158.09,"GRANDMASTER GOAL"), (159.47,"HE SAID NO")),
+                "YOUNGER PLAYERS": ((167.12,"PLAYING AT HIS BEST"), (168.88,"THE GM GOAL")),
+                "MORE THAN A TITLE": ((202.72,"CHESS"), (204.40,"COMMUNITY"), (205.75,"LEGACY")),
+            }[title]
+            active = [(start,label) for start,label in beats if t >= start]
+            if active:
+                layer = Image.new("RGBA", (W,H), (0,0,0,0))
+                ld = ImageDraw.Draw(layer)
+                count = len(beats)
+                span = min(1100, count * 340 + (count-1)*20)
+                width = (span-(count-1)*20)/count
+                left = (W-span)/2
+                for i, (start, label) in enumerate(beats):
+                    reveal = ease_out_cubic(max(0., min(1., (t-start)/.42)))
+                    if reveal <= 0:
+                        continue
+                    x0 = left+i*(width+20)
+                    y0 = 650+round(14*(1-reveal))
+                    a = round(230*reveal)
+                    ld.rounded_rectangle((int(x0), y0, int(x0+width), y0+84), radius=8,
+                                         fill=(12,18,26,round(200*reveal)),
+                                         outline=(214,176,100,round(160*reveal)), width=2)
+                    ld.rectangle((int(x0+18),y0+20,int(x0+24),y0+64),fill=(214,176,100,a))
+                    f = self.fonts.get("bold", 23)
+                    tw = ld.textlength(label, font=f)
+                    ld.text((x0+(width-tw)/2+5,y0+28), label, font=f, fill=(245,243,234,a))
+                im.paste(layer,(0,0),layer)
+                d = ImageDraw.Draw(im)
         elif vis == "verdict":
             rows=[("POSSIBLE", "YES"), ("RATING GAP", "+182"), ("NORMS", "REQUIRED"), ("PROBABILITY", "UNKNOWN")]
             for i,(label,value) in enumerate(rows):
