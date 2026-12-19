@@ -14,3 +14,6 @@ The top progress bar and boxed media layout were removed. Existing clips are use
 
 ## Narration timing correction
 The production-note sentence at source 01:41.500–01:44.131 is removed from the original mixed audio, and the later audio, subtitles, and visuals are shifted together by 2.631 seconds. As the source is a mixed track, the background music under that sentence is also removed. The following phrase begins “Analysis of 281 International Masters”; it remains the original voice, not replacement narration. Numeric graphics now start at their spoken beats, the 9- and 18-year scenarios appear separately, and incoming shots no longer dissolve in before their cue.
+
+## Current revision
+The unsupported cohort and its surrounding source discussion are omitted in full; the later dataset-disclaimer sentence is also removed. Remaining narration and music are joined at cue boundaries, with the remaining subtitles and visuals shifted by the same cuts. Headings are horizontally centred, clips play at normal speed and loop if shorter than the scene, and visual dissolves begin after—not before—the next scene's cue. Timing was aligned to existing sentence-level subtitle cues, not verified by ear at word level.

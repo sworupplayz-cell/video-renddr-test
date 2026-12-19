@@ -1,7 +1,7 @@
 """Prepare the original video's mixed audio and its matching subtitle cues."""
 import argparse, json, os, re, subprocess, wave, math, random, array
 from timeline import build_timeline
-from timeline import TOTAL_DURATION, CUT_START, CUT_END, edit_time
+from timeline import TOTAL_DURATION, CUTS, edit_time
 from script_manifest import BASE_DIR
 
 def timestamp(s):
@@ -25,12 +25,10 @@ def main():
             continue
         start, end = lines[1].split(' --> ')
         start, end = timestamp(start), timestamp(end)
-        # Remove the whole production-note phrase, not just its on-screen text.
-        if start >= CUT_START and end <= CUT_END:
+        # Keep captions synchronized with the corresponding source-audio cuts.
+        if any(start >= cut_start and end <= cut_end for cut_start, cut_end in CUTS):
             continue
         cue_text = ' '.join(lines[2:])
-        if abs(start - CUT_END) < .001:
-            cue_text = cue_text[0].upper() + cue_text[1:]
         cues.append({'start': edit_time(start), 'end': edit_time(end), 'text': cue_text})
     assert cues and cues[-1]['end'] < TOTAL_DURATION
     with open(a.out_cues, 'w', encoding='utf-8') as f:
@@ -63,15 +61,22 @@ def main():
     with wave.open(effects_path, 'wb') as out:
         out.setnchannels(1); out.setsampwidth(2); out.setframerate(sr)
         out.writeframes(samples.tobytes())
-    # Join cleanly at cue boundaries; the source is a mixed soundtrack, so
-    # this removes the music under the deleted phrase as well as the words.
-    filters = (f"[0:a]atrim=0:{CUT_START},asetpts=PTS-STARTPTS,afade=t=out:st={CUT_START-.03}:d=0.03[a];"
-               f"[0:a]atrim=start={CUT_END},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.03[b];"
-               "[a][b]concat=n=2:v=0:a=1[voice];"
-               "[voice][1:a]amix=inputs=2:duration=first:normalize=0,"
-               "loudnorm=I=-17:TP=-3:LRA=11,"
-               f"atrim=duration={edit_time(209.2)},afade=t=out:st={edit_time(207.7)}:d=1.5,"
-               f"apad=whole_dur={TOTAL_DURATION}[out]")
+    # Concatenate retained original-audio ranges with short fades at edits.
+    # Speech and original music are mixed together in the source.
+    starts = [0.0] + [end for _, end in CUTS]
+    ends = [start for start, _ in CUTS] + [209.2]
+    pieces = []
+    for i, (start, end) in enumerate(zip(starts, ends)):
+        length = end - start
+        pieces.append(f"[0:a]atrim=start={start}:end={end},asetpts=PTS-STARTPTS,"
+                      f"afade=t=in:st=0:d=0.03,afade=t=out:st={length-.03}:d=0.03[a{i}]")
+    pieces.append(''.join(f"[a{i}]" for i in range(len(starts))) +
+                  f"concat=n={len(starts)}:v=0:a=1[voice]")
+    pieces.append("[voice][1:a]amix=inputs=2:duration=first:normalize=0,"
+                  "loudnorm=I=-17:TP=-3:LRA=11,"
+                  f"afade=t=out:st={edit_time(207.7)}:d=1.5,"
+                  f"apad=whole_dur={TOTAL_DURATION}[out]")
+    filters = ';'.join(pieces)
     subprocess.run(['ffmpeg','-y','-v','error','-i',src,'-i',effects_path,
                     '-filter_complex',filters,'-map','[out]','-t',str(TOTAL_DURATION),
                     '-ar',str(sr),'-ac','2',a.out_wav], check=True)

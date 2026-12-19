@@ -1,15 +1,25 @@
 """Approved dark-documentary edit: cue boundaries in original narration time."""
 FPS = 30
-CUT_START = 101.5
-CUT_END = 104.131
-CUT_LENGTH = CUT_END - CUT_START
-TOTAL_DURATION = 215.2 - CUT_LENGTH
+# Remove the unsubstantiated cohort and source-discussion, and later dataset
+# disclaimer, rather than leaving an unsupported rate without qualification.
+CUTS = ((101.5, 135.248), (144.35, 149.518))
+TOTAL_DURATION = 215.2 - sum(end-start for start,end in CUTS)
 
 def edit_time(source_t):
-    return source_t if source_t <= CUT_START else max(CUT_START, source_t - CUT_LENGTH)
+    elapsed = 0.0
+    for start, end in CUTS:
+        if source_t < start:
+            break
+        elapsed += min(source_t, end) - start
+    return source_t - elapsed
 
 def source_time(edited_t):
-    return edited_t if edited_t < CUT_START else edited_t + CUT_LENGTH
+    elapsed = 0.0
+    for start, end in CUTS:
+        if edited_t < start - elapsed:
+            break
+        elapsed += end - start
+    return edited_t + elapsed
 
 def build_timeline(use_ffprobe=False):
     # (start, words on screen, visual, source, optional metadata)
@@ -27,7 +37,7 @@ def build_timeline(use_ffprobe=False):
       (44.74, 'FIDE RATING', 'clip', 'levy_red_talk.mp4', {}),
       (48.2, '2318 STANDARD', 'photo', 'levy_suit_skeptical.jpg', {}),
       (50.7, '182 POINT GAP', 'gap', '', {}),
-      (55.1, '2421 · 2018 PEAK', 'graph', '', {}),
+      (55.1, 'HIS PEAK RATING', 'graph', '', {}),
       (61.2, '79 POINTS SHORT', 'gap79', '', {}),
       (66.78, 'A THOUGHT EXPERIMENT', 'graphic', '', {}),
       (68.9, '+20 POINTS PER YEAR', 'graph', '', {}),
@@ -39,17 +49,9 @@ def build_timeline(use_ffprobe=False):
       (90, 'THREE GM NORMS', 'norms', '', {}),
       (94, '2500 ≠ AUTOMATIC GM', 'warning', '', {}),
       (96, 'PERFORMANCE · FIELD · RULES', 'photo', 'tournament_hall.jpg', {}),
-      (100, 'THE EVIDENCE', 'graphic', '', {}),
-      (104.8, 'UNVERIFIED: 281 MASTERS', 'cohort', '', {}),
-      (107, '28–32 · 2280–2370', 'cohort', '', {}),
-      (113, 'SOURCE UNVERIFIED', 'warning', '', {}),
-      (117.5, 'COHORT UNCONFIRMED', 'warning', '', {'backdrop': 'levy_purple_focus.mp4'}),
-      (122, 'NOT VERIFIED EVIDENCE', 'warning', '', {}),
-      (126.5, 'NO PERSONAL PROBABILITY', 'warning', '', {'backdrop': 'levy_red_talk.mp4'}),
-      (131, 'GROUP ≠ INDIVIDUAL', 'clip', 'levy_grey_lean.mp4', {}),
-      (137, 'TRAINING · TIME · HEALTH', 'clip', 'levy_live_board.mp4', {}),
-      (143, 'NO VERIFIED DATASET', 'graphic', '', {}),
-      (149, 'UNCERTAINTY', 'warning', '', {}),
+      (135.248, 'A PLAYER’S PATH', 'clip', 'levy_grey_lean.mp4', {}),
+      (139.308, 'TRAINING · TIME · HEALTH', 'clip', 'levy_live_board.mp4', {}),
+      (149.518, 'UNCERTAINTY', 'warning', '', {}),
       (155, 'EL MUNDO · OCT 2026', 'photo', 'levy_holding_piece.jpg', {}),
       (161, '“TOO OLD”', 'quote', '', {}),
       (167, 'YOUNGER PLAYERS', 'photo', 'tournament_hall.jpg', {}),
@@ -66,7 +68,7 @@ def build_timeline(use_ffprobe=False):
         end=specs[i+1][0] if i+1<len(specs) else 215.2
         shots.append(dict(extra, start=float(edit_time(start)), end=float(edit_time(end)), kind='dark',
                           title=title, visual=visual, src=src, chapter=''))
-    assert all(sh['end']-sh['start'] <= 8 for sh in shots)
+    assert all(0 < sh['end']-sh['start'] <= 8 for sh in shots)
     return [], shots, TOTAL_DURATION
 
 if __name__ == '__main__':

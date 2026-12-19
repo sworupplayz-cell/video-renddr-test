@@ -963,8 +963,17 @@ class EditorialRenderer:
                 clip = shot.get("backdrop") or shot["src"]
                 source_dur = self.media.get_clip_dur(clip)
                 start = min(shot.get("offset", 0.0), max(0.0, source_dur - .2))
-                src_t = min(source_dur - .08, start + local_t * min(1.0, max(.1,source_dur-start) / max(.1,dur)))
+                # Play at source speed. Loop with a short blend rather than
+                # stretching a short clip across the whole scene.
+                loop_dur = max(.1, source_dur - .10)
+                src_t = (start + local_t) % loop_dur
+                key = ("clip-first", clip)
+                if key not in self._static_cache:
+                    self._static_cache[key] = self.media.get_clip_frame(clip, 0).copy()
                 img = self.media.get_clip_frame(clip, src_t)
+                if loop_dur > .35 and src_t > loop_dur - .18:
+                    alpha = (src_t - (loop_dur - .18)) / .18
+                    img = Image.blend(img, self._static_cache[key], alpha)
             else:
                 img = self.media.get_still("levy_suit_skeptical.jpg" if vis == "quote" else shot["src"])
             zoom = 1.015 + 0.035 * min(1.0, local_t/max(.1,dur))
@@ -987,20 +996,20 @@ class EditorialRenderer:
         parts = title.split()
         left = " ".join(parts[:-1])
         right = parts[-1] if parts else ""
-        maxw = 790 if has_media else 1550
-        size = 72 if has_media else 82
+        maxw = 1550
+        size = 76 if has_media else 82
         while size > 30:
             font = self.fonts.get("bold", size)
             if d.textbbox((0,0), title, font=font)[2] <= maxw:
                 break
             size -= 4
-        x = (115 if has_media else (W-d.textbbox((0,0), title, font=font)[2])//2) - xoff
-        y = 390 if has_media else 205
+        x = (W-d.textlength(title, font=font))/2
+        y = 205
         if vis not in ("quote", "outro"):
             if left:
-                d.text((x,y), left, font=font, fill=white)
+                d.text((x,y), left, font=font, fill=white, stroke_width=2, stroke_fill=(10,14,20))
                 x += d.textlength(left + " ", font=font)
-            d.text((x,y), right, font=font, fill=red if vis == "warning" else white)
+            d.text((x,y), right, font=font, fill=red if vis == "warning" else white, stroke_width=2, stroke_fill=(10,14,20))
         # Moving visual element is independent of the title and updates within 5s.
         p = ease_in_out_cubic(local_t / min(2.4, max(.6,dur*.65)))
         if vis in ("counter", "bar", "gap", "gap79", "graph", "projection"):
@@ -1015,12 +1024,12 @@ class EditorialRenderer:
             elif vis == "gap": value="+" + str(round(182*p))
             elif vis == "gap79": value=str(round(79*p))
             elif vis == "projection": value=shot.get("value", "")
-            else: value=str(round(2421*p)) if "2421" in title else ("+10" if "+10" in title else "+20")
+            else: value=str(round(2421*p)) if "PEAK" in title else ("+10" if "+10" in title else "+20")
             if vis == "gap":
                 start_fraction, end_fraction = 2318/2500, (2318+182*p)/2500
             elif vis == "gap79":
                 start_fraction, end_fraction = 2421/2500, (2421+79*p)/2500
-            elif vis == "graph" and "2421" in title:
+            elif vis == "graph" and "PEAK" in title:
                 start_fraction, end_fraction = 0, (2421/2500)*p
             else:
                 start_fraction, end_fraction = 0, p
@@ -1028,7 +1037,7 @@ class EditorialRenderer:
                 d.rounded_rectangle([x0+int((x1-x0)*start_fraction),y0,x0+max(2,int((x1-x0)*end_fraction)),y0+24], radius=8, fill=gold)
             f=self.fonts.get("bold", 168)
             self._draw_center_text(d,W/2,370,value,f,white)
-            if vis in ("gap", "gap79") or (vis == "graph" and "2421" in title):
+            if vis in ("gap", "gap79") or (vis == "graph" and "PEAK" in title):
                 label_start = "2318" if vis == "gap" else ("2421" if vis == "gap79" else "0")
                 d.text((x0, 700), label_start, font=self.fonts.get("bold", 38), fill=muted)
                 label = "2500 REQUIRED"
@@ -1065,14 +1074,16 @@ class EditorialRenderer:
             rows=[("POSSIBLE", "YES"), ("RATING GAP", "+182"), ("NORMS", "REQUIRED"), ("PROBABILITY", "UNKNOWN")]
             for i,(label,value) in enumerate(rows):
                 yy=360+i*105
-                active=t >= [173.4, 180.038, 186.778, 190.778][i]
+                active=t >= [175.598, 181.8, 186.778, 190.778][i]
                 d.line([(420, yy+74), (1500, yy+74)], fill=(70,77,82), width=2)
                 d.text((465,yy+19),label,font=self.fonts.get("xbold",30),fill=white if active else muted)
                 f=self.fonts.get("bold",34)
                 d.text((1450-d.textlength(value,font=f),yy+17),value,font=f,fill=gold if active else muted)
         elif vis == "quote":
-            d.text((145,390), "“TOO OLD”", font=self.fonts.get("bold",110), fill=white)
-            d.text((150,550), "LEVY ROZMAN · INTERVIEW", font=self.fonts.get("bold",28), fill=gold)
+            f = self.fonts.get("bold",110)
+            text = "“TOO OLD”"
+            d.text(((W-d.textlength(text,font=f))/2,390), text, font=f, fill=white, stroke_width=3, stroke_fill=(10,14,20))
+            self._draw_center_text(d,W/2,550,"LEVY ROZMAN · INTERVIEW",self.fonts.get("bold",28),gold)
         elif vis in ("warning", "graphic"):
             self._draw_editorial_motif(im, title, local_t, t)
             d = ImageDraw.Draw(im)
@@ -1081,14 +1092,14 @@ class EditorialRenderer:
                 d.line([(720,470),(720+int(480*p),470)],fill=red,width=9)
         elif vis == "subscribers":
             n = 8.5*ease_out_cubic(local_t/3)
-            d.text((115,535),f"{n:.1f}M+",font=self.fonts.get("bold",125),fill=gold)
-            d.text((115,700),"SUBSCRIBERS · NOV 2026",font=self.fonts.get("bold",28),fill=muted)
+            self._draw_center_text(d,W/2,485,f"{n:.1f}M+",self.fonts.get("bold",125),gold)
+            self._draw_center_text(d,W/2,665,"SUBSCRIBERS · NOV 2026",self.fonts.get("bold",28),white)
         elif vis == "outro":
             self._draw_center_text(d,W/2,210,"THE GAME IS BIGGER",self.fonts.get("bold",75),gold)
             self._draw_center_text(d,W/2,380,"SUBSCRIBE  /  WATCH NEXT",self.fonts.get("bold",48),white)
             self._draw_center_text(d,W/2,580,"SOURCES",self.fonts.get("bold",32),gold)
             self._draw_center_text(d,W/2,635,"FIDE ratings & title regulations  ·  El Mundo interview",self.fonts.get("bold",28),white)
-            self._draw_center_text(d,W/2,685,"The Observer, 14 Nov 2026  ·  Cohort source unverified",self.fonts.get("bold",27),muted)
+            self._draw_center_text(d,W/2,685,"The Observer, 14 Nov 2026",self.fonts.get("bold",27),muted)
         return im
 
     def render_shot(self, shot: dict, t: float, frame_idx: int) -> Image.Image:
@@ -1199,8 +1210,17 @@ class EditorialRenderer:
                 cur_idx = i
                 break
         sh = shots[cur_idx]
-        # Hard cuts at cue boundaries: incoming facts must never appear early.
+        # Dissolve after the edit boundary, so incoming graphics never lead speech.
         im = self.render_shot(sh, t, frame_idx)
+        if cur_idx > 0:
+            prev = shots[cur_idx-1]
+            # Leave repeated verdict updates continuous and avoid unnecessary flashes.
+            same_verdict = sh.get("visual") == prev.get("visual") == "verdict"
+            blend_dur = min(.22, (sh["end"]-sh["start"])*.15)
+            elapsed = t - sh["start"]
+            if not same_verdict and 0 <= elapsed < blend_dur:
+                old = self.render_shot(prev, max(prev["start"], prev["end"] - 1/FPS), frame_idx)
+                im = Image.blend(old, im, ease_in_out_cubic(elapsed / blend_dur))
 
         # Outro fade to black
         if sh.get("fade_out"):
