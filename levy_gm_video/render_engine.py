@@ -72,12 +72,15 @@ class FontBank:
             "xbold": os.path.join(FONT_DIR, "Montserrat-ExtraBold.ttf"),
             "bold": os.path.join(FONT_DIR, "Montserrat-Bold.ttf"),
             "italic": os.path.join(FONT_DIR, "Montserrat-BlackItalic.ttf"),
+            "editorial": os.path.join(FONT_DIR, "Oswald-Variable.ttf"),
         }
 
     def get(self, weight: str, size: int) -> ImageFont.FreeTypeFont:
         key = (weight, int(size))
         if key not in self._cache:
             self._cache[key] = ImageFont.truetype(self.paths[weight], int(size))
+            if weight == "editorial":
+                self._cache[key].set_variation_by_name("SemiBold")
         return self._cache[key]
 
 
@@ -1006,32 +1009,32 @@ class EditorialRenderer:
             im = Image.fromarray(np.clip(arr*.10 + tint*.80,0,255).astype(np.uint8))
         d = ImageDraw.Draw(im)
         title = shot["title"]
-        # Restrained editorial typography; fit the title without framing it as a card.
-        parts = title.split()
-        left = " ".join(parts[:-1])
-        right = parts[-1] if parts else ""
-        maxw = 1550
-        size = 76 if has_media else 82
+        # Condensed editorial headings with open tracking and a restrained gold
+        # accent. Keep titles centered and avoid a heavy outlined template look.
+        maxw = 1450
+        size = 82 if has_media else 88
+        tracking = 2.5
         while size > 30:
-            font = self.fonts.get("bold", size)
-            if d.textbbox((0,0), title, font=font)[2] <= maxw:
+            font = self.fonts.get("editorial", size)
+            widths = [d.textlength(ch, font=font) for ch in title]
+            total_width = sum(widths) + max(0, len(title)-1)*tracking
+            if total_width <= maxw:
                 break
             size -= 4
-        x = (W-d.textlength(title, font=font))/2
-        y = 205
+        x = (W-total_width)/2
+        y = 195
         if vis not in ("quote", "outro"):
-            # A subtle cue-led fade and rise, rather than an immediate title flash.
-            # Repeat graphics use absolute source time to remain uninterrupted.
             entrance_t = (t-84 if vis == "norms" and t >= 84 else
                           t-172 if vis == "verdict" else local_t)
             alpha = round(255*ease_out_cubic(max(0, entrance_t)/.45))
             title_layer = Image.new("RGBA", (W,H), (0,0,0,0))
             td = ImageDraw.Draw(title_layer)
             y += round(10*(1-alpha/255))
-            if left:
-                td.text((x,y), left, font=font, fill=(*white,alpha), stroke_width=2, stroke_fill=(10,14,20,alpha))
-                x += td.textlength(left + " ", font=font)
-            td.text((x,y), right, font=font, fill=(*(red if vis == "warning" else white),alpha), stroke_width=2, stroke_fill=(10,14,20,alpha))
+            accent_start = title.rfind(" ")+1
+            for i, ch in enumerate(title):
+                color = (red if vis == "warning" else gold) if i >= accent_start else white
+                td.text((x,y), ch, font=font, fill=(*color,alpha), stroke_width=1, stroke_fill=(10,14,20,alpha))
+                x += widths[i]+tracking
             im.paste(title_layer, (0,0), title_layer)
             d = ImageDraw.Draw(im)
         # Moving visual element is independent of the title and updates within 5s.
@@ -1099,7 +1102,7 @@ class EditorialRenderer:
                 f=self.fonts.get("bold",34)
                 d.text((1450-d.textlength(value,font=f),yy+17),value,font=f,fill=gold if active else muted)
         elif vis == "quote":
-            f = self.fonts.get("bold",110)
+            f = self.fonts.get("editorial",110)
             text = "“TOO OLD”"
             d.text(((W-d.textlength(text,font=f))/2,390), text, font=f, fill=white, stroke_width=3, stroke_fill=(10,14,20))
             self._draw_center_text(d,W/2,550,"LEVY ROZMAN · INTERVIEW",self.fonts.get("bold",28),gold)
@@ -1114,7 +1117,7 @@ class EditorialRenderer:
             self._draw_center_text(d,W/2,485,f"{n:.1f}M+",self.fonts.get("bold",125),gold)
             self._draw_center_text(d,W/2,665,"SUBSCRIBERS · NOV 2026",self.fonts.get("bold",28),white)
         elif vis == "outro":
-            self._draw_center_text(d,W/2,210,"THE GAME IS BIGGER",self.fonts.get("bold",75),gold)
+            self._draw_center_text(d,W/2,210,"THE GAME IS BIGGER",self.fonts.get("editorial",82),gold)
             self._draw_center_text(d,W/2,380,"SUBSCRIBE  /  WATCH NEXT",self.fonts.get("bold",48),white)
             self._draw_center_text(d,W/2,580,"SOURCES",self.fonts.get("bold",32),gold)
             self._draw_center_text(d,W/2,635,"FIDE ratings & title regulations  ·  El Mundo interview",self.fonts.get("bold",28),white)
