@@ -908,6 +908,107 @@ class EditorialRenderer:
         self._chapter_pill(im, shot.get("chapter", ""), on_cream=True)
         return im
 
+    def _render_dark_explainer(self, shot: dict, local_t: float, dur: float, frame_idx: int, t: float) -> Image.Image:
+        """Consistent dark explainer frame; short text, restrained motion."""
+        bg = (15, 22, 33)
+        panel = (23, 32, 44)
+        gold = (214, 176, 100)
+        white = (240, 238, 229)
+        muted = (139, 151, 163)
+        red = (184, 70, 68)
+        im = Image.new("RGB", (W, H), bg)
+        d = ImageDraw.Draw(im)
+        d.rectangle([85, 88, 1835, 92], fill=(45, 55, 66))
+        d.rectangle([85, 88, 85 + int(160 * ease_out_cubic(local_t / .45)), 92], fill=gold)
+        vis = shot["visual"]
+        has_media = vis in ("photo", "clip")
+        enter = ease_out_cubic(local_t / .38)
+        xoff = int((1-enter)*38)
+        if has_media:
+            if vis == "clip":
+                source_dur = self.media.get_clip_dur(shot["src"])
+                src_t = min(source_dur - .08, local_t * min(1.0, source_dur / max(.1, dur)))
+                img = self.media.get_clip_frame(shot["src"], src_t)
+            else:
+                img = self.media.get_still(shot["src"])
+            zoom = 1.0 + 0.035 * min(1.0, local_t/max(.1,dur))
+            img = cover_crop(img, 820, 600, zoom=zoom)
+            img = self.media.grade_film(img, frame_idx, sat=.80, grain=False)
+            im.paste(img, (1015 + xoff, 200))
+            d = ImageDraw.Draw(im)
+            d.rectangle([1014+xoff,199,1835+xoff,800], outline=(69,78,87), width=2)
+        title = shot["title"]
+        # Only the final word uses the sole gold accent; all text auto-fits.
+        parts = title.split()
+        left = " ".join(parts[:-1])
+        right = parts[-1] if parts else ""
+        maxw = 790 if has_media else 1550
+        size = 76 if has_media else 94
+        while size > 30:
+            font = self.fonts.get("black", size)
+            if d.textbbox((0,0), title, font=font)[2] <= maxw:
+                break
+            size -= 4
+        x = (115 if has_media else (W-d.textbbox((0,0), title, font=font)[2])//2) - xoff
+        y = 420 if has_media else 205
+        if vis != "quote":
+            if left:
+                d.text((x,y), left, font=font, fill=white)
+                x += d.textlength(left + " ", font=font)
+            d.text((x,y), right, font=font, fill=red if vis == "warning" else gold)
+        # Moving visual element is independent of the title and updates within 5s.
+        p = ease_in_out_cubic(local_t / min(2.4, max(.6,dur*.65)))
+        if vis in ("counter", "bar", "gap", "gap79", "graph", "projection"):
+            x0,x1,y0=290,1630,650
+            d.rounded_rectangle([x0,y0,x1,y0+24], radius=12, fill=(48,57,67))
+            if vis == "counter":
+                # Source subtitle cue: narration begins at 22.118s; 2500 is
+                # reached during the spoken rating number, not at scene entry.
+                p = ease_in_out_cubic((t-22.118)/(25.65-22.118))
+                value=str(round(2500*p))
+            elif vis == "bar": value="2600"
+            elif vis == "gap": value="+182"
+            elif vis == "gap79": value="79"
+            elif vis == "projection": value="9  /  18"
+            else: value="2421" if "2421" in title else "+20"
+            if p > 0:
+                d.rounded_rectangle([x0,y0,x0+max(2,int((x1-x0)*p)),y0+24], radius=8, fill=gold)
+            f=self.fonts.get("black", 168)
+            self._draw_center_text(d,W/2,370,value,f,white)
+            if vis == "counter" and t >= 26.2:
+                for i in range(3):
+                    cx = 780 + i * 180
+                    col = gold if t >= 26.2 + i * .35 else (64,73,82)
+                    d.ellipse([cx-18,735,cx+18,771], fill=col)
+        elif vis in ("norms", "cohort"):
+            if vis == "norms":
+                for i in range(3):
+                    cx=660+i*300; cy=550
+                    col=gold if local_t > .3+i*.8 else (64,73,82)
+                    d.ellipse([cx-70,cy-70,cx+70,cy+70],outline=col,width=7)
+                    self._draw_center_text(d,cx,cy-30,str(i+1),self.fonts.get("black",65),white)
+            else:
+                for i in range(50):
+                    x=390+(i%10)*125; y=395+(i//10)*75
+                    col=gold if i < round(50*p) else (55,65,75)
+                    d.ellipse([x-9,y-9,x+9,y+9],fill=col)
+        elif vis == "verdict":
+            rows=[("POSSIBLE", "YES"), ("RATING GAP", "+182"), ("NORMS", "REQUIRED"), ("PROBABILITY", "UNKNOWN")]
+            for i,(label,value) in enumerate(rows):
+                yy=360+i*105
+                active=i <= shot.get("row",0)
+                d.rounded_rectangle([420,yy,1500,yy+75],radius=9,fill=panel,outline=(52,62,73),width=2)
+                d.text((465,yy+19),label,font=self.fonts.get("xbold",30),fill=white if active else muted)
+                f=self.fonts.get("black",34)
+                d.text((1450-d.textlength(value,font=f),yy+17),value,font=f,fill=gold if active else muted)
+        elif vis == "quote":
+            d.rounded_rectangle([290,365,1630,690],radius=12,fill=panel,outline=(54,65,78),width=3)
+            self._draw_center_text(d,W/2,425,"“TOO OLD”",self.fonts.get("black",110),gold)
+        elif vis in ("warning", "graphic"):
+            width=int(600*p)
+            d.rectangle([W//2-width//2,590,W//2+width//2,597], fill=red if vis == "warning" else gold)
+        return im
+
     def render_shot(self, shot: dict, t: float, frame_idx: int) -> Image.Image:
         local_t = max(0.0, t - shot["start"])
         dur = max(0.1, shot["end"] - shot["start"])
@@ -917,6 +1018,8 @@ class EditorialRenderer:
                 shot = dict(shot, phase=phase_name)
                 local_t = t - phase_time
         k = shot["kind"]
+        if k == "dark":
+            return self._render_dark_explainer(shot, local_t, dur, frame_idx, t)
         if k == "clip":
             return self._render_clip(shot, local_t, dur, frame_idx)
         if k == "photo":
@@ -966,7 +1069,7 @@ class EditorialRenderer:
             return im
 
         # Split neatly into <=2 balanced lines if wide
-        f = self.fonts.get("xbold", 38)
+        f = self.fonts.get("xbold", 29)
         ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         d = ImageDraw.Draw(ov)
         full_w = d.textbbox((0, 0), cue["text"], font=f)[2]
@@ -978,8 +1081,8 @@ class EditorialRenderer:
 
         line_ws = [d.textbbox((0, 0), " ".join(ln), font=f)[2] for ln in lines]
         max_lw = max(line_ws)
-        lh = 50
-        pad_x, pad_y = 32, 16
+        lh = 38
+        pad_x, pad_y = 26, 12
         box_h = len(lines) * lh + pad_y * 2
         box_w = max_lw + pad_x * 2
         bx0 = int((W - box_w) * 0.5)
@@ -1016,7 +1119,7 @@ class EditorialRenderer:
         sh = shots[cur_idx]
         if cur_idx > 0:
             prev = shots[cur_idx - 1]
-            same_graphic = prev["kind"] == sh["kind"] and sh["kind"] not in ("clip", "photo", "photo_split", "big_stat_slam")
+            same_graphic = prev["kind"] == sh["kind"] and sh["kind"] not in ("clip", "photo", "photo_split", "big_stat_slam", "dark")
             overlap = min(0.55, (prev["end"] - prev["start"]) * 0.20,
                           (sh["end"] - sh["start"]) * 0.20)
             active = sh if same_graphic else dict(sh, start=sh["start"] - overlap)
@@ -1028,7 +1131,7 @@ class EditorialRenderer:
         # during the overlap; shot times are deterministic across chunk boundaries.
         if cur_idx + 1 < len(shots):
             nxt = shots[cur_idx + 1]
-            same_graphic = sh["kind"] == nxt["kind"] and sh["kind"] not in ("clip", "photo", "photo_split", "big_stat_slam")
+            same_graphic = sh["kind"] == nxt["kind"] and sh["kind"] not in ("clip", "photo", "photo_split", "big_stat_slam", "dark")
             overlap = min(0.55, (sh["end"] - sh["start"]) * 0.20,
                           (nxt["end"] - nxt["start"]) * 0.20)
             if not same_graphic and t >= sh["end"] - overlap:

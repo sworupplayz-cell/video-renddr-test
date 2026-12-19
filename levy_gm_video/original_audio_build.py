@@ -1,5 +1,6 @@
 """Prepare the original video's mixed audio and its matching subtitle cues."""
-import argparse, json, os, re, subprocess
+import argparse, json, os, re, subprocess, wave, math, random, array
+from timeline import build_timeline
 from timeline import TOTAL_DURATION
 from script_manifest import BASE_DIR
 
@@ -29,10 +30,32 @@ def main():
         json.dump({'cues':cues}, f, ensure_ascii=False)
     with open(a.out_srt, 'w', encoding='utf-8') as f:
         f.write(text)
-    # The original audio already contains a music mix. Preserve it instead of doubling music.
-    subprocess.run(['ffmpeg','-y','-v','error','-i',src,'-t',str(TOTAL_DURATION),
-                    '-af',f'afade=t=out:st={TOTAL_DURATION-1.5}:d=1.5',
-                    '-ar','48000','-ac','2',a.out_wav], check=True)
+    # Original narration and music remain intact. Very low-level synthetic
+    # transition swishes are mixed underneath, then the complete mix is limited.
+    sr = 48000
+    samples = array.array('h', [0]) * int(TOTAL_DURATION * sr)
+    rng = random.Random(42)
+    _, shots, _ = build_timeline()
+    for sh in shots[1:]:
+        start = max(0, int((sh['start'] - .18) * sr))
+        length = min(int(.22 * sr), len(samples)-start)
+        for i in range(length):
+            t = i / sr
+            env = math.sin(math.pi * i / length) ** 2
+            swish = rng.uniform(-1, 1) * .004
+            pop = math.sin(2 * math.pi * (210*t - 180*t*t)) * .006 * math.exp(-t*25)
+            samples[start+i] = max(-32768, min(32767, round((swish+pop)*env*32767)))
+    effects_path = a.out_wav + '.effects.wav'
+    with wave.open(effects_path, 'wb') as out:
+        out.setnchannels(1); out.setsampwidth(2); out.setframerate(sr)
+        out.writeframes(samples.tobytes())
+    filters = ("[0:a][1:a]amix=inputs=2:duration=first:normalize=0,"
+               "loudnorm=I=-17:TP=-3:LRA=11,"
+               f"afade=t=out:st={TOTAL_DURATION-1.5}:d=1.5[out]")
+    subprocess.run(['ffmpeg','-y','-v','error','-i',src,'-i',effects_path,
+                    '-filter_complex',filters,'-map','[out]','-t',str(TOTAL_DURATION),
+                    '-ar',str(sr),'-ac','2',a.out_wav], check=True)
+    os.remove(effects_path)
     print(f'Prepared original soundtrack and {len(cues)} subtitle cues.')
 
 if __name__ == '__main__':
