@@ -63,7 +63,7 @@ def build_timeline(use_ffprobe=False):
     ]
     shots=[]
     for i, (start, title, visual, src, extra) in enumerate(specs):
-        end=specs[i+1][0] if i+1<len(specs) else TOTAL_DURATION
+        end=specs[i+1][0] if i+1<len(specs) else 215.2
         shots.append(dict(extra, start=float(edit_time(start)), end=float(edit_time(end)), kind='dark',
                           title=title, visual=visual, src=src, chapter=''))
     assert all(sh['end']-sh['start'] <= 8 for sh in shots)

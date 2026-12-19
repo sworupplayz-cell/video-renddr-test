@@ -908,6 +908,44 @@ class EditorialRenderer:
         self._chapter_pill(im, shot.get("chapter", ""), on_cream=True)
         return im
 
+    def _draw_editorial_motif(self, im, title, local_t, t):
+        """Small, subject-specific motion in otherwise empty explainer shots."""
+        # Preserve room for headlines at the top and subtitles at the bottom.
+        d = ImageDraw.Draw(im)
+        cx, cy = W//2, 555 + int(5 * math.sin(local_t * .8))
+        entrance = ease_out_cubic(local_t / .65)
+        col = tuple(int(v * (.55 + .45*entrance)) for v in (185, 156, 100))
+        dim = (93, 101, 104)
+        if title in ("THE ROAD TO GRANDMASTER", "A THOUGHT EXPERIMENT", "UNCERTAINTY", "NOT A PREDICTION"):
+            # Question mark stays a question: it is not a personal probability.
+            f = self.fonts.get("bold", 450 + round(12*entrance))
+            self._draw_center_text(d, cx, cy-300, "?", f, col)
+            d.arc([cx-240,cy-220,cx+240,cy+220], 40, 140, fill=dim, width=3)
+            d.arc([cx-240,cy-220,cx+240,cy+220], 220, 320, fill=dim, width=3)
+        elif title in ("FIDE REQUIREMENTS", "THE EVIDENCE", "NO VERIFIED DATASET", "SOURCE UNVERIFIED", "COHORT UNCONFIRMED"):
+            # An abstract document, not a purported screenshot or verified source.
+            x0,y0 = cx-200,cy-180
+            d.rounded_rectangle([x0,y0,x0+400,y0+360], radius=5, outline=dim, width=5)
+            for i,w in enumerate((245,285,195,265)):
+                reveal = ease_out_cubic((local_t-.15-i*.12)/.6)
+                d.line([(x0+55,y0+88+i*52),(x0+55+int(w*reveal),y0+88+i*52)],fill=col if i==0 else dim,width=5)
+            if title in ("NO VERIFIED DATASET", "SOURCE UNVERIFIED", "COHORT UNCONFIRMED"):
+                self._draw_center_text(d,cx+200,cy+30,"?",self.fonts.get("bold",125),col)
+        elif title == "GM PERFORMANCE":
+            # A modest board diagram evokes tournament play without inventing results.
+            size=360; x0=cx-size//2; y0=cy-size//2
+            for row in range(4):
+                for column in range(4):
+                    x=x0+column*90; y=y0+row*90
+                    d.rectangle([x,y,x+89,y+89],fill=(62,69,68) if (row+column)%2 else (109,105,90))
+            d.rectangle([x0,y0,x0+size,y0+size],outline=col,width=3)
+        elif title == "2500 ≠ AUTOMATIC GM":
+            # Norms are additional requirements; do not suggest earned norms.
+            for i in range(3):
+                xx=cx+(i-1)*260
+                d.ellipse([xx-70,cy-70,xx+70,cy+70],outline=col,width=5)
+                self._draw_center_text(d,xx,cy-50,str(i+1),self.fonts.get("bold",85),col)
+
     def _render_dark_explainer(self, shot: dict, local_t: float, dur: float, frame_idx: int, t: float) -> Image.Image:
         """Consistent dark explainer frame; short text, restrained motion."""
         bg = (15, 22, 33)
@@ -1036,6 +1074,8 @@ class EditorialRenderer:
             d.text((145,390), "“TOO OLD”", font=self.fonts.get("bold",110), fill=white)
             d.text((150,550), "LEVY ROZMAN · INTERVIEW", font=self.fonts.get("bold",28), fill=gold)
         elif vis in ("warning", "graphic"):
+            self._draw_editorial_motif(im, title, local_t, t)
+            d = ImageDraw.Draw(im)
             if 119 <= t < 131:
                 self._draw_center_text(d,W/2,390,"1 IN 281",self.fonts.get("bold",100),muted)
                 d.line([(720,470),(720+int(480*p),470)],fill=red,width=9)
