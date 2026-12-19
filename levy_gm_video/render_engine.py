@@ -916,46 +916,53 @@ class EditorialRenderer:
         white = (240, 238, 229)
         muted = (139, 151, 163)
         red = (184, 70, 68)
-        im = Image.new("RGB", (W, H), bg)
-        d = ImageDraw.Draw(im)
-        d.rectangle([85, 88, 1835, 92], fill=(45, 55, 66))
-        d.rectangle([85, 88, 85 + int(160 * ease_out_cubic(local_t / .45)), 92], fill=gold)
         vis = shot["visual"]
         has_media = vis in ("photo", "clip", "subscribers")
-        enter = ease_out_cubic(local_t / .38)
-        xoff = int((1-enter)*38)
-        if has_media:
-            if vis == "clip":
-                source_dur = self.media.get_clip_dur(shot["src"])
-                src_t = min(source_dur - .08, local_t * min(1.0, source_dur / max(.1, dur)))
-                img = self.media.get_clip_frame(shot["src"], src_t)
+        enter = ease_out_cubic(local_t / .7)
+        xoff = int((1-enter)*24)
+        if has_media or vis == "quote" or shot.get("backdrop"):
+            if vis == "clip" or shot.get("backdrop"):
+                clip = shot.get("backdrop") or shot["src"]
+                source_dur = self.media.get_clip_dur(clip)
+                start = min(shot.get("offset", 0.0), max(0.0, source_dur - .2))
+                src_t = min(source_dur - .08, start + local_t * min(1.0, max(.1,source_dur-start) / max(.1,dur)))
+                img = self.media.get_clip_frame(clip, src_t)
             else:
-                img = self.media.get_still(shot["src"])
-            zoom = 1.0 + 0.035 * min(1.0, local_t/max(.1,dur))
-            img = cover_crop(img, 820, 600, zoom=zoom)
-            img = self.media.grade_film(img, frame_idx, sat=.80, grain=False)
-            im.paste(img, (1015 + xoff, 200))
-            d = ImageDraw.Draw(im)
-            d.rectangle([1014+xoff,199,1835+xoff,800], outline=(69,78,87), width=2)
+                img = self.media.get_still("levy_suit_skeptical.jpg" if vis == "quote" else shot["src"])
+            zoom = 1.015 + 0.035 * min(1.0, local_t/max(.1,dur))
+            img = cover_crop(img, W, H, zoom=zoom)
+            img = self.media.grade_film(img, frame_idx, sat=.78, darken=.85, grain=False)
+            # Directional shadow for readable editorial type, not a separate card.
+            arr = np.asarray(img, dtype=np.float32)
+            shade = np.linspace(.18, .38, W, dtype=np.float32)[None,:,None] if shot.get("backdrop") else np.linspace(.28, .82, W, dtype=np.float32)[None,:,None]
+            im = Image.fromarray(np.clip(arr * shade, 0, 255).astype(np.uint8))
+        else:
+            # Dark, quiet texture based on a real tournament still; no animated UI chrome.
+            img = cover_crop(self.media.get_still("tournament_hall.jpg"), W, H,
+                             zoom=1.02 + .025*min(1.0,local_t/max(.1,dur)))
+            arr = np.asarray(img, dtype=np.float32)
+            tint = np.array(bg, dtype=np.float32)[None,None,:]
+            im = Image.fromarray(np.clip(arr*.10 + tint*.80,0,255).astype(np.uint8))
+        d = ImageDraw.Draw(im)
         title = shot["title"]
-        # Only the final word uses the sole gold accent; all text auto-fits.
+        # Restrained editorial typography; fit the title without framing it as a card.
         parts = title.split()
         left = " ".join(parts[:-1])
         right = parts[-1] if parts else ""
         maxw = 790 if has_media else 1550
-        size = 76 if has_media else 94
+        size = 72 if has_media else 82
         while size > 30:
-            font = self.fonts.get("black", size)
+            font = self.fonts.get("bold", size)
             if d.textbbox((0,0), title, font=font)[2] <= maxw:
                 break
             size -= 4
         x = (115 if has_media else (W-d.textbbox((0,0), title, font=font)[2])//2) - xoff
-        y = 420 if has_media else 205
+        y = 390 if has_media else 205
         if vis not in ("quote", "outro"):
             if left:
                 d.text((x,y), left, font=font, fill=white)
                 x += d.textlength(left + " ", font=font)
-            d.text((x,y), right, font=font, fill=red if vis == "warning" else gold)
+            d.text((x,y), right, font=font, fill=red if vis == "warning" else white)
         # Moving visual element is independent of the title and updates within 5s.
         p = ease_in_out_cubic(local_t / min(2.4, max(.6,dur*.65)))
         if vis in ("counter", "bar", "gap", "gap79", "graph", "projection"):
@@ -981,7 +988,7 @@ class EditorialRenderer:
                 start_fraction, end_fraction = 0, p
             if end_fraction > start_fraction:
                 d.rounded_rectangle([x0+int((x1-x0)*start_fraction),y0,x0+max(2,int((x1-x0)*end_fraction)),y0+24], radius=8, fill=gold)
-            f=self.fonts.get("black", 168)
+            f=self.fonts.get("bold", 168)
             self._draw_center_text(d,W/2,370,value,f,white)
             if vis in ("gap", "gap79") or (vis == "graph" and "2421" in title):
                 label_start = "2318" if vis == "gap" else ("2421" if vis == "gap79" else "0")
@@ -1008,7 +1015,7 @@ class EditorialRenderer:
                     if active:
                         d.line([(cx-32,cy),(cx-8,cy+25),(cx+36,cy-27)], fill=gold,width=10)
                     else:
-                        self._draw_center_text(d,cx,cy-30,str(i+1),self.fonts.get("black",65),muted)
+                        self._draw_center_text(d,cx,cy-30,str(i+1),self.fonts.get("bold",65),muted)
                 if t >= 84:
                     self._draw_center_text(d,W/2,685,"REQUIRED · ILLUSTRATIVE",self.fonts.get("bold",30),muted)
             else:
@@ -1021,30 +1028,23 @@ class EditorialRenderer:
             for i,(label,value) in enumerate(rows):
                 yy=360+i*105
                 active=t >= [173.4, 180.038, 186.778, 190.778][i]
-                d.rounded_rectangle([420,yy,1500,yy+75],radius=9,fill=panel,outline=(52,62,73),width=2)
+                d.line([(420, yy+74), (1500, yy+74)], fill=(70,77,82), width=2)
                 d.text((465,yy+19),label,font=self.fonts.get("xbold",30),fill=white if active else muted)
-                f=self.fonts.get("black",34)
+                f=self.fonts.get("bold",34)
                 d.text((1450-d.textlength(value,font=f),yy+17),value,font=f,fill=gold if active else muted)
         elif vis == "quote":
-            img = self.media.get_still("levy_suit_skeptical.jpg")
-            img = cover_crop(img, 540, 590, zoom=1.0+0.045*local_t/max(.1,dur))
-            im.paste(self.media.grade_film(img, frame_idx, sat=.8, grain=False), (1190,210))
-            d = ImageDraw.Draw(im)
-            d.rounded_rectangle([190,365,1150,690],radius=12,fill=panel,outline=(54,65,78),width=3)
-            self._draw_center_text(d,670,425,"“TOO OLD”",self.fonts.get("black",100),gold)
-            self._draw_center_text(d,670,600,"LEVY ROZMAN · INTERVIEW",self.fonts.get("bold",30),muted)
+            d.text((145,390), "“TOO OLD”", font=self.fonts.get("bold",110), fill=white)
+            d.text((150,550), "LEVY ROZMAN · INTERVIEW", font=self.fonts.get("bold",28), fill=gold)
         elif vis in ("warning", "graphic"):
-            width=int(600*p)
-            d.rectangle([W//2-width//2,590,W//2+width//2,597], fill=red if vis == "warning" else gold)
             if 119 <= t < 131:
-                self._draw_center_text(d,W/2,390,"1 IN 281",self.fonts.get("black",100),muted)
+                self._draw_center_text(d,W/2,390,"1 IN 281",self.fonts.get("bold",100),muted)
                 d.line([(720,470),(720+int(480*p),470)],fill=red,width=9)
         elif vis == "subscribers":
             n = 8.5*ease_out_cubic(local_t/3)
-            d.text((115,535),f"{n:.1f}M+",font=self.fonts.get("black",125),fill=gold)
+            d.text((115,535),f"{n:.1f}M+",font=self.fonts.get("bold",125),fill=gold)
             d.text((115,700),"SUBSCRIBERS · NOV 2026",font=self.fonts.get("bold",28),fill=muted)
         elif vis == "outro":
-            self._draw_center_text(d,W/2,210,"THE GAME IS BIGGER",self.fonts.get("black",75),gold)
+            self._draw_center_text(d,W/2,210,"THE GAME IS BIGGER",self.fonts.get("bold",75),gold)
             self._draw_center_text(d,W/2,380,"SUBSCRIBE  /  WATCH NEXT",self.fonts.get("bold",48),white)
             self._draw_center_text(d,W/2,580,"SOURCES",self.fonts.get("bold",32),gold)
             self._draw_center_text(d,W/2,635,"FIDE ratings & title regulations  ·  El Mundo interview",self.fonts.get("bold",28),white)
