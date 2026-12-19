@@ -1,7 +1,7 @@
 """Prepare the original video's mixed audio and its matching subtitle cues."""
 import argparse, json, os, re, subprocess, wave, math, random, array
 from timeline import build_timeline
-from timeline import TOTAL_DURATION
+from timeline import TOTAL_DURATION, CUT_START, CUT_END, edit_time
 from script_manifest import BASE_DIR
 
 def timestamp(s):
@@ -24,13 +24,27 @@ def main():
         if len(lines) < 3:
             continue
         start, end = lines[1].split(' --> ')
-        cues.append({'start': timestamp(start), 'end': timestamp(end), 'text': ' '.join(lines[2:])})
+        start, end = timestamp(start), timestamp(end)
+        # Remove the whole production-note phrase, not just its on-screen text.
+        if start >= CUT_START and end <= CUT_END:
+            continue
+        cue_text = ' '.join(lines[2:])
+        if abs(start - CUT_END) < .001:
+            cue_text = cue_text[0].upper() + cue_text[1:]
+        cues.append({'start': edit_time(start), 'end': edit_time(end), 'text': cue_text})
     assert cues and cues[-1]['end'] < TOTAL_DURATION
     with open(a.out_cues, 'w', encoding='utf-8') as f:
         json.dump({'cues':cues}, f, ensure_ascii=False)
+    def srt_time(value):
+        ms = round(value*1000)
+        h, ms = divmod(ms, 3600000)
+        m, ms = divmod(ms, 60000)
+        sec, ms = divmod(ms, 1000)
+        return f"{h:02}:{m:02}:{sec:02},{ms:03}"
     with open(a.out_srt, 'w', encoding='utf-8') as f:
-        f.write(text)
-    # Original narration and music remain intact. Very low-level synthetic
+        for i, cue in enumerate(cues, 1):
+            f.write(f"{i}\n{srt_time(cue['start'])} --> {srt_time(cue['end'])}\n{cue['text']}\n\n")
+    # Remaining original narration and music are preserved. Very low-level synthetic
     # transition swishes are mixed underneath, then the complete mix is limited.
     sr = 48000
     samples = array.array('h', [0]) * int(TOTAL_DURATION * sr)
@@ -49,9 +63,14 @@ def main():
     with wave.open(effects_path, 'wb') as out:
         out.setnchannels(1); out.setsampwidth(2); out.setframerate(sr)
         out.writeframes(samples.tobytes())
-    filters = ("[0:a][1:a]amix=inputs=2:duration=first:normalize=0,"
+    # Join cleanly at cue boundaries; the source is a mixed soundtrack, so
+    # this removes the music under the deleted phrase as well as the words.
+    filters = (f"[0:a]atrim=0:{CUT_START},asetpts=PTS-STARTPTS,afade=t=out:st={CUT_START-.03}:d=0.03[a];"
+               f"[0:a]atrim=start={CUT_END},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.03[b];"
+               "[a][b]concat=n=2:v=0:a=1[voice];"
+               "[voice][1:a]amix=inputs=2:duration=first:normalize=0,"
                "loudnorm=I=-17:TP=-3:LRA=11,"
-               "atrim=duration=209.2,afade=t=out:st=207.7:d=1.5,"
+               f"atrim=duration={edit_time(209.2)},afade=t=out:st={edit_time(207.7)}:d=1.5,"
                f"apad=whole_dur={TOTAL_DURATION}[out]")
     subprocess.run(['ffmpeg','-y','-v','error','-i',src,'-i',effects_path,
                     '-filter_complex',filters,'-map','[out]','-t',str(TOTAL_DURATION),

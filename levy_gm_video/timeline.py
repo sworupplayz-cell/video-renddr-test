@@ -1,6 +1,15 @@
 """Approved dark-documentary edit: cue boundaries in original narration time."""
 FPS = 30
-TOTAL_DURATION = 215.2
+CUT_START = 101.5
+CUT_END = 104.131
+CUT_LENGTH = CUT_END - CUT_START
+TOTAL_DURATION = 215.2 - CUT_LENGTH
+
+def edit_time(source_t):
+    return source_t if source_t <= CUT_START else max(CUT_START, source_t - CUT_LENGTH)
+
+def source_time(edited_t):
+    return edited_t if edited_t < CUT_START else edited_t + CUT_LENGTH
 
 def build_timeline(use_ffprobe=False):
     # (start, words on screen, visual, source, optional metadata)
@@ -11,21 +20,27 @@ def build_timeline(use_ffprobe=False):
       (14, 'THE ROAD TO GRANDMASTER', 'graphic', '', {}),
       (18, 'FIDE REQUIREMENTS', 'graphic', '', {}),
       (22.118, 'STANDARD RATING', 'counter', '', {}),
-      (28.4, '2600 PERFORMANCE', 'bar', '', {}),
-      (34, '2380 AVERAGE', 'photo', 'tournament_hall.jpg', {}),
+      (28.422, 'GM PERFORMANCE', 'graphic', '', {}),
+      (30.2, '2600 PERFORMANCE', 'bar', '', {}),
+      (34.45, '2380 AVERAGE', 'photo', 'tournament_hall.jpg', {}),
       (40, 'TWO SEPARATE HURDLES', 'norms', '', {}),
-      (44.74, '2318 STANDARD', 'clip', 'levy_red_talk.mp4', {}),
-      (50, '182 POINT GAP', 'gap', '', {}),
-      (53.8, '2421 · 2018 PEAK', 'graph', '', {}),
-      (60.3, '79 POINTS SHORT', 'gap79', '', {}),
-      (66.8, '+20 POINTS PER YEAR', 'graph', '', {}),
-      (72.5, '9 YEARS / 18 YEARS', 'projection', '', {}),
+      (44.74, 'FIDE RATING', 'clip', 'levy_red_talk.mp4', {}),
+      (48.2, '2318 STANDARD', 'photo', 'levy_suit_skeptical.jpg', {}),
+      (50.7, '182 POINT GAP', 'gap', '', {}),
+      (55.1, '2421 · 2018 PEAK', 'graph', '', {}),
+      (61.2, '79 POINTS SHORT', 'gap79', '', {}),
+      (66.78, 'A THOUGHT EXPERIMENT', 'graphic', '', {}),
+      (68.9, '+20 POINTS PER YEAR', 'graph', '', {}),
+      (72.3, 'OVER NINE YEARS', 'projection', '', {'value':'9+'}),
+      (74.1, '+10 POINTS PER YEAR', 'graph', '', {}),
+      (76.2, 'OVER EIGHTEEN YEARS', 'projection', '', {'value':'18+'}),
       (78, 'NOT A PREDICTION', 'warning', '', {}),
       (84, 'THREE GM NORMS', 'norms', '', {}),
       (90, 'THREE GM NORMS', 'norms', '', {}),
       (94, '2500 ≠ AUTOMATIC GM', 'warning', '', {}),
       (96, 'PERFORMANCE · FIELD · RULES', 'photo', 'tournament_hall.jpg', {}),
-      (101.5, 'UNVERIFIED: 281 MASTERS', 'cohort', '', {}),
+      (100, 'THE EVIDENCE', 'graphic', '', {}),
+      (104.8, 'UNVERIFIED: 281 MASTERS', 'cohort', '', {}),
       (107, '28–32 · 2280–2370', 'cohort', '', {}),
       (113, 'SOURCE UNVERIFIED', 'warning', '', {}),
       (117.5, 'COHORT UNCONFIRMED', 'warning', '', {'backdrop': 'levy_purple_focus.mp4'}),
@@ -49,7 +64,7 @@ def build_timeline(use_ffprobe=False):
     shots=[]
     for i, (start, title, visual, src, extra) in enumerate(specs):
         end=specs[i+1][0] if i+1<len(specs) else TOTAL_DURATION
-        shots.append(dict(extra, start=float(start), end=float(end), kind='dark',
+        shots.append(dict(extra, start=float(edit_time(start)), end=float(edit_time(end)), kind='dark',
                           title=title, visual=visual, src=src, chapter=''))
     assert all(sh['end']-sh['start'] <= 8 for sh in shots)
     return [], shots, TOTAL_DURATION

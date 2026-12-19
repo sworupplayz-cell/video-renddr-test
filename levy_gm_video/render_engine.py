@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 from script_manifest import BASE_DIR, HIGHLIGHT_WORDS
-from timeline import FPS, build_timeline
+from timeline import FPS, build_timeline, source_time
 
 W, H = 1920, 1080
 REPO_ROOT = os.path.dirname(BASE_DIR)
@@ -971,13 +971,13 @@ class EditorialRenderer:
             if vis == "counter":
                 # Source subtitle cue: narration begins at 22.118s; 2500 is
                 # reached during the spoken rating number, not at scene entry.
-                p = ease_in_out_cubic((t-22.118)/(25.65-22.118))
+                p = ease_in_out_cubic((t-24.238)/(26.2-24.238))
                 value=str(round(2500*p))
             elif vis == "bar": value="2600"
-            elif vis == "gap": value="+182"
-            elif vis == "gap79": value="79"
-            elif vis == "projection": value="9  /  18"
-            else: value="2421" if "2421" in title else "+20"
+            elif vis == "gap": value="+" + str(round(182*p))
+            elif vis == "gap79": value=str(round(79*p))
+            elif vis == "projection": value=shot.get("value", "")
+            else: value=str(round(2421*p)) if "2421" in title else ("+10" if "+10" in title else "+20")
             if vis == "gap":
                 start_fraction, end_fraction = 2318/2500, (2318+182*p)/2500
             elif vis == "gap79":
@@ -1061,7 +1061,7 @@ class EditorialRenderer:
                 local_t = t - phase_time
         k = shot["kind"]
         if k == "dark":
-            return self._render_dark_explainer(shot, local_t, dur, frame_idx, t)
+            return self._render_dark_explainer(shot, local_t, dur, frame_idx, source_time(t))
         if k == "clip":
             return self._render_clip(shot, local_t, dur, frame_idx)
         if k == "photo":
@@ -1159,28 +1159,8 @@ class EditorialRenderer:
                 cur_idx = i
                 break
         sh = shots[cur_idx]
-        if cur_idx > 0:
-            prev = shots[cur_idx - 1]
-            same_graphic = prev["kind"] == sh["kind"] and sh["kind"] not in ("clip", "photo", "photo_split", "big_stat_slam", "dark")
-            overlap = min(0.55, (prev["end"] - prev["start"]) * 0.20,
-                          (sh["end"] - sh["start"]) * 0.20)
-            active = sh if same_graphic else dict(sh, start=sh["start"] - overlap)
-        else:
-            active = sh
-        im = self.render_shot(active, t, frame_idx)
-
-        # Dissolve across the lead-in to the next narration beat. Both shots move
-        # during the overlap; shot times are deterministic across chunk boundaries.
-        if cur_idx + 1 < len(shots):
-            nxt = shots[cur_idx + 1]
-            same_graphic = sh["kind"] == nxt["kind"] and sh["kind"] not in ("clip", "photo", "photo_split", "big_stat_slam", "dark")
-            overlap = min(0.55, (sh["end"] - sh["start"]) * 0.20,
-                          (nxt["end"] - nxt["start"]) * 0.20)
-            if not same_graphic and t >= sh["end"] - overlap:
-                incoming = dict(nxt, start=nxt["start"] - overlap)
-                next_im = self.render_shot(incoming, t, frame_idx)
-                alpha = ease_in_out_cubic((t - (sh["end"] - overlap)) / overlap)
-                im = Image.blend(im, next_im, alpha)
+        # Hard cuts at cue boundaries: incoming facts must never appear early.
+        im = self.render_shot(sh, t, frame_idx)
 
         # Outro fade to black
         if sh.get("fade_out"):

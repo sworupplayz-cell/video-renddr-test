@@ -11,3 +11,6 @@ The edit now uses existing Levy webcam/stream clips for motion, at the user’s 
 
 ## Visual revision
 The top progress bar and boxed media layout were removed. Existing clips are used muted, with restrained full-frame grading and gentle push-ins; graphics retain their existing narration timing. The video is a review copy pending rights clearance, not a cleared publication master.
+
+## Narration timing correction
+The production-note sentence at source 01:41.500–01:44.131 is removed from the original mixed audio, and the later audio, subtitles, and visuals are shifted together by 2.631 seconds. As the source is a mixed track, the background music under that sentence is also removed. The following phrase begins “Analysis of 281 International Masters”; it remains the original voice, not replacement narration. Numeric graphics now start at their spoken beats, the 9- and 18-year scenarios appear separately, and incoming shots no longer dissolve in before their cue.
