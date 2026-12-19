@@ -191,190 +191,130 @@ Strong performance, event conditions,
 and a suitable opponent mix all matter.
 
 49
-00:01:41,500 --> 00:01:44,286
-Analysis of 281 International Masters,
-
-50
-00:01:44,326 --> 00:01:46,103
-ages 28 to 32,
-
-51
-00:01:46,143 --> 00:01:50,371
-rated from 2280 to 2370.
-
-52
-00:01:50,411 --> 00:01:52,578
-I couldn't locate the original analysis or
-
-53
-00:01:52,618 --> 00:01:54,639
-verify the reported five-year outcome.
-
-54
-00:01:54,679 --> 00:01:57,108
-So the cohort and its result are unconfirmed,
-
-55
-00:01:57,148 --> 00:01:59,523
-and we should not treat them as evidence.
-
-56
-00:01:59,563 --> 00:02:01,729
-That means we shouldn't repeat the claimed
-
-57
-00:02:01,769 --> 00:02:04,423
-one in 281 rate or turn it
-
-58
-00:02:04,463 --> 00:02:06,024
-into a percentage for Levy.
-
-59
-00:02:06,064 --> 00:02:07,590
-The exact source is missing,
-
-60
-00:02:07,630 --> 00:02:09,707
-and even a verified cohort result would
-
-61
-00:02:09,747 --> 00:02:12,132
-describe those players—not necessarily him.
-
-62
-00:02:12,617 --> 00:02:14,707
+00:01:41,500 --> 00:01:43,590
 A player's path depends on more than
 
-63
-00:02:14,747 --> 00:02:16,637
+50
+00:01:43,630 --> 00:01:45,520
 age and rating: training,
 
-64
-00:02:16,677 --> 00:02:18,667
+51
+00:01:45,560 --> 00:01:47,550
 tournament activity, time,
 
-65
-00:02:18,707 --> 00:02:21,522
+52
+00:01:47,590 --> 00:01:50,405
 health, and personal priorities all matter.
 
-66
-00:02:21,907 --> 00:02:23,697
-We don't have a verified dataset that
-
-67
-00:02:23,737 --> 00:02:26,482
-can give Levy an honest personal probability.
-
-68
-00:02:26,887 --> 00:02:29,122
+53
+00:01:50,602 --> 00:01:52,837
 The careful answer is uncertainty,
 
-69
-00:02:29,187 --> 00:02:30,382
+54
+00:01:52,902 --> 00:01:54,097
 not a made-up number.
 
-70
-00:02:31,047 --> 00:02:32,517
+55
+00:01:54,762 --> 00:01:56,232
 Levy did speak about the goal in
 
-71
-00:02:32,557 --> 00:02:35,102
+56
+00:01:56,272 --> 00:01:58,817
 an October 2026 interview with El Mundo.
 
-72
-00:02:35,457 --> 00:02:36,797
+57
+00:01:59,172 --> 00:02:00,512
 Asked if he still hoped to become
 
-73
-00:02:36,837 --> 00:02:38,562
+58
+00:02:00,552 --> 00:02:02,277
 a Grandmaster, he said no,
 
-74
-00:02:38,687 --> 00:02:40,197
+59
+00:02:02,402 --> 00:02:03,912
 that he felt too old for it,
 
-75
-00:02:40,237 --> 00:02:42,402
+60
+00:02:03,952 --> 00:02:06,117
 and pointed to the energy of younger players.
 
-76
-00:02:42,857 --> 00:02:44,417
+61
+00:02:06,572 --> 00:02:08,132
 He also said that when playing well
 
-77
-00:02:44,457 --> 00:02:46,102
+62
+00:02:08,172 --> 00:02:09,817
 he could beat almost anyone,
 
-78
-00:02:46,217 --> 00:02:48,222
+63
+00:02:09,932 --> 00:02:11,937
 but probably would never be a GM.
 
-79
-00:02:49,077 --> 00:02:50,462
+64
+00:02:12,792 --> 00:02:14,177
 So what's the verdict?
 
-80
-00:02:50,767 --> 00:02:52,927
+65
+00:02:14,482 --> 00:02:16,642
 Becoming a Grandmaster remains mathematically
 
-81
-00:02:52,967 --> 00:02:55,377
+66
+00:02:16,682 --> 00:02:19,092
 possible: Levy is an International Master,
 
-82
-00:02:55,417 --> 00:02:57,032
+67
+00:02:19,132 --> 00:02:20,747
 and the rules define a route.
 
-83
-00:02:57,407 --> 00:03:01,247
+68
+00:02:21,122 --> 00:02:24,962
 But today's 2318 rating is 182 points
 
-84
-00:03:01,287 --> 00:03:04,107
+69
+00:02:25,002 --> 00:02:27,822
 below 2500, and the norms are another
 
-85
-00:03:04,147 --> 00:03:05,302
+70
+00:02:27,862 --> 00:02:29,017
 demanding hurdle.
 
-86
-00:03:05,647 --> 00:03:08,107
+71
+00:02:29,362 --> 00:02:31,822
 The evidence supports a difficult path—not a
 
-87
-00:03:08,147 --> 00:03:09,462
+72
+00:02:31,862 --> 00:02:33,177
 precise probability.
 
-88
-00:03:10,287 --> 00:03:11,537
+73
+00:02:34,002 --> 00:02:35,252
 And there's a kind of irony in
 
-89
-00:03:11,577 --> 00:03:13,877
+74
+00:02:35,292 --> 00:02:37,592
 all this: the teacher who introduced chess
 
-90
-00:03:13,917 --> 00:03:15,657
+75
+00:02:37,632 --> 00:02:39,372
 to millions may never earn one of
 
-91
-00:03:15,697 --> 00:03:17,402
+76
+00:02:39,412 --> 00:02:41,117
 its highest competitive titles.
 
-92
-00:03:17,817 --> 00:03:19,772
+77
+00:02:41,532 --> 00:02:43,487
 But a title isn't the whole legacy.
 
-93
-00:03:20,097 --> 00:03:21,687
+78
+00:02:43,812 --> 00:02:45,402
 The game is bigger than any rating,
 
-94
-00:03:21,727 --> 00:03:23,047
+79
+00:02:45,442 --> 00:02:46,762
 and the people he brought to the
 
-95
-00:03:23,087 --> 00:03:24,548
+80
+00:02:46,802 --> 00:02:48,263
 board are part of it.
 
