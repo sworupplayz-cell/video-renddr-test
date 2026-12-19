@@ -50,7 +50,7 @@ def build_timeline(use_ffprobe=False):
       (34.45, '2380 AVERAGE', 'photo', 'tournament_hall.jpg', {}),
       (41.663, 'TWO SEPARATE HURDLES', 'norms', '', {}),
       (44.74, 'FIDE RATING', 'clip', 'levy_red_talk.mp4', {}),
-      (48.8, '2318 STANDARD', 'photo', 'levy_suit_skeptical.jpg', {}),
+      (48.8, '2318 STANDARD', 'photo', 'levy_holding_piece.jpg', {}),
       (50.031, '182 POINT GAP', 'gap', '', {}),
       (53.778, 'HIS PEAK RATING', 'graph', '', {}),
       (61.5, '79 POINTS SHORT', 'gap79', '', {}),
